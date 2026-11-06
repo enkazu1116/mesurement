@@ -1,0 +1,7 @@
+bin/
+obj/
+Logs/
+**/appsettings.json
+**/appsettings.Development.json
+**/appsettings.*.json
+!**/appsettings.example.json
