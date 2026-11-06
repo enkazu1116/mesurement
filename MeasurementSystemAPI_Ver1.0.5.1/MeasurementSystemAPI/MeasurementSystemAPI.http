@@ -1,0 +1,6 @@
+@MeasurementSystemAPI_HostAddress = http://localhost:5254
+
+GET {{MeasurementSystemAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

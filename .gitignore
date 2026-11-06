@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+.idea/
+**/Logs/
+**/internal-nlog.txt
+
+# Local API secrets. See appsettings.example.json.
+MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.json
+MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.Development.json
+MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.*.json
+!MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.example.json

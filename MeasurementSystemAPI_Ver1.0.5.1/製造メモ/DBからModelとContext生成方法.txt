@@ -1,0 +1,37 @@
+PostgreSQLのDBからModelとDbContextを生成する方法
+
+1. プロジェクトのコンパイルが通る状態にする
+　　理由：以降のコマンド実行はエラーがある状態では失敗するため
+
+　下記Nugetパッケージをインストールする
+
+　Microsoft.EntityFrameworkCore.Design
+　Microsoft.EntityFrameworkCore.Tools
+　Microsoft.VisualStudio.Web.CodeGeneration.Design
+　Npgsql.EntityFrameworkCore.PostgreSQL
+
+2. VSのパッケージマネージャーコンソールを開く
+　　ツール→Nugetパッケージマネージャー→パッケージマネージャーコンソール
+　　
+3. 下記コマンドを実行する
+
+Scaffold-DbContext "Host=SV0001;Database=mss_db;Username=postgres;Password=<password>" Npgsql.EntityFrameworkCore.PostgreSQL -o Models
+
+Host: DBがあるPCのアドレス（自PCならlocalhost）
+Username と Password は DBに合わせる
+
+ビルド成功となればOK
+
+4. Modelsフォルダに
+　Mxxxx.cs というModelファイルと DbContext.cs が生成されているはず
+
+　一度作った後に、DBを変更して更新する場合は、既存のファイルに上書き保存すればOK
+
+　本PRJでは、
+　ModelファイルをModels\Database に格納
+　DbCOntext.cs を ApplicationDbContext.csにリネーム
+　49～51行目をコメントアウト
+　　→Scaffold-DbContextの時にDB接続情報が書込まれているようだが、
+　　 appsettingsのConnectionStringsより優先されてしまうため
+　
+5. ビルドしてエラーにならなければOK
