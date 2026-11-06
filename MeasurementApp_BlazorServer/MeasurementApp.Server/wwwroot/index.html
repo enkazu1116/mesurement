@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>MeasurementApp</title>
+    <base href="/" />
+    <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/radzen.css" />
+    <link rel="stylesheet" href="MeasurementApp.styles.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="stylesheet" href="_content/Radzen.Blazor/css/default.css">
+</head>
+
+<body>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+
+    <div class="status-bar-safe-area"></div>
+
+    <div id="app">Loading...</div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+    <script src="./js/filePicker.js"></script>
+
+    <script>
+        window.selectInputInsideComponent = function (element) {
+            if (!element) return;
+
+            // RadzenNumeric の内部 input を探して全選択
+            var input = element.querySelector("input");
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        };
+
+        window.sel = {
+            // input の name 属性で特定して全選択
+            selectByName: function (name) {
+                const input = document.querySelector('input[name="' + name + '"]');
+                if (!input) return;
+
+                // フォーカス直後はコンポーネント側の再描画で選択が消えることがあるため、少し遅らせる
+                const doSelect = () => {
+                    try { input.focus({ preventScroll: true }); } catch { }
+                    try {
+                        // iOS/Safari系で number の select() が効かない対策
+                        if (input.type === 'number') {
+                            try { input.select(); } catch (e) {
+                                const old = input.type;
+                                try { input.type = 'text'; input.select(); } finally {
+                                    setTimeout(() => { try { input.type = old; } catch { } }, 0);
+                                }
+                            }
+                        } else {
+                            if (typeof input.select === 'function') input.select();
+                            else if (typeof input.setSelectionRange === 'function') {
+                                const len = (input.value || '').length;
+                                input.setSelectionRange(0, len);
+                            }
+                        }
+                    } catch { }
+                };
+
+                // フレーム後にもう一度（上書き対策）
+                requestAnimationFrame(doSelect);
+                setTimeout(doSelect, 0);
+            }
+        };
+
+        window.blurActiveElement = function () {
+            if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+            }
+        };
+
+        // 概算ジャンプ：Virtualize に目的付近を描画させる
+        function listJumpToIndex(containerSel, index, itemSize) {
+            const c = document.querySelector(containerSel);
+            if (!c) return;
+            const h = c.scrollHeight; // まだ低い場合もあるが概算でOK
+            const target = Math.max(0, index * itemSize);
+            c.scrollTo({ top: Math.min(target, h), behavior: "auto" }); // まずは瞬間移動
+        }
+
+        // 安定後に正確スクロール
+        function scrollShopIntoViewWhenReady(itemId, opts) {
+            opts = Object.assign({
+                containerSel: "#item-list",
+                headerSel: ".sheet-header",
+                align: "start",
+                pad: 6,
+                maxWaitMs: 1500,
+                pollMs: 50
+            }, opts || {});
+            const start = Date.now();
+            const container = document.querySelector(opts.containerSel);
+            if (!container) return;
+
+            function isContainerReady() {
+                const r = container.getBoundingClientRect();
+                return r.height > 0 && r.width > 0;
+            }
+            function getTarget() { return document.getElementById(itemId); }
+            function doScroll(el) {
+                const cr = container.getBoundingClientRect();
+                const er = el.getBoundingClientRect();
+                let headerH = 0;
+                const header = document.querySelector(opts.headerSel);
+                if (header) {
+                    const hr = header.getBoundingClientRect();
+                    headerH = Math.max(0, Math.min(hr.bottom - cr.top, hr.height));
+                }
+                const style = getComputedStyle(container);
+                const padTop = parseFloat(style.paddingTop || "0");
+                const currentTop = container.scrollTop;
+                const relTop = er.top - cr.top + currentTop;
+                let targetTop = relTop - headerH - padTop - opts.pad;
+                if (opts.align === "center") {
+                    targetTop = relTop - (cr.height / 2) + (er.height / 2);
+                } else if (opts.align === "end") {
+                    targetTop = relTop - cr.height + er.height + opts.pad;
+                }
+                container.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+                return true;
+            }
+
+            const mo = new MutationObserver(() => {
+                const el = getTarget();
+                if (el && isContainerReady()) { mo.disconnect(); doScroll(el); }
+            });
+
+            (function tick() {
+                if ((Date.now() - start) > opts.maxWaitMs) { mo.disconnect(); return; }
+                const el = getTarget();
+                if (el && isContainerReady()) { mo.disconnect(); doScroll(el); }
+                else {
+                    try { mo.observe(container, { childList: true, subtree: true }); } catch { }
+                    setTimeout(tick, opts.pollMs);
+                }
+            })();
+        }
+
+
+        window.kb = {
+            init() {
+                const d = document.documentElement;
+
+                const setVars = (vvh, kb) => {
+                    d.style.setProperty('--vvh', Math.round(vvh) + 'px');
+                    d.style.setProperty('--kb', Math.max(0, Math.round(kb)) + 'px');
+                    const dbg = document.getElementById('kbdbg');
+                    if (dbg) dbg.textContent = `vvh=${Math.round(vvh)} kb=${Math.round(kb)}`;
+                };
+
+                // ---- 1) Virtual Keyboard API（最優先）----
+                const tryVirtualKeyboard = () => {
+                    const vk = navigator.virtualKeyboard;
+                    if (!vk) return false;
+                    try { vk.overlaysContent = true; } catch (_) { }
+                    const update = () => {
+                        const r = vk.boundingRect || { height: 0, y: 0 };
+                        const kb = r.height || 0;               // そのままキーボード高さ
+                        const vvh = window.innerHeight;         // 可視高さの代わりに innerHeight を採用
+                        setVars(vvh, kb);
+                    };
+                    vk.addEventListener?.('geometrychange', update);
+                    update();
+                    return true;
+                };
+
+                // ---- 2) visualViewport ----
+                const tryVisualViewport = () => {
+                    const vv = window.visualViewport;
+                    if (!vv) return false;
+                    const update = () => {
+                        // 推定: キーボード = 画面全体 - (可視高さ + 上オフセット)
+                        const kb = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+                        const vvh = vv.height;
+                        setVars(vvh, kb);
+                    };
+                    vv.addEventListener('resize', update);
+                    vv.addEventListener('scroll', update);
+                    update();
+                    return true;
+                };
+
+                // ---- 3) innerHeight ポーリング（最終手段）----
+                const startPolling = () => {
+                    if (!window.__baseInnerH) window.__baseInnerH = window.innerHeight;
+                    let lastIH = window.innerHeight;
+                    const tick = () => {
+                        const ih = window.innerHeight;
+                        if (ih !== lastIH) {
+                            const kb = Math.max(0, window.__baseInnerH - ih);
+                            const vvh = ih;
+                            setVars(vvh, kb);
+                            lastIH = ih;
+                        }
+                    };
+                    tick();
+                    window.addEventListener('resize', tick);
+                    window.__kbInterval = window.setInterval(tick, 250);
+                };
+
+                // 実行順：VK → visualViewport → polling
+                if (!tryVirtualKeyboard()) {
+                    if (!tryVisualViewport()) {
+                        startPolling();
+                    }
+                } else {
+                    // VK がある端末でも安全のため resize も観測
+                    window.addEventListener('resize', () => {
+                        const ih = window.innerHeight;
+                        const kb = parseInt(getComputedStyle(d).getPropertyValue('--kb')) || 0;
+                        setVars(ih, kb);
+                    });
+                }
+            }
+        };
+
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,201 @@
+﻿@using Radzen
+@inject DialogService DialogService
+@inject IJSRuntime JS
+
+<RadzenTemplateForm TItem="TopGwModel" Data="@Model" Submit="@OnSubmit">
+    <ChildContent>
+        <div class="rz-form-field"
+             @ref="_nw1Host"
+             @onfocusin="@(() => SelectAllAsync(_nw1Host))">
+            <label>NW1(上部)</label>
+            <div class="nw-row">
+                <RadzenNumeric @bind-Value="Model.NW1"
+                               Style="width: 50%;"
+                               Change="@((double? v) => Model.NW1 = v)" />
+                <RadzenButton Click="() => MeasDeviceInput(1, Model.NW1)"
+                              Size="ButtonSize.Medium"
+                              ButtonStyle="ButtonStyle.Primary">
+                    <span>レーザー測定</span>
+                </RadzenButton>
+            </div>
+        </div>
+
+        <div class="rz-form-field" style="margin-top:10px"
+             @ref="_nw2Host"
+             @onfocusin="@(() => SelectAllAsync(_nw2Host))">
+            <label>NW2（中間）</label>
+            <div class="nw-row">
+                <RadzenNumeric @bind-Value="Model.NW2"
+                               Style="width: 50%;"
+                               Change="@((double? v) => Model.NW2 = v)" />
+                <RadzenButton Click="() => MeasDeviceInput(2, Model.NW1)"
+                              Size="ButtonSize.Medium"
+                              ButtonStyle="ButtonStyle.Primary">
+                    <span>レーザー測定</span>
+                </RadzenButton>
+            </div>
+        </div>
+
+        <div class="rz-form-field" style="margin-top:10px"
+             @ref="_nw3Host"
+             @onfocusin="@(() => SelectAllAsync(_nw3Host))">
+            <label>NW3（下部）</label>
+            <div class="nw-row">
+                <RadzenNumeric @bind-Value="Model.NW3"
+                               Style="width: 50%;"
+                               Change="@((double? v) => Model.NW3 = v)" />
+                <RadzenButton Click="() => MeasDeviceInput(3, Model.NW1)"
+                              Size="ButtonSize.Medium"
+                              ButtonStyle="ButtonStyle.Primary">
+                    <span>レーザー測定</span>
+                </RadzenButton>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4" style="margin-top:20px;">
+            <RadzenButton Text="キャンセル"
+                          ButtonType="ButtonType.Button"
+                          ButtonStyle="ButtonStyle.Light"
+                          Click="@OnCancel"
+                          Style="margin-right: 20px;" />
+            <RadzenButton Text="OK"
+                          ButtonType="ButtonType.Submit"
+                          ButtonStyle="ButtonStyle.Success"
+                          Style="width: 30%;" />
+        </div>
+    </ChildContent>
+</RadzenTemplateForm>
+
+@code {
+    // 初期値を受け取る
+    [Parameter] public double? InitialNW1 { get; set; }
+    [Parameter] public double? InitialNW2 { get; set; }
+    [Parameter] public double? InitialNW3 { get; set; }
+
+    // ダイアログの中で使うモデル
+    public class TopGwModel
+    {
+        public double? NW1 { get; set; }
+        public double? NW2 { get; set; }
+        public double? NW3 { get; set; }
+    }
+
+    TopGwModel Model = new();
+
+    // JSで使うホスト要素
+    ElementReference _nw1Host;
+    ElementReference _nw2Host;
+    ElementReference _nw3Host;
+
+    protected override void OnInitialized()
+    {
+        Model.NW1 = InitialNW1;
+        Model.NW2 = InitialNW2;
+        Model.NW3 = InitialNW3;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // GW1 を初期選択
+            await SelectAllAsync(_nw1Host);
+        }
+    }
+
+    // フォーカスされた時に全選択
+    async Task SelectAllAsync(ElementReference host)
+    {
+        await JS.InvokeVoidAsync("selectInputInsideComponent", host);
+    }
+
+    /// <summary>
+    /// 測定器入力
+    /// </summary>
+    /// <param name="propertyName"></param>
+    /// <param name="currentValue"></param>
+    /// <returns></returns>
+    async Task MeasDeviceInput(int no, double? currentValue)
+    {
+        double? retValue = null;
+        double dialogValue = 0.0;
+
+        if (currentValue != null)
+        {
+            // レーザ測定器の場合メートル単位にしてダイアログに渡す
+            dialogValue = (double)currentValue / 1000;
+        }
+
+        retValue = await InputDialog(dialogValue);
+
+        if (retValue != null)
+        {
+            // レーザー距離計はm単位なので、mm単位に変換
+            retValue *= 1000;
+        }
+
+        switch (no)
+        {
+            case 1:
+                Model.NW1 = retValue;
+                break;
+
+            case 2:
+                Model.NW2 = retValue;
+                break;
+
+            case 3:
+                Model.NW3 = retValue;
+                break;
+
+            default:
+                break;
+        }
+
+    }
+
+    /// <summary>
+    /// 入力用ダイアログ表示
+    /// </summary>
+    /// <param name="propertyName"></param>
+    /// <param name="currentValue"></param>
+    /// <returns></returns>
+    async Task<double?> InputDialog(double? currentValue)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { "CurrentValue", currentValue }
+        };
+
+        var result = await DialogService.OpenAsync<NumberInputDialog>(
+            "数値入力",
+            parameters,
+            new DialogOptions() { Width = "400px", Height = "200px" }
+        );
+
+        if (result == null)
+        {
+            return null;
+        }
+
+        return (double)result;
+    }
+
+    // OK 押下
+    void OnSubmit(TopGwModel _)
+    {
+        // 呼び出し元には double?[] で返す
+        DialogService.Close(new double?[]
+        {
+            Model.NW1,
+            Model.NW2,
+            Model.NW3
+        });
+    }
+
+    // キャンセル
+    void OnCancel()
+    {
+        DialogService.Close(null);
+    }
+}

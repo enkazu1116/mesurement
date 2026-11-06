@@ -1,0 +1,21 @@
+﻿/* 画像を1行に2個ずつ表示するためのスタイル */
+.image-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* 2列表示 */
+    gap: 16px; /* 画像間のスペース */
+    padding: 16px;
+}
+
+.image-gallery .rz-card {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 8px; /* カードの角を丸く */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* 影を追加 */
+}
+
+.image-gallery img {
+    width: 100%; /* カードに画像をフィットさせる */
+    height: auto;
+    border-radius: 8px; /* 画像の角を丸く */
+}

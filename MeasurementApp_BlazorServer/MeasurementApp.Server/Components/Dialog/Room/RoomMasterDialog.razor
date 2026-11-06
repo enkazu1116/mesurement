@@ -1,0 +1,353 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using MeasurementApp.Components.Dialog
+@inject DialogService DialogService
+@inject RoomService RoomService
+@inject FloorService FloorService
+
+<div class="room-master-root">
+    <div class="room-master-header">
+        <div>
+            <div class="room-master-title">部屋管理</div>
+            <div class="room-master-subtitle">@FloorLabel の部屋追加・編集・複写を行います。</div>
+        </div>
+        <div class="room-master-actions">
+            @* <RadzenButton Text="部屋追加" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OnAddRoomAtEnd" Disabled="@isBusy" /> *@
+            <RadzenButton Text="一括追加" Icon="library_add" ButtonStyle="ButtonStyle.Primary" Click="OpenBulkCreateAsync" Disabled="@isBusy" />
+            @* <RadzenButton Text="複写 / 挿入" Icon="content_copy" ButtonStyle="ButtonStyle.Light" Click="OpenCopyAsync" Disabled="@(SelectedRoom is null || isBusy)" /> *@
+        </div>
+    </div>
+
+    @if (isBusy)
+    {
+        <div class="loading-overlay">
+            <div class="loading-box">
+                <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Light"
+                                           Size="ProgressBarCircularSize.Medium"
+                                           Value="100"
+                                           ShowValue="false"
+                                           Mode="ProgressBarMode.Indeterminate" />
+                <div class="loading-text">部屋一覧を更新中です…</div>
+            </div>
+        </div>
+    }
+
+    <div class="room-master-grid-wrap">
+        <RadzenDataGrid Data="@rooms" TItem="RoomViewModel" AllowPaging="false" AllowSorting="true" Style="min-width:45vw; width:100%;"
+                        EmptyText="部屋情報がありません。「一括追加」から作成してください。">
+            <Columns>
+                <RadzenDataGridColumn TItem="RoomViewModel" Title="操作" Width="7vw">
+                    <Template Context="room">
+                        <RadzenButton Icon="edit" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Click="@(() => OpenEditAsync(room))" />
+                        <RadzenButton Icon="content_copy" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" Style="margin-left:6px;" Click="@(() => OpenCopyAsync(room))" />
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="RoomViewModel" Property="RoomNumber" Title="部屋番号" Width="8vw" />
+                <RadzenDataGridColumn TItem="RoomViewModel" Title="計測進捗" Width="10vw">
+                    <Template Context="room">
+                        <span class="progress-badge @(IsComplete(room) ? "complete" : "incomplete")">@room.CompleteNum/@room.WindowNum</span>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="RoomViewModel" Property="UpdateDateTime" Title="更新日時" Width="15vw" />
+            </Columns>
+        </RadzenDataGrid>
+    </div>
+
+    <div class="room-master-footer">
+        <RadzenButton Text="閉じる" ButtonStyle="ButtonStyle.Light" Click="@(() => DialogService.Close(changed))" />
+    </div>
+</div>
+
+<style>
+    .room-master-root {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        gap: 12px;
+    }
+
+    .room-master-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .room-master-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+    }
+
+    .room-master-subtitle {
+        color: #64748b;
+        font-size: .9rem;
+    }
+
+    .room-master-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .room-master-grid-wrap {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .room-master-footer {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .progress-badge {
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: .82rem;
+    }
+
+        .progress-badge.complete {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .progress-badge.incomplete {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+    .loading-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(255,255,255,.55);
+        backdrop-filter: blur(2px);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .loading-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .loading-text {
+        font-size: .9rem;
+        color: #475569;
+    }
+</style>
+
+@code {
+    [Parameter] public BuildingViewModel? Building { get; set; }
+    [Parameter] public FloorViewModel? Floor { get; set; }
+
+    private List<RoomViewModel> rooms = new();
+    private bool changed = false;
+    private bool isBusy;
+
+    private string FloorLabel => Floor is null ? "階層未選択" : $"[棟]No.{Building?.BuildingNumber}：{Building?.BuildingName} / {Floor.FloorNumber}F";
+    private RoomViewModel? SelectedRoom => rooms.OrderBy(x => x.RoomNumber).LastOrDefault();
+
+    protected override void OnParametersSet()
+    {
+        ApplyRoomsFromFloor();
+    }
+
+    private void ApplyRoomsFromFloor()
+    {
+        rooms = Floor?.Rooms?
+            .Where(x => x.Id != 0)
+            .OrderBy(x => x.RoomNumber)
+            .ToList() ?? new List<RoomViewModel>();
+    }
+
+    private async Task RefreshRoomsAsync()
+    {
+        if (Building is null || Floor is null) return;
+
+        var refreshedFloors = await FloorService.GetFloors(Building.Id);
+        var refreshedFloor = refreshedFloors?.FirstOrDefault(x => x.Id == Floor.Id);
+        if (refreshedFloor is null)
+        {
+            ApplyRoomsFromFloor();
+            await InvokeAsync(StateHasChanged);
+            return;
+        }
+
+        Floor.Rooms = refreshedFloor.Rooms;
+        Floor.UpdateDateTime = refreshedFloor.UpdateDateTime;
+        ApplyRoomsFromFloor();
+        changed = true;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// 末尾に部屋を追加（最大番号+1）
+    /// </summary>
+    private async Task OnAddRoomAtEnd()
+    {
+        if (Floor is null) return;
+
+        int newNumber = GetNextRoomNumber();
+
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, $"{Floor.FloorNumber}Fに部屋No.{newNumber}を追加します。<br>よろしいですか？<br><br>部屋No.を変更したい場合は追加後に編集してください。")),
+                ["OkBtnStyle"] = ButtonStyle.Success,
+                ["OkText"] = "はい"
+            },
+            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+        if (ok == true)
+        {
+            try
+            {
+                isBusy = true;
+                await InvokeAsync(StateHasChanged);
+                await Task.Yield();
+
+                var room = await RoomService.AddRoom(Floor.Id, newNumber);
+                if (room is null)
+                {
+                    throw new Exception("部屋の追加に失敗しました。");
+                }
+
+                await RefreshRoomsAsync();
+            }
+            catch (Exception ex)
+            {
+                await DialogService.Alert($"部屋の追加に失敗しました。\n{ex.Message}", "エラー");
+            }
+            finally
+            {
+                isBusy = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private async Task OpenBulkCreateAsync()
+    {
+        if (Floor is null || Building is null) return;
+
+        var startRoom = rooms.Count == 0 ? (Floor.FloorNumber * 100 + 1) : rooms.Max(x => x.RoomNumber) + 1;
+        var result = await DialogService.OpenAsync<RoomBulkCreateDialog>(
+            "部屋一括追加",
+            new Dictionary<string, object>
+            {
+                ["BuildingId"] = Building.Id,
+                ["FloorId"] = Floor.Id,
+                ["FloorNumber"] = Floor.FloorNumber,
+                ["StartRoomNumber"] = startRoom
+            },
+            new DialogOptions { Width = "1100px", Height = "85vh", Resizable = true, Draggable = true, CloseDialogOnOverlayClick = false });
+
+        if (result is RoomBulkCreateDialog.ResultModel r && r.Ok)
+        {
+            try
+            {
+                isBusy = true;
+                await InvokeAsync(StateHasChanged);
+                await Task.Yield();
+                await RefreshRoomsAsync();
+            }
+            finally
+            {
+                isBusy = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 部屋番号の次番号（最大+1）
+    /// </summary>
+    private int GetNextRoomNumber()
+    {
+        return rooms.Count == 0 ? (Floor!.FloorNumber * 100 + 1) : rooms.Max(x => x.RoomNumber) + 1;
+    }
+
+    private async Task OpenCopyAsync()
+    {
+        var source = SelectedRoom;
+        if (source is not null)
+        {
+            await OpenCopyAsync(source);
+        }
+    }
+
+    private async Task OpenCopyAsync(RoomViewModel room)
+    {
+        if (Floor is null) return;
+
+        var result = await DialogService.OpenAsync<RoomCopyDialog>(
+            "部屋 複写 / 挿入",
+            new Dictionary<string, object?> { ["Floor"] = Floor, ["Source"] = room },
+            new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
+
+        if (result is RoomCopyDialog.RoomCopyResult copy)
+        {
+            try
+            {
+                isBusy = true;
+                await InvokeAsync(StateHasChanged);
+                await Task.Yield();
+
+                HttpResponseMessage? response = copy.Mode == "insert"
+                    ? await RoomService.CopyRoomInsertBefore(Floor.Id, room.Id, copy.NewRoomNumber, copy.AnchorRoomNumber ?? copy.NewRoomNumber)
+                    : await RoomService.CopyRoomAppend(Floor.Id, room.Id, copy.NewRoomNumber);
+
+                if (response is null || !response.IsSuccessStatusCode)
+                {
+                    var detail = response is null ? string.Empty : await response.Content.ReadAsStringAsync();
+                    throw new Exception(string.IsNullOrWhiteSpace(detail) ? "部屋の複写に失敗しました。" : detail);
+                }
+
+                await RefreshRoomsAsync();
+            }
+            catch (Exception ex)
+            {
+                await DialogService.Alert($"複写に失敗しました。\n{ex.Message}", "エラー");
+            }
+            finally
+            {
+                isBusy = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private async Task OpenEditAsync(RoomViewModel room)
+    {
+        var result = await DialogService.OpenAsync<RoomEditDialog>(
+            "部屋編集",
+            new Dictionary<string, object?> { ["Model"] = room },
+            new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
+
+        if (result != null)
+        {
+            try
+            {
+                isBusy = true;
+                await InvokeAsync(StateHasChanged);
+                await Task.Yield();
+                await RefreshRoomsAsync();
+            }
+            finally
+            {
+                isBusy = false;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+    }
+
+    private static bool IsComplete(RoomViewModel room) => room.WindowNum > 0 && room.CompleteNum >= room.WindowNum;
+}

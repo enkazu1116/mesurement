@@ -1,0 +1,167 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@inherits ComponentBase
+@inject DialogService DialogService
+@inject SiteService siteService
+
+<RadzenTemplateForm TItem="SiteViewModel"
+                    Data="@edit"
+                    Submit="@OnSubmit">
+    <ChildContent>
+        <div class="rz-p-3 rz-gap-3" style="display:grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+            <label>コード</label>
+            <RadzenTextBox @bind-Value="edit.Code" Style="width:300px;" />
+
+            <label class="form-label">現場名</label>
+            <RadzenTextBox @bind-Value="edit.Name" Style="width:300px" />
+
+            <!-- ★ ここをスイッチ式（進行中/完工）に -->
+            <label class="form-label">状態</label>
+            <div class="status-switch">
+                <RadzenButton Text="進行中"
+                              Size="ButtonSize.Small"
+                              ButtonStyle="@(edit.Complete ? ButtonStyle.Light : ButtonStyle.Success)"
+                              Click="@(() => OnClickStatus(false))"
+                              Style="min-width:90px;" />
+
+                <RadzenButton Text="完工"
+                              Size="ButtonSize.Small"
+                              ButtonStyle="@(edit.Complete ? ButtonStyle.Secondary : ButtonStyle.Light)"
+                              Click="@(() => OnClickStatus(true))"
+                              Style="min-width:90px;" />
+            </div>
+
+            <label>更新日時</label>
+            <!-- 表示のみ -->
+            <div class="rz-px-2 rz-py-1" style="background:#f7f7f7; border:1px solid #e0e0e0; border-radius:6px;">
+                @edit.UpdateDateTime
+            </div>
+        </div>
+
+        <div class="rz-mt-3" style="display:flex; justify-content:flex-end; gap:8px;">
+            <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@(_ => Cancel())" />
+            <RadzenButton Text="保存"
+                          ButtonStyle="ButtonStyle.Success"
+                          ButtonType="ButtonType.Submit" />   @* ← これが重要 *@
+        </div>
+
+        <RadzenButton Text="削除" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Click="@(_ => OnDeleteAsync())" />
+
+    </ChildContent>
+</RadzenTemplateForm>
+
+<style>
+    .status-switch {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+</style>
+
+@code {
+    [Parameter] public SiteViewModel? Model { get; set; }
+
+    // 編集用にクローン（Cancel で巻き戻せる）
+    private SiteViewModel edit = new();
+
+    // ★ OnParametersSet で毎回クローンし直すと、Confirm後の再レンダーで戻るのでガードする
+    private bool _isEditLoaded = false;
+    private int _loadedModelId = -1;
+
+    protected override void OnParametersSet()
+    {
+        if (Model == null) return;
+
+        // 初回、または別の現場に切り替わった時だけクローンする
+        if (!_isEditLoaded || _loadedModelId != Model.Id)
+        {
+            _loadedModelId = Model.Id;
+            _isEditLoaded = true;
+
+            edit = new SiteViewModel
+            {
+                Id = Model.Id,
+                Code = Model.Code,
+                Name = Model.Name,
+                Complete = Model.Complete,
+                UpdateDateTime = Model.UpdateDateTime
+            };
+        }
+    }
+
+    private async Task OnClickStatus(bool completed)
+    {
+        if (edit.Complete == completed) return;
+
+        // 進行中 → 完工 の時だけ確認
+        if (completed && !edit.Complete)
+        {
+            var ok = await DialogService.Confirm(
+                "この現場を「完工」に変更します。よろしいですか？",
+                "確認",
+                new ConfirmOptions
+                {
+                    OkButtonText = "完工にする",
+                    CancelButtonText = "キャンセル"
+                });
+
+            if (ok != true) return;
+        }
+
+        edit.Complete = completed;
+
+        // ここは必須ではないですが、画面反映が遅い環境向け保険
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnSubmit(SiteViewModel _)
+    {
+        await SaveAsync();          // API呼び出しなど
+        DialogService.Close(edit);  // 親へ返す
+    }
+
+    private async Task SaveAsync()
+    {
+        await siteService.EditSite(edit);
+    }
+
+    void Cancel() => DialogService.Close(null);
+
+    // 削除
+    private async Task OnDeleteAsync()
+    {
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0,
+                    $"現場：{Model?.Name} を削除します。<br>この操作は取り消せません。"))
+            },
+            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+        if (ok != true) return;
+
+        try
+        {
+            var res = await siteService.DeleteSite(Model!.Id);
+            if (res == null || !res.IsSuccessStatusCode)
+            {
+                var errMsg = res == null ? "削除できませんでした。" : await res.Content.ReadAsStringAsync();
+                await DialogService.OpenAsync<AlertDialog>(
+                    "エラー",
+                    new Dictionary<string, object>
+                    {
+                        ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, errMsg))
+                    },
+                    new DialogOptions { Icon = "", Width = "400px", Height = "auto", CloseDialogOnOverlayClick = false });
+
+                return;
+            }
+            DialogService.Close(edit);  // 親へ返す
+        }
+        catch (Exception ex)
+        {
+            await DialogService.Alert($"削除に失敗しました。\n{ex.Message}", "エラー");
+        }
+    }
+}

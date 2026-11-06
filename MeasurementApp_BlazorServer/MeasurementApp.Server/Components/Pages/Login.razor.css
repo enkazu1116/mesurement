@@ -1,0 +1,89 @@
+﻿/* 画面全体 */
+.login-wrap{
+  min-height: 100vh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+}
+
+/* カード */
+.login-card{
+  width: 100%;
+  max-width: 420px;
+  padding: 24px 24px 16px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.08);
+}
+
+/* 見出し */
+.brand{
+  text-align: center;
+  margin-bottom: 12px;
+}
+.brand h1{
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.brand .muted{
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* フォーム */
+.form-row{
+  margin-bottom: 12px;
+}
+.form-row label{
+  display:block;
+  font-size: 13px;
+  color:#334155;
+  margin-bottom: 6px;
+}
+
+/* パスワード行（右に目アイコン） */
+.password-row{
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.toggle-eye{
+  position: absolute;
+  right: 6px;
+}
+
+/* チェック行 */
+.row-between{
+  display:flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+}
+.remember{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  user-select:none;
+}
+
+.link{
+  color:#0ea5e9;
+  text-decoration:none;
+  font-size: 13px;
+}
+.link:hover{ text-decoration:underline; }
+
+.w-full{ width:100%; }
+
+/* 補足 */
+.foot-note{
+  margin-top: 14px;
+  text-align:center;
+  color:#94a3b8;
+  font-size: 12px;
+}

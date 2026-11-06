@@ -1,0 +1,92 @@
+﻿@using MeasurementApp.Models
+@using MeasurementApp.Service
+@inherits ComponentBase
+@inject DialogService DialogService
+@inject RoomService roomService
+
+<RadzenTemplateForm TItem="RoomViewModel"
+                    Data="@edit"
+                    Submit="@OnSubmit">
+    <ChildContent>
+        <div class="rz-p-3 rz-gap-3" style="display:grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+            <label>部屋No</label>
+            <RadzenNumeric @bind-Value="edit.RoomNumber " Style="width:100%;" />
+
+            <label>更新日時</label>
+            <!-- 表示のみ -->
+            <div class="rz-px-2 rz-py-1" style="background:#f7f7f7; border:1px solid #e0e0e0; border-radius:6px;">
+                @edit.UpdateDateTime
+            </div>
+        </div>
+
+        <div class="rz-mt-3" style="display:flex; justify-content:flex-end; gap:8px;">
+            <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@(_ => Cancel())" />
+            <RadzenButton Text="保存"
+                          ButtonStyle="ButtonStyle.Success"
+                          ButtonType="ButtonType.Submit" />   @* ← これが重要 *@
+        </div>
+
+        <RadzenButton Text="削除" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Click="@(_ => OnDeleteAsync())" />
+
+    </ChildContent>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public RoomViewModel? Model { get; set; }
+
+    // 編集用にクローン（Cancel で巻き戻せる）
+    private RoomViewModel edit = new();
+
+    protected override void OnParametersSet()
+    {
+        if (Model != null)
+        {
+            edit = new RoomViewModel
+            {
+                Id = Model.Id,
+                RoomNumber = Model.RoomNumber,
+                UpdateDateTime = Model.UpdateDateTime
+            };
+        }
+    }
+
+    private async Task OnSubmit(RoomViewModel _)
+    {
+        await SaveAsync();          // API呼び出しなど
+        DialogService.Close(edit);  // 親へ返す
+    }
+
+    private async Task SaveAsync()
+    {
+        await roomService.EditRoom(edit);
+        return;
+    }
+
+    void Cancel() => DialogService.Close(null);
+
+    // 削除
+    private async Task OnDeleteAsync()
+    {
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0,
+                    $"部屋 {Model.RoomNumber} を削除します。<br>この操作は取り消せません。"))
+            },
+            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+
+        if (ok != true) return;
+
+        try
+        {
+            await roomService.DeleteRoom(Model.Id);
+            DialogService.Close(edit);  // 親へ返す
+        }
+        catch (Exception ex)
+        {
+            await DialogService.Alert($"削除に失敗しました。\n{ex.Message}", "エラー");
+        }
+    }
+}

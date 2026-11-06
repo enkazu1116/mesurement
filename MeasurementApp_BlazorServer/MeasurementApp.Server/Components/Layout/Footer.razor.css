@@ -1,0 +1,37 @@
+﻿/* フッターのスタイル */
+.footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: #f1f1f1;
+    padding: 5px 5px;
+    display: flex;
+    justify-content: center; /* ボタンを中央寄せ */
+    align-items: center;
+}
+
+/* ボタンコンテナのスタイル */
+.button-container {
+    display: flex;
+    justify-content: center; /* ボタンを中央に配置 */
+    gap: 20px; /* ボタン間の間隔 */
+}
+
+/* ボタンの共通スタイル */
+.button {
+    width: 50%; /* ボタンの幅を50%に設定 */
+    max-width: 50px; /* 最大幅を設定（必要に応じて調整） */
+    box-shadow: none;
+}
+
+::deep .button_regist {
+    width: 100px;
+    max-width: 100px;
+    height: 18px;
+    box-shadow: inherit;
+    font-size: 100%;
+    /*background-color: #198754;*/
+    margin-top: -10px !important;
+    margin-bottom: 10px !important;
+}

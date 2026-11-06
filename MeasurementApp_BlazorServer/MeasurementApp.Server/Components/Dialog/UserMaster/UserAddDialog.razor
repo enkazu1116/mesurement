@@ -1,0 +1,213 @@
+@using System.Net
+@using MeasurementApp.Models
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@inherits ComponentBase
+@inject DialogService DialogService
+@inject SiteService siteService
+@inject UserService userService
+@inject DialogService DialogService
+
+<div class="user-edit-root">
+    <div class="user-edit-header">
+        <div class="user-edit-title">ユーザー追加</div>
+        <div class="user-edit-subtitle">ログインID、表示名、権限、パスワードを入力してください。</div>
+    </div>
+
+    <EditForm Model="createModel" OnValidSubmit="CreateAsync" class="user-edit-form">
+        <DataAnnotationsValidator />
+
+        <RadzenStack Gap="14px">
+
+            <RadzenFieldset Text="基本情報">
+                <RadzenStack Gap="14px">
+
+                    <div class="form-row">
+                        <label class="form-label">ログインID</label>
+                        <InputText class="@loginIdClass"
+                                   @bind-Value="createModel.LoginId"
+                                   @oninput="OnLoginIdInput" />
+                        <ValidationMessage For="() => createModel.LoginId" />
+
+                        @if (loginIdDuplicate)
+                        {
+                            @if (!string.IsNullOrEmpty(error))
+                            {
+                                <div class="error-box">@error</div>
+                            }
+
+                        }
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">パスワード</label>
+                        <InputText type="password"
+                                   class="form-control"
+                                   @bind-Value="createModel.Password" />
+                        <ValidationMessage For="() => createModel.Password" />
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">表示名</label>
+                        <InputText class="form-control"
+                                   @bind-Value="createModel.Name" />
+                        <ValidationMessage For="() => createModel.Name" />
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">権限</label>
+                        <RadzenDropDown TValue="string"
+                                        Data="roleOptions"
+                                        TextProperty="Label"
+                                        ValueProperty="Value"
+                                        @bind-Value="createModel.Role"
+                                        Placeholder="選択してください"
+                                        Style="width:100%;"
+                                        AllowClear="false"
+                                        PopupStyle="max-height: 40vh; overflow:auto;" />
+                        <ValidationMessage For="() => createModel.Role" />
+                    </div>
+
+                </RadzenStack>
+            </RadzenFieldset>
+
+            @if (!loginIdDuplicate && !string.IsNullOrEmpty(error))
+            {
+                <div class="error-box">@error</div>
+            }
+
+            <div class="user-edit-footer">
+                <RadzenButton Text="登録"
+                              Icon="save"
+                              ButtonStyle="ButtonStyle.Success"
+                              ButtonType="ButtonType.Submit" />
+
+                <RadzenButton Text="キャンセル"
+                              Icon="close"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(_ => Cancel())" />
+            </div>
+
+        </RadzenStack>
+    </EditForm>
+</div>
+
+<style>
+    .user-edit-root {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .user-edit-header {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .user-edit-title {
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .user-edit-subtitle {
+        font-size: .88rem;
+        color: #64748b;
+    }
+
+    .user-edit-form {
+        min-width: 0;
+    }
+
+    .form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .form-label {
+        font-size: .88rem;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .user-edit-footer {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        padding-top: 4px;
+    }
+
+    .field-error {
+        font-size: .8rem;
+        color: #dc3545;
+    }
+
+</style>
+
+@code {
+    private CreateUserDto createModel = new();
+    private bool isActiveTmp = true;
+    private string? error;
+    private bool loginIdDuplicate;
+
+    private sealed record RoleOption(string Value, string Label);
+
+    private readonly List<RoleOption> roleOptions = new()
+    {
+        new RoleOption("ROLE_WORKER",  "作業者"),
+        new RoleOption("ROLE_MANAGER", "管理者"),
+    };
+
+    private string loginIdClass =>
+        loginIdDuplicate ? "form-control input-invalid" : "form-control";
+
+    private void OnLoginIdInput(ChangeEventArgs e)
+    {
+        loginIdDuplicate = false;
+        error = null;
+    }
+
+    private async Task CreateAsync()
+    {
+        loginIdDuplicate = false;
+        error = null;
+
+        var res = await userService.AddUser(createModel);
+        if (res == null)
+        {
+            error = "登録に失敗しました。";
+            StateHasChanged();
+            return;
+        }
+
+        if (!res.IsSuccessStatusCode)
+        {
+            ApiErrorResponse? apiError = null;
+
+            try
+            {
+                apiError = await res.Content.ReadFromJsonAsync<ApiErrorResponse>();
+            }
+            catch
+            {
+            }
+
+            if (apiError?.Code == ApiErrorCodes.LoginIdDuplicate)
+            {
+                loginIdDuplicate = true;
+            }
+
+            error = apiError?.Message ?? await res.Content.ReadAsStringAsync();
+
+            StateHasChanged();
+            return;
+        }
+
+        DialogService.Close(true);
+    }
+
+    private void Cancel() => DialogService.Close(false);
+}

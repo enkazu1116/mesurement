@@ -1,0 +1,187 @@
+@using MeasurementApp.Models
+@using System.ComponentModel.DataAnnotations
+@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="FloorCopyModel"
+                    Data="@Model"
+                    Submit="@OnSubmitAsync"
+                    InvalidSubmit="@OnInvalidSubmit">
+
+    <DataAnnotationsValidator />
+
+    <div class="p-3" style="min-width:520px;">
+        <div class="dialog-body">
+
+            <div class="mb-2" style="color:#64748b; font-size:12px;">
+                複写元: 階層 @($"{Source.FloorNumber}F")
+            </div>
+
+            <!-- 新しい階層番号 -->
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left required">新しい階数</label>
+                    <RadzenNumeric @bind-Value="Model.NewFloorNumber" TValue="int"
+                                   Min="1" Max="999" Step="1"
+                                   Style="width:300px"
+                                   class="@GetNewFloorNumberClass()" />
+                </div>
+
+                <div class="form-row-error">
+                    <ValidationMessage For="@(() => Model.NewFloorNumber)" />
+                </div>
+
+                <div class="form-row-error" style="color:#64748b; font-size:12px; margin-top:6px;">
+                    既定値は既存の最大階層+1です。
+                </div>
+            </div>
+
+            <!-- 追加方法 -->
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left">追加方法</label>
+                    <RadzenRadioButtonList @bind-Value="Model.Mode"
+                                           TValue="string"
+                                           Orientation="Orientation.Horizontal"
+                                           Data="@(new[] {
+                                                    new { Text = "途中に挿入", Value = "insert" },
+                                                    new { Text = "末尾に追加", Value = "append" }
+                                           })"
+                                           TextProperty="Text" ValueProperty="Value"
+                                           Change="@(args => OnModeChanged(args?.ToString()))" />
+                </div>
+            </div>
+
+            <!-- アンカー（挿入先） -->
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left">挿入先</label>
+                    <RadzenDropDown TValue="int?"
+                                    @bind-Value="Model.AnchorFloorNumber"
+                                    Data="@FloorNumbers"
+                                    Style="width:300px"
+                                    Placeholder="選択してください"
+                                    Disabled="@(!IsInsert)"
+                                    Change="@((object? v) => OnAnchorChanged(v as int?))" />
+                </div>
+
+                <div class="form-row-error" style="color:#64748b; font-size:12px;">
+                    「途中に挿入」を選んだ場合に有効です。
+                </div>
+            </div>
+
+            <div class="mb-2" style="margin-left:120px; color:#64748b; font-size:12px;">
+                部屋番号は新階層に合わせて自動調整されます（例: 1Fの101→2Fの201）
+            </div>
+
+            <div class="dialog-footer">
+                <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@(_ => OnCancel())" />
+                <RadzenButton Text="OK" ButtonStyle="ButtonStyle.Success" ButtonType="ButtonType.Submit" Style="width:100px;" />
+            </div>
+
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public List<FloorViewModel> Floors { get; set; } = new();
+    [Parameter] public FloorViewModel Source { get; set; } = default!;
+
+    private FloorCopyModel Model = new();
+    private bool _submitted = false;
+
+    private IEnumerable<int> FloorNumbers => Floors?.Select(f => f.FloorNumber).OrderBy(n => n) ?? Enumerable.Empty<int>();
+
+    protected override void OnInitialized()
+    {
+        Model.Mode = "append"; // append | insert
+        Model.CopyRooms = true;
+        Model.RenumberRooms = true;
+        Model.NewFloorNumber = GetNextFloorNumber();
+        Model.AnchorFloorNumber = FloorNumbers.LastOrDefault();
+    }
+
+    private int GetNextFloorNumber() => FloorNumbers.Any() ? FloorNumbers.Max() + 1 : 1;
+
+    private bool IsInsert => Model.Mode == "insert";
+
+    private void OnModeChanged(string? v)
+    {
+        Model.Mode = v ?? "append";
+        if (IsInsert)
+        {
+            Model.AnchorFloorNumber ??= FloorNumbers.FirstOrDefault();
+            if (Model.AnchorFloorNumber.HasValue)
+                Model.NewFloorNumber = Model.AnchorFloorNumber.Value;
+        }
+        else
+        {
+            Model.NewFloorNumber = GetNextFloorNumber();
+        }
+        StateHasChanged();
+    }
+
+    private void OnAnchorChanged(int? v)
+    {
+        Model.AnchorFloorNumber = v;
+        if (IsInsert && v.HasValue)
+        {
+            Model.NewFloorNumber = v.Value;
+        }
+    }
+
+    private Task OnInvalidSubmit(FormInvalidSubmitEventArgs _)
+    {
+        _submitted = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task OnSubmitAsync(FloorCopyModel _)
+    {
+        // Validation OK の時だけ呼ばれる
+        DialogService.Close(new FloorCopyResult
+        {
+            NewFloorNumber = Model.NewFloorNumber,
+            Mode = Model.Mode,
+            AnchorFloorNumber = Model.AnchorFloorNumber,
+            CopyRooms = Model.CopyRooms,
+            RenumberRooms = Model.RenumberRooms
+        });
+
+        return Task.CompletedTask;
+    }
+
+    private void OnCancel() => DialogService.Close(null);
+
+    private string GetNewFloorNumberClass()
+    {
+        return (_submitted && (Model.NewFloorNumber < 1 || Model.NewFloorNumber > 999))
+            ? "input-invalid"
+            : string.Empty;
+    }
+
+    private sealed class FloorCopyModel
+    {
+        [Range(1, 999, ErrorMessage = "階層番号は1〜999で入力してください。")]
+        public int NewFloorNumber { get; set; }
+
+        public string Mode { get; set; } = "append";  // append | insert
+
+        public int? AnchorFloorNumber { get; set; }
+
+        public bool CopyRooms { get; set; }
+
+        public bool RenumberRooms { get; set; }
+    }
+
+    public sealed class FloorCopyResult
+    {
+        public int NewFloorNumber { get; set; }
+        public string Mode { get; set; } = "append";
+        public int? AnchorFloorNumber { get; set; }
+        public bool CopyRooms { get; set; }
+        public bool RenumberRooms { get; set; }
+    }
+}

@@ -1,0 +1,19 @@
+@page "/"
+@namespace MeasurementApp.Pages
+@using MeasurementApp
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+}
+
+<component type="typeof(App)" render-mode="ServerPrerendered" />
+
+<!-- Radzen (Dialog等で必須) -->
+@* <link rel="stylesheet" href="/_content/Radzen.Blazor/css/bootstrap/bootstrap-base.css">
+ *@
+<script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+
+<script src="./js/pdfHelper.js"></script>
+<script src="./js/filePicker.js"></script>
+<script src="./js/authStorage.js"></script>
+<script src="./js/focus-helper.js"></script>

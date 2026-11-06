@@ -1,0 +1,229 @@
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+@inject UserService userService
+
+@if (Target is null)
+{
+    <div class="user-edit-empty">対象がありません。</div>
+}
+else
+{
+    <div class="user-edit-root">
+        <div class="user-edit-header">
+            <div class="user-edit-title">ユーザー情報を編集</div>
+            <div class="user-edit-subtitle">ログインID、表示名、権限、パスワードを更新できます。</div>
+        </div>
+
+        <RadzenTemplateForm TItem="EditUserDto" Data="@editModel" Submit="@SaveAsync" class="user-edit-form">
+            <RadzenStack Gap="14px">
+
+                <RadzenFieldset Text="基本情報">
+                    <RadzenStack Gap="14px">
+
+                        <div class="form-row">
+                            <label class="form-label" for="loginId">ログインID</label>
+                            <RadzenTextBox id="loginId"
+                                           Name="LoginId"
+                                           @bind-Value="editModel.LoginId"
+                                           Style="width:100%;" />
+                            <RadzenRequiredValidator Component="LoginId"
+                                                     Text="ログインIDは必須です。"
+                                                     Popup="false"
+                                                     Style="position: static;" />
+                        </div>
+
+                        <div class="form-row">
+                            <label class="form-label" for="name">表示名</label>
+                            <RadzenTextBox id="name"
+                                           Name="Name"
+                                           @bind-Value="editModel.Name"
+                                           Style="width:100%;" />
+                            <RadzenRequiredValidator Component="Name"
+                                                     Text="表示名は必須です。"
+                                                     Popup="false"
+                                                     Style="position: static;" />
+                        </div>
+
+                        <div class="form-row">
+                            <label class="form-label" for="role">権限</label>
+                            <RadzenDropDown id="role"
+                                            Name="Role"
+                                            TValue="string"
+                                            Data="@roleOptions"
+                                            TextProperty="Label"
+                                            ValueProperty="Value"
+                                            @bind-Value="editModel.Role"
+                                            Placeholder="選択してください"
+                                            AllowClear="false"
+                                            Style="width:100%;"
+                                            PopupStyle="max-height:40vh;overflow:auto;" />
+                            <RadzenRequiredValidator Component="Role"
+                                                     Text="権限は必須です。"
+                                                     Popup="false"
+                                                     Style="position: static;" />
+                        </div>
+
+                    </RadzenStack>
+                </RadzenFieldset>
+
+                <RadzenFieldset Text="パスワード">
+                    <div class="form-row">
+                        <label class="form-label" for="newPassword">新しいパスワード</label>
+                        <RadzenPassword id="newPassword"
+                                        Name="NewPassword"
+                                        @bind-Value="editModel.NewPassword"
+                                        Style="width:100%;"
+                                        Placeholder="変更しない場合は空欄" />
+                        <div class="field-help">変更する場合のみ入力してください。</div>
+                    </div>
+                </RadzenFieldset>
+
+                @if (!string.IsNullOrWhiteSpace(error))
+                {
+                    <RadzenAlert AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter">
+                        @error
+                    </RadzenAlert>
+                }
+
+                <div class="user-edit-footer">
+                    <RadzenButton Text="保存"
+                                  Icon="save"
+                                  ButtonStyle="ButtonStyle.Success"
+                                  ButtonType="ButtonType.Submit" />
+
+                    <RadzenButton Text="キャンセル"
+                                  Icon="close"
+                                  ButtonStyle="ButtonStyle.Light"
+                                  Click="@(_ => Cancel())" />
+                </div>
+
+            </RadzenStack>
+        </RadzenTemplateForm>
+    </div>
+}
+
+<style>
+    .user-edit-root {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .user-edit-header {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .user-edit-title {
+        font-size: 1.02rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .user-edit-subtitle {
+        font-size: .88rem;
+        color: #64748b;
+    }
+
+    .user-edit-form {
+        min-width: 0;
+    }
+
+    .form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .form-label {
+        font-size: .88rem;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .field-help {
+        font-size: .8rem;
+        color: #64748b;
+    }
+
+    .user-edit-footer {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        padding-top: 4px;
+    }
+
+    .user-edit-empty {
+        padding: 12px;
+        color: #475569;
+    }
+</style>
+
+@code {
+    [Parameter] public UserDto? Target { get; set; }
+
+    private EditUserDto editModel = new();
+    private string? error;
+
+    private sealed record RoleOption(string Value, string Label);
+
+    private readonly List<RoleOption> roleOptions = new()
+    {
+        new("ROLE_WORKER", "作業者"),
+        new("ROLE_MANAGER", "管理者")
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (Target is null)
+        {
+            return;
+        }
+
+        editModel = new EditUserDto
+        {
+            Id = Target.Id,
+            LoginId = Target.LoginId,
+            Name = Target.Name,
+            Role = Target.Role,
+            NewPassword = null
+        };
+
+        error = null;
+    }
+
+    private async Task SaveAsync(EditUserDto _)
+    {
+        if (Target is null)
+        {
+            return;
+        }
+
+        var res = await userService.EditUser(editModel);
+        if (res == null)
+        {
+            error = "更新に失敗しました。";
+            StateHasChanged();
+            return;
+        }
+
+        if (!res.IsSuccessStatusCode)
+        {
+            error = await res.Content.ReadAsStringAsync();
+            StateHasChanged();
+            return;
+        }
+
+        DialogService.Close(true);
+    }
+
+    private void Cancel()
+    {
+        DialogService.Close(false);
+    }
+}

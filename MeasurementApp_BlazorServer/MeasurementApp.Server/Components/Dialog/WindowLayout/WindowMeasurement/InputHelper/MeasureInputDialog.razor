@@ -1,0 +1,94 @@
+﻿@using Radzen
+@inject DialogService DialogService
+
+<EditForm Model="@ctx" OnValidSubmit="Submit">
+    <div class="mb-dialog">
+        @* <div class="mb-title">@ItemLabel の計測値</div> *@
+        <RadzenNumeric @bind-Value="ctx.Value"
+                       Style="width: 60%;"
+                       Name="value"
+                       Change="@(v => ctx.Value = v)"
+                       TValue="double?"
+                       Placeholder="数値を入力" />
+                       mm
+
+        @if (IsLaserMeas)
+        {
+            <div>
+                <RadzenButton Text="レーザ測定" Click="@MeasDeviceInput" Style="margin-right:8px" ButtonStyle="ButtonStyle.Primary" />
+            </div>
+        }
+
+        <div class="mb-row">
+            <RadzenButton Text="OK" Click="@Submit" Style="margin-right:8px" ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton Text="キャンセル" Click="@Cancel" ButtonStyle="ButtonStyle.Light" />
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter] public string ItemLabel { get; set; } = "";
+    [Parameter] public double? InitialValue { get; set; }
+    [Parameter] public bool IsLaserMeas { get; set; } = false;
+
+    class FormCtx { public double? Value { get; set; } }
+    private FormCtx ctx = new();
+
+    //[CascadingParameter] public DialogService DialogService { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        ctx.Value = InitialValue;
+    }
+
+    /// <summary>
+    /// 測定器入力
+    /// </summary>
+    /// <returns></returns>
+    async Task MeasDeviceInput()
+    {
+        double? retValue = null;
+
+        retValue = await InputDialog();
+
+        if (retValue != null)
+        {
+            // レーザー距離計はm単位なので、mm単位に変換
+            retValue *= 1000;
+            ctx.Value = retValue;
+        }
+        else
+        {
+            return;
+        }
+    }
+
+    /// <summary>
+    /// 入力用ダイアログ表示
+    /// </summary>
+    /// <returns></returns>
+    async Task<double?> InputDialog()
+    {
+        var result = await DialogService.OpenAsync<NumberInputDialog>(
+        "数値入力(ｍ単位)",
+        null,
+        new DialogOptions() { Width = "400px", Height = "200px" }
+        );
+
+        if (result == null)
+        {
+            return null;
+        }
+
+        return (double)result;
+    }
+
+    void Submit()
+    {
+        DialogService.Close(ctx.Value);
+    }
+    void Cancel()
+    {
+        DialogService.Close(null);
+    }
+}

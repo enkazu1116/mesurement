@@ -1,0 +1,137 @@
+@page "/"
+@using MeasurementApp.Components.Layout
+@layout LoginLayout
+@inject NavigationManager NavigationManager
+@inject HeaderService HeaderService
+@inject LoginService loginService
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+
+<div class="login-wrap">
+    <div class="login-card">
+        <div class="brand">
+            <!-- ロゴがあれば <img src="..." alt="App" /> -->
+            <RadzenImage Path="assets/icon/icon.png" Style="width: 96px;" />
+            <h1>MeasurementSystem</h1>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert Severity="AlertSeverity.Error" Style="margin-bottom:12px;">
+                @errorMessage
+            </RadzenAlert>
+        }
+
+        <!-- Enterで送信：フォーム＆Submitボタン -->
+        <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <!-- 隠しsubmit（Enterを確実に拾う）-->
+            <button type="submit" style="position:absolute; left:-9999px; width:1px; height:1px;"></button>
+
+            <div class="form-row">
+                <label for="username">ユーザー名</label>
+                <RadzenTextBox id="username" Name="username"
+                               @ref="userIdTextBox"
+                               @bind-Value="loginModel.UserName"
+                               Style="width:100%" />
+                <ValidationMessage For="@(() => loginModel.UserName)" />
+            </div>
+
+            <div class="form-row">
+                <label for="password">パスワード</label>
+                <div class="password-row">
+                    <RadzenTextBox id="password" Name="password"
+                                   @bind-Value="loginModel.Password"
+                                   Type="@(showPassword ? "text" : "password")"
+                                   Style="width:100%" />
+                    <RadzenButton class="toggle-eye"
+                                  Icon="@(showPassword ? "visibility_off" : "visibility")"
+                                  ButtonStyle="ButtonStyle.Light"
+                                  Size="ButtonSize.Small"
+                                  Click="@(()=> showPassword = !showPassword)" />
+                </div>
+                <ValidationMessage For="@(() => loginModel.Password)" />
+            </div>
+
+@* 未実装
+            <div class="form-row row-between">
+
+                <label class="remember">
+                    <RadzenCheckBox @bind-Value="rememberMe" TValue="bool" />
+                    <span>ログインを記憶</span>
+                </label>
+
+                <!-- 必要なら遷移先を設定 -->
+                <a class="link" href="javascript:void(0)">パスワードをお忘れですか？</a>
+            </div>
+ *@
+            <RadzenButton Text="ログイン"
+                          Icon="login"
+                          ButtonStyle="ButtonStyle.Primary"
+                          ButtonType="ButtonType.Submit"
+                          Disabled="@isBusy"
+                          Style="display:block; margin:30px auto 0;" />
+        </EditForm>
+
+        <div class="foot-note">
+            © @DateTime.Now.Year Toshin Kenzai Corporation
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginViewModel loginModel = new();
+    private string? errorMessage;
+    private bool isBusy = false;
+    private bool rememberMe = true;
+    private bool showPassword = false;
+
+    private RadzenTextBox? userIdTextBox;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && userIdTextBox is not null)
+        {
+            await userIdTextBox.FocusAsync();
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        errorMessage = null;
+        isBusy = true;
+        try
+        {
+            var loginResult = await loginService.Login(loginModel);
+
+            if (loginResult != null && !string.IsNullOrEmpty(loginResult.Token))
+            {
+                NavigationManager.NavigateTo("Navigator", forceLoad: false);
+
+                HeaderService.loginModel = loginResult;
+            }
+            else
+            {
+                if (loginService.ErrCode == -2147467259)
+                {
+                    errorMessage = "サーバーとの接続に失敗しました。";
+                }
+                else
+                {
+                    errorMessage = "ユーザー名またはパスワードが正しくありません。";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "ログインに失敗しました。時間をおいて再度お試しください。";
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

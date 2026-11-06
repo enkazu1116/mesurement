@@ -1,0 +1,5 @@
+﻿/* RadzenNumeric が無効のときでもテキストを黒にする */
+::deep .rz-numeric .rz-inputtext.rz-state-disabled {
+    color: black !important;
+    opacity: 1 !important; /* 透明度も戻す */
+}

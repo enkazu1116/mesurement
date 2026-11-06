@@ -1,0 +1,27 @@
+﻿.mb-dialog {
+    /*padding: 8px 4px 2px;*/
+    min-width: 260px;
+}
+
+.mb-title {
+    font-size: 60%;
+    font-weight: bold;
+    margin-bottom: 0px;
+}
+
+.mb-row {
+    margin-top: 15px;
+}
+
+/* Radzen Dialog タイトルバー 高さ調整 */
+::deep .rz-dialog-titlebar {
+    min-height: 28px !important; /* デフォルトは約 40px */
+    padding: 4px 12px !important; /* 上下の余白を小さく */
+    font-size: 0.9rem; /* タイトル文字も少し小さく */
+}
+
+    /* 閉じるボタン位置も合わせる（オプション） */
+    ::deep .rz-dialog-titlebar .rz-dialog-titlebar-close {
+        height: 24px !important;
+        width: 24px !important;
+    }

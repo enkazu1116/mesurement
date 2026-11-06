@@ -1,0 +1,65 @@
+﻿/* ダイアログ全体 */
+.dialog-body {
+    padding: 16px;
+}
+
+/* 入力項目とボタンの間隔 */
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 32px; /* ← ここが効く */
+}
+
+/* 入力行同士の余白を少し広げたい場合 */
+.form-row-horizontal {
+    margin-bottom: 12px;
+}
+
+/* 横並び入力行 */
+.form-row-horizontal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 左ラベル固定 */
+.form-label-left {
+    width: 120px;
+    margin-bottom: 0;
+    white-space: nowrap;
+}
+
+    /* 必須マーク */
+    .form-label-left.required::after {
+        content: " *";
+        color: #dc3545;
+        font-weight: bold;
+    }
+
+/* エラーメッセージ行 */
+::deep .form-row-error {
+    margin-left: 120px; /* ← ラベル幅と合わせる */
+    margin-top: 4px;
+}
+
+/* エラー文字 */
+::deep .validation-message {
+    color: #dc3545;
+    font-size: 0.9em;
+}
+
+/* 入力エラー時の赤枠 */
+/* Radzenの既定クラスもまとめて上書き */
+::deep .input-invalid input,
+::deep input.input-invalid {
+    border: 1px solid #dc3545 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* RadzenNumeric が無効のときでもテキストを黒にする */
+::deep .rz-numeric .rz-inputtext.rz-state-disabled {
+    color: black !important;
+    opacity: 1 !important; /* 透明度も戻す */
+}

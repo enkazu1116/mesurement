@@ -1,0 +1,27 @@
+﻿@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+
+<div class="rz-p-2" style="max-width:90vw;">
+    @if (!string.IsNullOrWhiteSpace(Message))
+    {
+        <!-- \n を <br/> に置換して生HTMLとして描画 -->
+        <div>@HtmlMessage</div>
+    }
+    else
+    {
+        <RadzenText Text="メッセージがありません。" />
+    }
+</div>
+@* 
+<div class="rz-mt-3">
+    <RadzenButton Text="閉じる" Click="() => DialogService.Close(null)" />
+</div>
+ *@
+@code {
+    [Parameter] public string? Message { get; set; } = ""; // ★ nullでもOKに
+
+    // \n を <br/> に変換して MarkupString で描画
+    private MarkupString HtmlMessage =>
+        new((Message ?? string.Empty).Replace("\r\n", "\n").Replace("\n", "<br/>"));
+}

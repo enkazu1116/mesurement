@@ -1,0 +1,46 @@
+﻿@using Radzen
+@inject DialogService DialogService
+@inject IJSRuntime JS
+
+@* <RadzenNumeric @bind-Value="Value" Style="width:100%;" />
+ *@
+<RadzenNumeric @ref="numericRef" @bind-Value="Value" Style="width:60%;" />
+m
+
+<div class="d-flex justify-content-end gap-2 mt-4" style="margin-top:20px;">
+        <RadzenButton Text="キャンセル"
+                  Click="() => DialogService.Close(null)"
+                  ButtonStyle="ButtonStyle.Light"
+                  Style="margin-right:20px;" />
+
+    <RadzenButton Text="OK"
+                  Click="() => DialogService.Close(Value)"
+                  ButtonStyle="ButtonStyle.Success"
+                  Style="width:30%;" />
+
+</div>
+
+@code {
+    [Parameter]
+    public double? CurrentValue { get; set; }
+
+    private RadzenNumeric<double?> numericRef;
+    private bool _firstRender = true;
+
+    private double? Value;
+
+    protected override void OnInitialized()
+    {
+        Value = CurrentValue;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_firstRender)
+        {
+            _firstRender = false;
+            // RadzenNumeric 内部の input を選択
+            await JS.InvokeVoidAsync("selectInputInsideComponent", numericRef.Element);
+        }
+    }
+}

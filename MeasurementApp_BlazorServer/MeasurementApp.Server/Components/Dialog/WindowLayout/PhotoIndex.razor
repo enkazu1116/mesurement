@@ -1,0 +1,310 @@
+@page "/PhotoIndex/{WindowNumberId:int}"
+@layout ContentsLayout
+@using System.Net.Http
+@using System.IO
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using MeasurementApp.Components.Dialog
+@using Microsoft.AspNetCore.Components.Forms
+@inject HttpClient Http
+@inject HeaderService HeaderService
+@inject FooterService FooterService
+@inject WindowPhotoService WindowPhotoService
+@inject DialogService DialogService
+@inject IJSRuntime JS
+
+<PageTitle>@_pageTitle</PageTitle>
+
+@if (bSubmit)
+{
+    <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+        <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">処理中です…</RadzenText>
+    </RadzenStack>
+}
+else if (loading)
+{
+    <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="2rem">
+        <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">Loading ...</RadzenText>
+    </RadzenStack>
+}
+else
+{
+    <div class="photo-index-root">
+        <div class="photo-toolbar">
+            <div class="photo-toolbar-left">
+                <RadzenButton Text="写真アップロード" Icon="folder_open" ButtonStyle="ButtonStyle.Primary" Click="@(async () => await TriggerPickerAsync(false))" />
+            </div>
+            <div class="photo-toolbar-right">
+                <label class="photo-check-inline">
+                    <RadzenCheckBox TValue="bool" Value="@IsAllSelected" Change="OnToggleSelectAll" />
+                    <span>全選択</span>
+                </label>
+                <RadzenButton Text="選択削除"
+                              Icon="delete"
+                              ButtonStyle="ButtonStyle.Danger"
+                              Disabled="@(selectedPhotoIds.Count == 0)"
+                              Click="DeleteSelectedAsync" />
+            </div>
+        </div>
+
+        @if (photos == null || photos.Count == 0)
+        {
+            <RadzenText TextStyle="TextStyle.Subtitle2" TagName="TagName.H3">登録されている写真がありません。</RadzenText>
+        }
+        else
+        {
+            <div class="image-gallery-selectable">
+                @foreach (var photo in photos)
+                {
+                    <RadzenCard class="photo-card">
+                        @if (IsDialog)
+                        {
+                            <div class="photo-card-check">
+                                <RadzenCheckBox TValue="bool"
+                                                Value="@selectedPhotoIds.Contains(photo.Id)"
+                                                Change="@(v => OnPhotoToggle(photo.Id, v))" />
+                            </div>
+                        }
+                        <img src="@photo.Image" alt="Image" class="photo-image" @onclick="@(() => ImageClicked(photo))" />
+                        <div class="photo-card-meta">@DisplayDate(photo.UpdateDateTime)</div>
+                    </RadzenCard>
+                }
+            </div>
+        }
+    </div>
+
+    <InputFile id="photoPickerCamera" style="display:none" accept="image/*" capture="environment" OnChange="OnFileSelected" />
+    <InputFile id="photoPickerFolder" style="display:none" accept="image/*" OnChange="OnFileSelected" />
+}
+
+<style>
+    .photo-index-root {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+    }
+
+    .photo-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .photo-toolbar-left, .photo-toolbar-right {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .photo-check-inline {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .image-gallery-selectable {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+        gap: 12px;
+    }
+
+    .photo-card {
+        position: relative;
+    }
+
+    .photo-card-check {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 2;
+        background: rgba(255,255,255,.92);
+        padding: 4px;
+        border-radius: 999px;
+    }
+
+    .photo-image {
+        width: 100%;
+        height: auto;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .photo-card-meta {
+        font-size: .8rem;
+        color: #64748b;
+        margin-top: 6px;
+    }
+</style>
+
+@code
+{
+    string _pageTitle = string.Empty;
+
+    [Parameter] public int WindowNumberId { get; set; }
+    [Parameter] public bool IsDialog { get; set; }
+
+    bool bSubmit = false;
+    List<WindowPhotoViewModel> photos = new();
+    bool loading = true;
+    private string? error = null;
+    private HashSet<int> selectedPhotoIds = new();
+
+    private bool IsAllSelected => photos.Count > 0 && photos.All(x => selectedPhotoIds.Contains(x.Id));
+
+    protected override void OnInitialized()
+    {
+        _pageTitle = $"顧客：{HeaderService.selCustomerName}\n" +
+                     $"現場：{HeaderService.selSiteName}\n" +
+                     $"棟：No.{HeaderService.selBuildingNo} － {HeaderService.selBuildingName}\n" +
+                     $"{HeaderService.selFloorNumber}階　　部屋番：{HeaderService.selRoomViewModel.RoomNumber}\n" +
+                     $"窓番：{HeaderService.selWindowNo}";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GetImages();
+        loading = false;
+    }
+
+    private async Task GetImages()
+    {
+        selectedPhotoIds.Clear();
+        photos = await WindowPhotoService.GetWindowPhotos(WindowNumberId) ?? new List<WindowPhotoViewModel>();
+        foreach (var item in photos)
+        {
+            if (string.IsNullOrWhiteSpace(item.PhotoUrl))
+            {
+                continue;
+            }
+            try
+            {
+                var imageBytes = await Http.GetByteArrayAsync(item.PhotoUrl);
+                var base64Image = Convert.ToBase64String(imageBytes);
+                item.Image = $"data:image/jpeg;base64,{base64Image}";
+            }
+            catch
+            {
+                item.Image = item.PhotoUrl;
+            }
+        }
+    }
+
+    private async Task TriggerPickerAsync(bool camera)
+    {
+        await JS.InvokeVoidAsync("filePicker.clickById", camera ? "photoPickerCamera" : "photoPickerFolder");
+    }
+
+    private async void CameraBtnClicked() => await TriggerPickerWithRefreshAsync(true);
+    private async void FolderBtnClicked() => await TriggerPickerWithRefreshAsync(false);
+
+    private async Task TriggerPickerWithRefreshAsync(bool camera)
+    {
+        try
+        {
+            await TriggerPickerAsync(camera);
+        }
+        catch
+        {
+            await DialogService.Alert("画像を登録できませんでした。", "エラー", new AlertOptions() { OkButtonText = "OK", ShowClose = false });
+        }
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            if (file is null) return;
+
+            bSubmit = true;
+            const long maxSize = 10 * 1024 * 1024;
+            await using var stream = file.OpenReadStream(maxSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var base64 = Convert.ToBase64String(ms.ToArray());
+            var photoNew = new WindowPhotoViewModel { Id = 0, WindowNumberId = WindowNumberId, Image = base64 };
+
+            var res = await WindowPhotoService.AddWindowPhoto(photoNew);
+            if (res == null || !res.IsSuccessStatusCode)
+            {
+                error = res == null ? "画像を登録できませんでした。" : await res.Content.ReadAsStringAsync();
+                await DialogService.Alert("画像を登録できませんでした。", "エラー", new AlertOptions() { OkButtonText = "OK", ShowClose = false });
+                return;
+            }
+
+            await GetImages();
+        }
+        catch (Exception ex)
+        {
+            await DialogService.Alert($"画像の選択/送信でエラーが発生しました。\n{ex.Message}", "エラー");
+        }
+        finally
+        {
+            bSubmit = false;
+        }
+    }
+
+    private void OnPhotoToggle(int photoId, bool value)
+    {
+        if (value) selectedPhotoIds.Add(photoId);
+        else selectedPhotoIds.Remove(photoId);
+    }
+
+    private void OnToggleSelectAll(bool value)
+    {
+        if (value) selectedPhotoIds = photos.Select(x => x.Id).ToHashSet();
+        else selectedPhotoIds.Clear();
+    }
+
+    private async Task DeleteSelectedAsync()
+    {
+        if (selectedPhotoIds.Count == 0) return;
+
+        var ok = await DialogService.Confirm(
+            $"写真を {selectedPhotoIds.Count} 件削除します。よろしいですか？",
+            "確認",
+            new ConfirmOptions { OkButtonText = "削除", CancelButtonText = "キャンセル" });
+
+        if (ok != true) return;
+
+        var targets = photos.Where(x => selectedPhotoIds.Contains(x.Id)).ToList();
+        var res = await WindowPhotoService.DeleteWindowPhotos(targets);
+        if (res == null || !res.IsSuccessStatusCode)
+        {
+            await DialogService.Alert("写真を削除できませんでした。", "エラー");
+            return;
+        }
+
+        await GetImages();
+    }
+
+    private void ImageClicked(WindowPhotoViewModel photo)
+    {
+        ShowPictureDialog(photo.PhotoUrl ?? string.Empty);
+    }
+
+    private void OnClickBack() => JS.InvokeVoidAsync("history.go", -1);
+
+    private async Task<bool> ShowPictureDialog(string imgPath)
+    {
+        imgPath = (imgPath ?? string.Empty).Replace("_small", "");
+        var result = await DialogService.OpenAsync("", ds =>
+        @<div>
+            <div class="row">
+                <div class="col">
+                    <RadzenImage Path=@imgPath Style="height: auto; width: 95%; max-height: 90%; max-width: 100%; vertical-align:central;" />
+                </div>
+            </div>
+        </div>, new Radzen.DialogOptions() { Width = "35%", Height = "100%" });
+
+        return result as bool? ?? false;
+    }
+
+    private static string DisplayDate(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
+}

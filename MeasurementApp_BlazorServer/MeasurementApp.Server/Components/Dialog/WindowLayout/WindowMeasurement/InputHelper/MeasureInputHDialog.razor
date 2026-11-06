@@ -1,0 +1,313 @@
+﻿@using Radzen
+@inject DialogService DialogService
+@inject IJSRuntime JS
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="TopWModel" Data="@Model" Submit="@OnSubmit">
+    <ChildContent>
+        <div class="rz-form-field"
+             @ref="_h1Host"
+             @onfocusin="@(() => SelectAllAsync(_h1Host))">
+            <label>H1(左側)</label>
+            <div class="gw-row">
+                <RadzenNumeric @bind-Value="Model.H1"
+                               Style="width: 50%;"
+                               Change="@((double? v) => Model.H1 = v)" />
+                <RadzenButton Click="() => MeasDeviceInput(1, Model.H1)"
+                              Size="ButtonSize.Medium"
+                              ButtonStyle="ButtonStyle.Primary">
+                    <span>レーザー測定</span>
+                </RadzenButton>
+            </div>
+        </div>
+
+        <div class="rz-form-field" style="margin-top:10px"
+             @ref="_h2Host"
+             @onfocusin="@(() => SelectAllAsync(_h2Host))">
+            <label>H2（中間）</label>
+            <div class="gw-row">
+                <RadzenNumeric @bind-Value="Model.H2"
+                               Style="width: 50%;"
+                               Change="@((double? v) => Model.H2 = v)" />
+                <RadzenButton Click="() => MeasDeviceInput(1, Model.H2)"
+                              Size="ButtonSize.Medium"
+                              ButtonStyle="ButtonStyle.Primary">
+                    <span>レーザー測定</span>
+                </RadzenButton>
+            </div>
+        </div>
+
+        <div class="rz-form-field" style="margin-top:10px"
+             @ref="_h3Host"
+             @onfocusin="@(() => SelectAllAsync(_h3Host))">
+            <label>H3（右側）</label>
+            <div class="gw-row">
+                <RadzenNumeric @bind-Value="Model.H3"
+                               Style="width: 50%;"
+                               Change="@((double? v) => Model.H3 = v)" />
+                <RadzenButton Click="() => MeasDeviceInput(1, Model.H3)"
+                              Size="ButtonSize.Medium"
+                              ButtonStyle="ButtonStyle.Primary">
+                    <span>レーザー測定</span>
+                </RadzenButton>
+            </div>
+        </div>
+
+        <div class="rz-form-field" style="margin-top:10px"
+            <RadzenButton Click="() => CalcWfromGW()"
+                          Size="ButtonSize.Medium"
+                          ButtonStyle="ButtonStyle.Primary"
+                          Disabled=@(CanCalcFromGw == false ? true : false)>
+                <span class="calc-button-text">外部高さ(GH1～3)とチリ(GC1,2)から計算</span>
+            </RadzenButton>
+        </div>
+
+        <div class="rz-form-field" style="margin-top:10px"
+            <RadzenButton Click="() => CalcWfromNW()"
+                          Size="ButtonSize.Medium"
+                          ButtonStyle="ButtonStyle.Primary"
+                          Disabled=@(CanCalcFromNw == false ? true : false)>
+                <span class="calc-button-text">内部高さ(NH1～3)とチリ(NC1,2)から計算</span>
+            </RadzenButton>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 mt-4" style="margin-top:20px;">
+            <RadzenButton Text="キャンセル"
+                          ButtonType="ButtonType.Button"
+                          ButtonStyle="ButtonStyle.Light"
+                          Click="@OnCancel"
+                          Style="margin-right: 20px;" />
+            <RadzenButton Text="OK"
+                          ButtonType="ButtonType.Submit"
+                          ButtonStyle="ButtonStyle.Success"
+                          Style="width: 30%;" />
+        </div>
+    </ChildContent>
+</RadzenTemplateForm>
+
+@code {
+    // 初期値を受け取る
+    [Parameter] public double? InitialH1 { get; set; }
+    [Parameter] public double? InitialH2 { get; set; }
+    [Parameter] public double? InitialH3 { get; set; }
+
+    [Parameter] public double? GH1 { get; set; }
+    [Parameter] public double? GH2 { get; set; }
+    [Parameter] public double? GH3 { get; set; }
+    [Parameter] public double? GC1 { get; set; }
+    [Parameter] public double? GC2 { get; set; }
+
+    [Parameter] public double? NH1 { get; set; }
+    [Parameter] public double? NH2 { get; set; }
+    [Parameter] public double? NH3 { get; set; }
+    [Parameter] public double? NC1 { get; set; }
+    [Parameter] public double? NC2 { get; set; }
+
+    bool CanCalcFromGw = false;
+    bool CanCalcFromNw = false;
+
+    // ダイアログの中で使うモデル
+    public class TopWModel
+    {
+        public double? H1 { get; set; }
+        public double? H2 { get; set; }
+        public double? H3 { get; set; }
+    }
+
+    TopWModel Model = new();
+
+    // JSで使うホスト要素
+    ElementReference _h1Host;
+    ElementReference _h2Host;
+    ElementReference _h3Host;
+
+    protected override void OnInitialized()
+    {
+        Model.H1 = InitialH1;
+        Model.H2 = InitialH2;
+        Model.H3 = InitialH3;
+
+        // GWとGCがパラメータとして渡されている場合は、計算ボタンを有効化
+        // GWは必ず0より大きい（GC(チリ)は0でもOK）かつ
+        // 左右チリの合計値がGWより小さいこと
+        if (((GH1 != null && GH1 > 0) &&
+             (GH2 != null && GH2 > 0) &&
+             (GH3 != null && GH3 > 0) &&
+             (GC1 != null) && (GC2 != null)
+            ) &&
+            ((GH1 > (GC1 + GC2)) &&
+             (GH2 > (GC1 + GC2)) &&
+             (GH3 > (GC1 + GC2)))
+        )
+        {
+            CanCalcFromGw = true;
+        }
+
+        // NWとNCがパラメータとして渡されている場合は、計算ボタンを有効化
+        // NWは必ず0より大きい（NC(チリ)は0でもOK）かつ
+        // 左右チリの合計値がGWより小さいこと
+        if (((NH1 != null && NH1 > 0) &&
+             (NH2 != null && NH2 > 0) &&
+             (NH3 != null && NH3 > 0) &&
+             (NC1 != null) && (NC2 != null)
+            ) &&
+            ((NH1 > (NC1 + NC2)) &&
+             (NH2 > (NC1 + NC2)) &&
+             (NH3 > (NC1 + NC2)))
+        )
+        {
+            CanCalcFromNw = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // H1 を初期選択
+            await SelectAllAsync(_h1Host);
+        }
+    }
+
+    // フォーカスされた時に全選択
+    async Task SelectAllAsync(ElementReference host)
+    {
+        //await JS.InvokeVoidAsync("selectInputInsideComponent", host);
+    }
+
+    /// <summary>
+    /// 測定器入力
+    /// </summary>
+    /// <param name="propertyName"></param>
+    /// <param name="currentValue"></param>
+    /// <returns></returns>
+    async Task MeasDeviceInput(int no, double? currentValue)
+    {
+        double? retValue = null;
+        double dialogValue = 0.0;
+
+        if (currentValue != null)
+        {
+            // レーザ測定器の場合メートル単位にしてダイアログに渡す
+            dialogValue = (double)currentValue / 1000;
+        }
+
+        retValue = await InputDialog(dialogValue);
+
+        if (retValue != null)
+        {
+            // レーザー距離計はm単位なので、mm単位に変換
+            retValue *= 1000;
+        }
+
+        switch (no)
+        {
+            case 1:
+                Model.H1 = retValue;
+                break;
+
+            case 2:
+                Model.H2 = retValue;
+                break;
+
+            case 3:
+                Model.H3 = retValue;
+                break;
+
+            default:
+                break;
+        }
+
+    }
+
+    /// <summary>
+    /// 入力用ダイアログ表示
+    /// </summary>
+    /// <param name="propertyName"></param>
+    /// <param name="currentValue"></param>
+    /// <returns></returns>
+    async Task<double?> InputDialog(double? currentValue)
+    {
+        var parameters = new Dictionary<string, object>
+        {
+            { "CurrentValue", currentValue }
+        };
+
+        var result = await DialogService.OpenAsync<NumberInputDialog>(
+            "数値入力",
+            parameters,
+            new DialogOptions() { Width = "400px", Height = "200px" }
+        );
+
+        if (result == null)
+        {
+            return null;
+        }
+
+        return (double)result;
+    }
+
+    private async Task CalcWfromGW()
+    {
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, "外部高さ(GH1～3) から チリ上下(GC1,2) を減算して H1～3 を計算します。<br>よろしいですか？")),
+                ["OkBtnStyle"] = ButtonStyle.Success,
+                ["OkText"] = "はい"
+            },
+            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+        if (!ok)
+        {
+            return;
+        }
+
+        // GH1からGC1とGC2を減算してH1を計算
+        Model.H1 = GH1 - GC1 - GC2;
+        Model.H2 = GH2 - GC1 - GC2;
+        Model.H3 = GH3 - GC1 - GC2;
+    }
+
+    private async Task CalcWfromNW()
+    {
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, "内部高さ(NH1～3) から チリ上下(NC1,2) を減算して H1～3 を計算します。<br>よろしいですか？")),
+                ["OkBtnStyle"] = ButtonStyle.Success,
+                ["OkText"] = "はい"
+            },
+            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+        if (!ok)
+        {
+            return;
+        }
+
+        // NH1からNC1とNC2を減算してH1を計算
+        Model.H1 = NH1 - NC1 - NC2;
+        Model.H2 = NH2 - NC1 - NC2;
+        Model.H3 = NH3 - NC1 - NC2;
+    }
+
+    // OK 押下
+    void OnSubmit(TopWModel _)
+    {
+        // 呼び出し元には double?[] で返す
+        DialogService.Close(new double?[]
+        {
+            Model.H1,
+            Model.H2,
+            Model.H3
+        });
+    }
+
+    // キャンセル
+    void OnCancel()
+    {
+        DialogService.Close(null);
+    }
+}

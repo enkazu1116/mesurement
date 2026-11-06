@@ -1,0 +1,238 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+@using System.ComponentModel.DataAnnotations;
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="CopyModel"
+                    Data="@Model"
+                    Submit="@OnSubmitAsync"
+                    InvalidSubmit="@OnInvalidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="p-3" style="min-width:250px;">
+        <div class="mb-2 text-sm text-gray-600">
+            [複写元]No.@($"{Source.BuildingNumber}") :@Source.BuildingName
+        </div>
+
+        <!-- 新しい棟番号 -->
+        <div class="mb-3">
+            <label class="form-label">新しい棟番号</label>
+            <RadzenNumeric @bind-Value="Model.NewBuildingNumber"
+                           Max="999999" Min="1" Step="1" Style="width:160px" Disabled="@(!IsInsert)" />
+            <div class="form-text" style="margin-bottom:10px;">
+                既定値は末尾+1です。<br>途中に挿入を選ぶと選択番号に自動で合わせます。
+            </div>
+        </div>
+
+        <!-- 新しい棟名 -->
+        <div class="mb-3">
+            <label class="form-label-left required">
+                新しい棟の名前
+            </label>
+            <div>
+                <RadzenTextBox @bind-Value="Model.NewBuildingName" Style="width:140px"
+                               class="@GetNameInputClass()" />
+                <!-- 2行目：エラーメッセージ（下） -->
+                <div class="form-row-error">
+                    <ValidationMessage For="@(() => Model.NewBuildingName)" />
+                </div>
+            </div>
+        </div>
+
+        <!-- 途中挿入 or 末尾追加 -->
+        <div class="mb-3">
+            <label class="form-label">追加方法</label>
+            <RadzenRadioButtonList @bind-Value="Model.Mode"
+                                   Change="@(args => OnModeChanged(args?.ToString()))"
+                                   TValue="string"
+                                   Style="display:block"
+                                   Orientation="Orientation.Horizontal"
+                                   Data="@(new[] {
+                                                                                                             new { Text = "途中に挿入", Value = "insert" },
+                                                                                                             new { Text = "末尾に追加", Value = "append" }
+                                                                                                         })"
+                                   TextProperty="Text" ValueProperty="Value" />
+        </div>
+
+        <!-- 3) 挿入先（既存番号） -->
+        <div class="mb-3">
+            <label class="form-label">挿入先の既存棟番号</label>
+            <br />
+            <RadzenDropDown TValue="int?" @bind-Value="@Model.AnchorBuildingNumber"
+                            Data="@BuildingNumbers" Style="width:100px"
+                            Placeholder="選択してください"
+                            Disabled="@(!IsInsert)"
+                            Change="@(args => OnAnchorChanged(args))" />
+            <span class="form-text">の上に棟を挿入</span>
+        </div>
+
+        <div class="form-row-horizontal">
+            <RadzenCheckBox Name="CheckBoxSlideNumber" @bind-Value="slideBuildingNumber" Disabled="@(!IsInsert)">選択した既存棟以降の番号を＋１する</RadzenCheckBox>
+            <RadzenLabel Style="font-size: 100%;" Text="選択した既存棟以降の番号を＋１する" Component="CheckBoxSlideNumber" class="rz-ms-3" />
+        </div>
+
+        <div class="rz-mt-3" style="display:flex; justify-content:flex-end; gap:8px;">
+            <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@(_ => Cancel())" />
+            <RadzenButton Text="OK" ButtonStyle="ButtonStyle.Success" ButtonType="ButtonType.Submit" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+<style>
+    /* 左ラベル固定 */
+    .form-label-left {
+        width: 120px;
+        margin-bottom: 0;
+        white-space: nowrap;
+    }
+
+        /* 必須マーク */
+        .form-label-left.required::after {
+            content: " *";
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+    /* エラーメッセージ行 */
+    .form-row-error {
+        margin-left: 10px; /* ← ラベル幅と合わせる */
+        margin-top: 4px;
+    }
+
+    /* エラー文字 */
+    .validation-message {
+        color: #dc3545;
+        font-size: 0.9em;
+    }
+
+    /* 入力エラー時の赤枠 */
+    /* Radzenの既定クラスもまとめて上書き */
+    .input-invalid input,
+    input.input-invalid {
+        border: 1px solid #dc3545 !important;
+        outline: none !important;
+        box-shadow: none !important;
+    }
+
+    /* RadzenNumeric が無効のときでもテキストを黒にする */
+    .rz-numeric .rz-inputtext.rz-state-disabled {
+        color: black !important;
+        opacity: 1 !important; /* 透明度も戻す */
+    }
+
+</style>
+
+@code {
+    [Parameter] public List<BuildingViewModel> Buildings { get; set; } = default!;
+    [Parameter] public BuildingViewModel Source { get; set; } = default!;
+
+    private CopyModel Model = new();
+    private IEnumerable<int> BuildingNumbers => (Buildings ?? new List<BuildingViewModel>())
+                                            .Select(r => r.BuildingNumber)
+                                            .OrderBy(n => n);
+
+    bool slideBuildingNumber = true;
+    private bool _submitted = false;
+
+    protected override void OnInitialized()
+    {
+        // 末尾+1 をデフォルトに
+        Model.NewBuildingNumber = GetNextBuildingNumber();
+        Model.Mode = "append";     // append | insert
+        Model.AnchorBuildingNumber = BuildingNumbers.LastOrDefault();
+    }
+
+    private int GetNextBuildingNumber()
+    {
+        return Buildings.Max(r => r.BuildingNumber) + 1;
+    }
+
+    private bool IsInsert => Model.Mode == "insert";
+
+    private void OnModeChanged(string? value)
+    {
+        Model.Mode = value ?? "append";
+        if (IsInsert)
+        {
+            // 挿入時は選択番号の直前に入れる想定
+            Model.AnchorBuildingNumber ??= BuildingNumbers.FirstOrDefault();
+            // ユーザー混乱防止：新しい棟番号は挿入先番号に揃える
+            if (Model.AnchorBuildingNumber.HasValue)
+                Model.NewBuildingNumber = Model.AnchorBuildingNumber.Value;
+        }
+        else
+        {
+            // 末尾に追加へ戻したら推奨値に戻す
+            Model.NewBuildingNumber = GetNextBuildingNumber();
+        }
+        StateHasChanged();
+    }
+
+    private void OnAnchorChanged(object? value)
+    {
+        Model.AnchorBuildingNumber = value as int?;
+        if (IsInsert && Model.AnchorBuildingNumber.HasValue)
+        {
+            // 挿入時は新番号=挿入先番号に合わせる
+            Model.NewBuildingNumber = Model.AnchorBuildingNumber.Value;
+        }
+    }
+
+    private Task OnInvalidSubmit(FormInvalidSubmitEventArgs args)
+    {
+        _submitted = true;   // ← OK押下（Validation NG）でここが呼ばれる
+        StateHasChanged();   // ← 赤枠を即反映
+        return Task.CompletedTask;
+    }
+
+    private async Task OnSubmitAsync(CopyModel _)
+    {
+        if (Model.NewBuildingNumber <= 0) return;
+
+        DialogService.Close(new CopyResult
+        {
+            NewBuildingNumber = Model.NewBuildingNumber,
+            NewBuildingName = Model.NewBuildingName,
+            Mode = Model.Mode,
+            AnchorBuildingNumber = Model.AnchorBuildingNumber
+        });
+
+        await Task.CompletedTask; // 何も非同期が無ければこれでOK
+    }
+
+    private void Cancel() => DialogService.Close(null);
+
+    private string GetNameInputClass()
+    {
+        return (_submitted && string.IsNullOrWhiteSpace(Model.NewBuildingName))
+            ? "input-invalid"
+            : string.Empty;
+    }
+
+    private sealed class CopyModel
+    {
+        public int NewBuildingNumber { get; set; }
+
+        [Required(ErrorMessage = "棟の名は必須です。")]
+        [MinLength(1)]
+        public string NewBuildingName { get; set; } = "";
+
+        public string Mode { get; set; } = "append"; // append | insert
+
+        public int? AnchorBuildingNumber { get; set; }
+    }
+
+    public sealed class CopyResult
+    {
+        public int NewBuildingNumber { get; set; }
+
+        [Required(ErrorMessage = "棟の名は必須です。")]
+        [MinLength(1)]
+        public string NewBuildingName { get; set; } = "";
+
+        public string Mode { get; set; } = "append"; // append | insert
+
+        public int? AnchorBuildingNumber { get; set; }
+    }
+}

@@ -1,0 +1,113 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@inherits ComponentBase
+@inject DialogService DialogService
+@inject CustomerService customerService
+
+<RadzenTemplateForm TItem="CustomerViewModel"
+                    Data="@edit"
+                    Submit="@OnSubmit">
+    <ChildContent>
+        <div class="rz-p-3 rz-gap-3" style="display:grid; grid-template-columns: 1fr 2fr; gap: 12px;">
+            <label>コード</label>
+            <RadzenTextBox @bind-Value="edit.Code" Style="width:140px;" />
+
+            <label class="form-label">顧客名</label>
+            <RadzenTextBox @bind-Value="edit.Name" Style="width:140px" />
+
+            <label>更新日時</label>
+            <!-- 表示のみ -->
+            <div class="rz-px-2 rz-py-1" style="background:#f7f7f7; border:1px solid #e0e0e0; border-radius:6px;">
+                @edit.UpdateDateTime
+            </div>
+        </div>
+
+        <div class="rz-mt-3" style="display:flex; justify-content:flex-end; gap:8px;">
+            <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@CancelAsync" />
+            <RadzenButton Text="保存"
+                          ButtonStyle="ButtonStyle.Success"
+                          ButtonType="ButtonType.Submit" />   @* ← これが重要 *@
+        </div>
+
+        <RadzenButton Text="削除" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Click="@(_ => OnDeleteAsync())" />
+
+    </ChildContent>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public CustomerViewModel? Model { get; set; }
+
+    // 編集用にクローン（Cancel で巻き戻せる）
+    private CustomerViewModel edit = new();
+
+    protected override void OnParametersSet()
+    {
+        if (Model != null)
+        {
+            edit = new CustomerViewModel
+            {
+                Id = Model.Id,
+                Code = Model.Code ?? "",
+                Name = Model.Name,
+                UpdateDateTime = Model.UpdateDateTime
+            };
+        }
+    }
+
+    private async Task OnSubmit(CustomerViewModel _)
+    {
+        await SaveAsync();          // API呼び出しなど
+        DialogService.Close(edit);  // 親へ返す
+    }
+
+    private async Task SaveAsync()
+    {
+        await customerService.EditCustomer(edit);
+        return;
+    }
+
+    private Task CancelAsync()
+    {
+        DialogService.Close(null); // 戻り値なしならnullでOK
+        return Task.CompletedTask;
+    }
+
+    // 削除
+    private async Task OnDeleteAsync()
+    {
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0,
+                    $"顧客：{Model.Name} を削除します。<br>この操作は取り消せません。"))
+            },
+            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+        if (ok != true) return;
+
+        try
+        {
+            var res = await customerService.DeleteCustomer(Model.Id);
+            if (res == null || !res.IsSuccessStatusCode)
+            {
+                var errMsg = res == null ? "削除できませんでした。" : await res.Content.ReadAsStringAsync();
+                await DialogService.OpenAsync<AlertDialog>(
+                    "エラー",
+                    new Dictionary<string, object>
+                    {
+                        ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, errMsg))
+                    },
+                    new DialogOptions { Icon = "", Width = "400px", Height = "auto", CloseDialogOnOverlayClick = false });
+
+                return;
+            }
+
+            DialogService.Close(edit);  // 親へ返す
+        }
+        catch (Exception ex)
+        {
+            await DialogService.Alert($"削除に失敗しました。\n{ex.Message}", "エラー");
+        }
+    }
+}

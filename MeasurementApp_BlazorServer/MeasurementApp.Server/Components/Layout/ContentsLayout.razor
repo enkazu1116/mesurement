@@ -1,0 +1,70 @@
+@inherits LayoutComponentBase
+
+@using MeasurementApp.Service
+@inject HeaderService HeaderService
+@inject NavigationManager NavigationManager
+@inject DialogService DialogService
+
+<RadzenTheme Theme="material" />
+<RadzenDialog />
+<RadzenTooltip />
+
+<div class="page">
+    <main>
+        <RadzenLayout class="layout-root">
+            <RadzenHeader class="layout-header" Style="background-color: white; box-shadow: none;">
+                <RadzenRow class="area_select_out" Style="background-color: white;" Gap="0rem">
+                    <RadzenColumn Size="3" Style="display: grid; align-items: center;">
+                        <RadzenButton Text="戻る" Click="@BackClick" Style="width:80px ;margin: 5px;" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="7" Style="text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: pre-line;">
+                        <RadzenText Text=@_pageTitle Style="color: black; font-size:80%;" />
+                    </RadzenColumn>
+
+                    <RadzenColumn Size="2"
+                                  Style="display:flex; align-items:center; justify-content:left;
+                                             overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        <RadzenButton Icon="settings" Text="" ButtonStyle="ButtonStyle.Light" Click="@(_ => OnUserManage())" />
+                    </RadzenColumn>
+                </RadzenRow>
+            </RadzenHeader>
+
+            <RadzenBody id="ScrollDiv" class="layout-body">
+                <CascadingValue Value="@(EventCallback.Factory.Create<string>(this, (string title) => _pageTitle = title))" Name="PageName">
+                    <CascadingValue Value="@(EventCallback.Factory.Create<bool>(this, (bool disp) => _footerDisp = disp))" Name="FooterDisp">
+                        @Body
+                    </CascadingValue>
+                </CascadingValue>
+            </RadzenBody>
+
+            @if (_footerDisp)
+            {
+                <RadzenFooter class="layout-footer" Style="height:60px">
+                    <Footer />
+                </RadzenFooter>
+            }
+        </RadzenLayout>
+    </main>
+</div>
+
+@code
+{
+    // 子から受け取った PageTitle を格納する
+    protected string _pageTitle = string.Empty;
+
+    protected bool _footerDisp = false;
+
+    private void BackClick()
+    {
+        HeaderService.NotifyBackClicked();
+    }
+
+    private void OnUserManage()
+    {
+        _ = DialogService.OpenAsync<UserMasterDialog>(
+            "ユーザーマスタ",
+            null,
+            new Radzen.DialogOptions { Width = "1100px", Height = "85vh", Resizable = true, Draggable = true, CloseDialogOnOverlayClick = false });
+    }
+}

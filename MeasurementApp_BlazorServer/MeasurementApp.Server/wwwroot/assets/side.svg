@@ -1,0 +1,1378 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   version="1.1"
+   id="svg2"
+   width="471.29333"
+   height="459.93332"
+   viewBox="0 0 471.29334 459.93332"
+   sodipodi:docname="サッシ計測凡例_側面図03.svg"
+   inkscape:version="1.2.2 (732a01da63, 2022-12-09)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs6">
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath18">
+      <path
+         d="M 52.08,442.49 H 405.91 V 786.82 H 52.08 Z"
+         clip-rule="evenodd"
+         id="path16" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath32">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path30" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath58">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path56" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath78">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path76" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath90">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path88" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath110">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path108" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath122">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path120" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath136">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path134" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath150">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path148" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath166">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path164" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath178">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path176" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath192">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path190" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath204">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path202" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath224">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path222" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath236">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path234" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath254">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path252" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath266">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path264" />
+    </clipPath>
+    <pattern
+       patternTransform="matrix(0.375,0,0,0.375,236.88,733.56)"
+       patternUnits="userSpaceOnUse"
+       x="0"
+       y="0"
+       width="16"
+       height="16"
+       id="pattern282">
+      <g
+         transform="scale(16)"
+         id="g280">
+        <image
+           width="1"
+           height="1"
+           style="image-rendering:optimizeSpeed"
+           preserveAspectRatio="none"
+           transform="matrix(1,0,0,-1,0,1)"
+           xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABHNCSVQICAgIfAhkiAAAAFBJREFUOI21kzEKwDAMA08h//+yuzRDCSR2qmjTYO7ASEAARASZSPr0lrpapJ+SfQan5GF+z2BHHvEbZMl+gyrZZiDeLVTJNoPpC9Vt/DZ4AG25GiYMF6SNAAAAAElFTkSuQmCC"
+           id="image278" />
+      </g>
+    </pattern>
+    <pattern
+       patternTransform="matrix(0.375,0,0,0.375,236.88,559.56)"
+       patternUnits="userSpaceOnUse"
+       x="0"
+       y="0"
+       width="16"
+       height="16"
+       id="pattern294">
+      <g
+         transform="scale(16)"
+         id="g292">
+        <image
+           width="1"
+           height="1"
+           style="image-rendering:optimizeSpeed"
+           preserveAspectRatio="none"
+           transform="matrix(1,0,0,-1,0,1)"
+           xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABHNCSVQICAgIfAhkiAAAAFBJREFUOI21kzEKwDAMA08h//+yuzRDCSR2qmjTYO7ASEAARASZSPr0lrpapJ+SfQan5GF+z2BHHvEbZMl+gyrZZiDeLVTJNoPpC9Vt/DZ4AG25GiYMF6SNAAAAAElFTkSuQmCC"
+           id="image290" />
+      </g>
+    </pattern>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath314">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path312" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath326">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path324" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath338">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path336" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath350">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path348" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath368">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path366" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath380">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path378" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath392">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path390" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath404">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path402" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath422">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path420" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath434">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path432" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath452">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path450" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath464">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path462" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath476">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path474" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath488">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path486" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath500">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path498" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath512">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path510" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath534">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path532" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath546">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path544" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath558">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path556" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath570">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path568" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath582">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path580" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath594">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path592" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath606">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path604" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath618">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path616" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath632">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path630" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath644">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path642" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath656">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path654" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath668">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path666" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath680">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path678" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath692">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path690" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath706">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path704" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath718">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path716" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath730">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path728" />
+    </clipPath>
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath742">
+      <path
+         d="M 51.12,442.56 H 405.84 V 787.8 H 51.12 Z"
+         clip-rule="evenodd"
+         id="path740" />
+    </clipPath>
+  </defs>
+  <sodipodi:namedview
+     id="namedview4"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.4916596"
+     inkscape:cx="188.71598"
+     inkscape:cy="181.67684"
+     inkscape:window-width="1920"
+     inkscape:window-height="1017"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="g10">
+    <inkscape:page
+       x="0"
+       y="0"
+       id="page8"
+       width="471.29333"
+       height="459.93332" />
+  </sodipodi:namedview>
+  <g
+     id="g10"
+     inkscape:groupmode="layer"
+     inkscape:label="Page 1"
+     transform="matrix(1.3333333,0,0,-1.3333333,-69.439998,1050.4)">
+    <g
+       id="g12">
+      <g
+         id="g14"
+         clip-path="url(#clipPath18)">
+        <path
+           d="M 51.6,442.85 H 405.55 V 787.3 H 51.6 Z"
+           style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:none"
+           id="path20" />
+      </g>
+    </g>
+    <path
+       d="m 94.073,783.52 c 0.017,-18.53 -0.149,-46.04 -0.132,-64.57 l 9.499,-8.97 201.72,0.27 c -0.1,8.14 0.1,14.14 0,22.28 h -8.4 c -0.06,18.32 0.04,32.67 -0.02,50.99 z"
+       style="fill:#d1d1d1;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       id="path22" />
+    <path
+       d="m 94.073,783.52 c 0.017,-18.53 -0.149,-46.04 -0.132,-64.57 l 9.499,-8.97 201.72,0.27 c -0.1,8.14 0.1,14.14 0,22.28 h -8.4 c -0.06,18.32 0.04,32.67 -0.02,50.99 z"
+       style="fill:none;stroke:#042433;stroke-width:1.38;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path24" />
+    <g
+       id="g26">
+      <g
+         id="g28"
+         clip-path="url(#clipPath32)">
+        <path
+           d="m 85.272,778.92 h 220.08 v 8.88 H 85.272 Z"
+           style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:none"
+           id="path34" />
+      </g>
+    </g>
+    <path
+       d="M 296.95,470.76 H 93.794 c -0.008,9.39 0.007,4.74 0,14.13 H 82.556 c -0.033,2.32 0.107,16.12 0.075,18.44 l 88.849,5.42 c -0.11,4.23 0.11,3.92 0,8.15 h 66.84 c -0.04,4.09 0.04,35.45 0,39.54 h 66.84 c -0.01,-5.33 0.01,-12.5 0,-17.83 h -8.4 c -0.05,-24.55 0.23,-43.31 0.19,-67.85 z"
+       style="fill:#d9d9d9;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       id="path36" />
+    <path
+       d="M 296.95,470.76 H 93.794 c -0.008,9.39 0.007,4.74 0,14.13 H 82.556 c -0.033,2.32 0.107,16.12 0.075,18.44 l 88.849,5.42 c -0.11,4.23 0.11,3.92 0,8.15 h 66.84 c -0.04,4.09 0.04,35.45 0,39.54 h 66.84 c -0.01,-5.33 0.01,-12.5 0,-17.83 h -8.4 c -0.05,-24.55 0.23,-43.31 0.19,-67.85 z"
+       style="fill:none;stroke:#042433;stroke-width:1.38;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path38" />
+    <path
+       d="m 82.103,467.34 h 219.89 v 3.9793 H 82.103 Z"
+       style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       id="path40" />
+    <path
+       d="m 305.16,710.16 h 90.6"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path42" />
+    <path
+       d="m 305.16,556.44 h 90.6"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path44" />
+    <path
+       d="M 238.2,570 H 370.44"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path46" />
+    <path
+       d="M 296.64,453.38 H 395.7"
+       style="fill:none;stroke:#000000;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path48" />
+    <path
+       d="m 305.21,459.93 4.29,-6.21 4.29,6.21 z"
+       style="fill:none;stroke:#595959;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path50" />
+    <g
+       id="g52">
+      <g
+         id="g54"
+         clip-path="url(#clipPath58)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,269.45,451.44)"
+           style="font-variant:normal;font-weight:normal;font-size:8.28px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#595959;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           id="text62"><tspan
+             x="0 8.2799997 16.559999"
+             y="0"
+             sodipodi:role="line"
+             id="tspan60">内部床</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 365.98,568.8 V 454.91 h -0.92 V 568.8 Z m -3.18,-5.34 2.72,6.54 2.72,-6.54 c 0.1,-0.23 -0.01,-0.5 -0.24,-0.6 -0.24,-0.1 -0.51,0.01 -0.6,0.25 l -2.3,5.52 h 0.84 l -2.3,-5.52 c -0.09,-0.24 -0.36,-0.35 -0.6,-0.25 -0.23,0.1 -0.34,0.37 -0.24,0.6 z m 5.44,-103.2 -2.72,-6.54 -2.72,6.54 c -0.1,0.23 0.01,0.5 0.24,0.6 0.24,0.1 0.51,-0.01 0.6,-0.25 l 2.3,-5.52 h -0.84 l 2.3,5.52 c 0.09,0.24 0.36,0.35 0.6,0.25 0.23,-0.1 0.34,-0.37 0.24,-0.6 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path64" />
+    <path
+       d="M 238.5,699.96 H 370.44"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path66" />
+    <path
+       d="m 320.38,689.76 v 10.2 h -0.92 v -10.2 z m 1.38,10.2 c 0,1.02 -0.82,1.84 -1.84,1.84 -1.02,0 -1.84,-0.82 -1.84,-1.84 0,-1.02 0.82,-1.84 1.84,-1.84 1.02,0 1.84,0.82 1.84,1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path68" />
+    <path
+       d="m 320.38,710.16 v -10.2 h -0.92 v 10.2 z m -2.3,0 c 0,1.02 0.82,1.84 1.84,1.84 1.02,0 1.84,-0.82 1.84,-1.84 0,-1.02 -0.82,-1.84 -1.84,-1.84 -1.02,0 -1.84,0.82 -1.84,1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path70" />
+    <g
+       id="g72">
+      <g
+         id="g74"
+         clip-path="url(#clipPath78)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,322.03,659.74)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NC1"
+           data-measure-label-for="NC1"
+           id="text82"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan80">上チリ</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g84">
+      <g
+         id="g86"
+         clip-path="url(#clipPath90)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,333.53,663.82)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NC1"
+           data-measure-label-for="NC1"
+           id="text94"><tspan
+             x="0 9.5677919 18.322128"
+             y="0"
+             sodipodi:role="line"
+             id="tspan92">NC1</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 103.8,710.16 H 62.871"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path96" />
+    <path
+       d="M 168.05,699.96 H 78.078"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path98" />
+    <path
+       d="m 84.421,723.2 v -13.3 h -0.92 v 13.3 z m 1.38,-13.3 c 0,-1.02 -0.824,-1.84 -1.84,-1.85 -1.016,0 -1.84,0.83 -1.84,1.85 0,1.01 0.824,1.83 1.84,1.83 1.016,0 1.84,-0.82 1.84,-1.83 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path100" />
+    <path
+       d="m 83.975,710.16 v -10.2 h -0.92 v 10.2 z m 1.38,-10.2 c 0,-1.02 -0.824,-1.84 -1.84,-1.84 -1.016,0 -1.84,0.82 -1.84,1.84 0,1.02 0.824,1.84 1.84,1.84 1.016,0 1.84,-0.82 1.84,-1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path102" />
+    <g
+       id="g104">
+      <g
+         id="g106"
+         clip-path="url(#clipPath110)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,76.944,726.02)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GC1"
+           data-measure-label-for="GC1"
+           id="text114"><tspan
+             x="0 10.176 20.351999"
+             y="0"
+             sodipodi:role="line"
+             id="tspan112">上チリ</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g116">
+      <g
+         id="g118"
+         clip-path="url(#clipPath122)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,88.416,726.02)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GC1"
+           data-measure-label-for="GC1"
+           id="text126"><tspan
+             x="0 9.3999357 18.102625"
+             y="0"
+             sodipodi:role="line"
+             id="tspan124">GC1</tspan></text>
+      </g>
+    </g>
+    <path
+       d="m 77.76,626.16 h 48.6 v 21 h -48.6 z"
+       style="fill:none;stroke:#a6a6a6;stroke-width:1.84;stroke-linecap:butt;stroke-linejoin:round;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path128" />
+    <g
+       id="g130">
+      <g
+         id="g132"
+         clip-path="url(#clipPath136)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,89.184,631.32)"
+           style="font-variant:normal;font-weight:bold;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo-Bold;writing-mode:lr-tb;fill:#a6a6a6;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           id="text140"><tspan
+             x="0 12.912"
+             y="0"
+             sodipodi:role="line"
+             id="tspan138">外部</tspan></text>
+      </g>
+    </g>
+    <path
+       d="m 282.56,626.16 h 51.389 v 21 H 282.56 Z"
+       style="fill:none;stroke:#a6a6a6;stroke-width:1.84;stroke-linecap:butt;stroke-linejoin:round;stroke-miterlimit:10;stroke-dasharray:none;stroke-opacity:1"
+       id="path142" />
+    <g
+       id="g144">
+      <g
+         id="g146"
+         clip-path="url(#clipPath150)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,295.34,631.32)"
+           style="font-variant:normal;font-weight:bold;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo-Bold;writing-mode:lr-tb;fill:#a6a6a6;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           id="text154"><tspan
+             x="0 12.912"
+             y="0"
+             sodipodi:role="line"
+             id="tspan152">内部</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 320.38,582.96 V 570 h -0.92 v 12.96 z M 321.76,570 c 0,-1.02 -0.82,-1.84 -1.84,-1.84 -1.02,0 -1.84,0.82 -1.84,1.84 0,1.02 0.82,1.84 1.84,1.84 1.02,0 1.84,-0.82 1.84,-1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path156" />
+    <path
+       d="m 320.38,570 v -13.56 h -0.92 V 570 Z m 1.38,-13.56 c 0,-1.02 -0.82,-1.84 -1.84,-1.84 -1.02,0 -1.84,0.82 -1.84,1.84 0,1.02 0.82,1.84 1.84,1.84 1.02,0 1.84,-0.82 1.84,-1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path158" />
+    <g
+       id="g160">
+      <g
+         id="g162"
+         clip-path="url(#clipPath166)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,322.78,582.1)"
+           style="font-variant:normal;font-weight:normal;font-size:10.176px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NC2"
+           data-measure-label-for="NC2"
+           id="text170"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan168">下チリ</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g172">
+      <g
+         id="g174"
+         clip-path="url(#clipPath178)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,334.27,582.1)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NC2"
+           data-measure-label-for="NC2"
+           id="text182"><tspan
+             x="0 9.5999918 18.309055"
+             y="0"
+             sodipodi:role="line"
+             id="tspan180">NC2</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 211.44,570 H 126.52"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path184" />
+    <g
+       id="g186">
+      <g
+         id="g188"
+         clip-path="url(#clipPath192)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,119.66,525.46)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GC2"
+           data-measure-label-for="GC2"
+           id="text196"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan194">下枠高</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g198">
+      <g
+         id="g200"
+         clip-path="url(#clipPath204)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,132.02,527.54)"
+           style="font-variant:normal;font-weight:normal;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GC2"
+           data-measure-label-for="GC2"
+           id="text208"><tspan
+             x="0 9.417408 18.110399"
+             y="0"
+             sodipodi:role="line"
+             id="tspan206">GC2</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 82.68,594.96 V 503.42"
+       style="fill:none;stroke:#215f9a;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path210" />
+    <path
+       d="M 93.96,723.36 V 653.28"
+       style="fill:none;stroke:#215f9a;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path212" />
+    <path
+       d="M 167.88,699.96 V 653.28"
+       style="fill:none;stroke:#215f9a;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path214" />
+    <path
+       d="M 166.68,658.3 H 95.155 v -0.92 h 71.525 z m -5.34,-3.18 6.54,2.72 -6.54,2.72 c -0.23,0.1 -0.5,-0.01 -0.6,-0.24 -0.1,-0.24 0.01,-0.51 0.25,-0.6 l 5.52,-2.3 v 0.84 l -5.52,-2.3 v 0 c -0.24,-0.09 -0.35,-0.36 -0.25,-0.6 0.1,-0.23 0.37,-0.34 0.6,-0.24 z m -60.84,5.44 -6.54,-2.72 6.54,-2.72 c 0.23,-0.1 0.5,0.01 0.6,0.24 0.1,0.24 -0.01,0.51 -0.25,0.6 l -5.517,2.3 v -0.84 l 5.517,2.3 v 0 c 0.24,0.09 0.35,0.36 0.25,0.6 -0.1,0.23 -0.37,0.34 -0.6,0.24 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path216" />
+    <g
+       id="g218">
+      <g
+         id="g220"
+         clip-path="url(#clipPath224)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,115.75,673.54)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GD1"
+           data-measure-label-for="GD1"
+           id="text228"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan226">上ダキ</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g230">
+      <g
+         id="g232"
+         clip-path="url(#clipPath236)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,119.06,660.19)"
+           style="font-variant:normal;font-weight:normal;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GD1"
+           data-measure-label-for="GD1"
+           id="text240"><tspan
+             x="0 9.417408 19.106472"
+             y="0"
+             sodipodi:role="line"
+             id="tspan238">GD1</tspan></text>
+      </g>
+    </g>
+    <path
+       d="m 136.66,568.8 v -58.51 h -0.92 v 58.51 z m -3.18,-5.34 2.72,6.54 2.72,-6.54 c 0.1,-0.23 -0.01,-0.5 -0.24,-0.6 -0.24,-0.1 -0.51,0.01 -0.6,0.25 l -2.3,5.52 h 0.84 l -2.3,-5.52 c -0.09,-0.24 -0.36,-0.35 -0.6,-0.25 -0.23,0.1 -0.34,0.37 -0.24,0.6 z m 5.44,-47.83 -2.72,-6.54 -2.72,6.54 c -0.1,0.23 0.01,0.5 0.24,0.6 0.24,0.1 0.51,-0.01 0.6,-0.25 v 0 l 2.3,-5.52 h -0.84 l 2.3,5.52 c 0.09,0.24 0.36,0.35 0.6,0.25 0.23,-0.1 0.34,-0.37 0.24,-0.6 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path242" />
+    <path
+       d="M 167.88,594.96 V 523.11"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path244" />
+    <path
+       d="m 166.68,591.07 -82.805,-0.21 0.002,-0.92 82.803,0.21 z m -5.33,-3.2 6.53,2.75 -6.55,2.7 c -0.23,0.1 -0.5,-0.01 -0.6,-0.25 -0.09,-0.23 0.02,-0.5 0.25,-0.6 l 5.53,-2.28 v 0.85 l -5.52,-2.32 c -0.23,-0.1 -0.34,-0.37 -0.24,-0.6 0.09,-0.23 0.36,-0.34 0.6,-0.25 z m -72.138,5.27 -6.532,-2.74 6.546,-2.71 c 0.235,-0.1 0.504,0.02 0.601,0.25 0.097,0.24 -0.015,0.51 -0.249,0.6 l -5.526,2.29 0.002,-0.85 5.514,2.31 c 0.234,0.1 0.345,0.37 0.246,0.61 -0.098,0.23 -0.368,0.34 -0.602,0.24 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path246" />
+    <g
+       id="g248">
+      <g
+         id="g250"
+         clip-path="url(#clipPath254)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,109.99,607.8)"
+           style="font-variant:normal;font-weight:normal;font-size:10.176px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GD2"
+           data-measure-label-for="GD2"
+           id="text258"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan256">下ダキ</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g260">
+      <g
+         id="g262"
+         clip-path="url(#clipPath266)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,111.65,595.42)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GD2"
+           data-measure-label-for="GD2"
+           id="text270"><tspan
+             x="0 9.3999357 19.071024"
+             y="0"
+             sodipodi:role="line"
+             id="tspan268">GD2</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 237.94,594.96 V 556.44"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path272" />
+    <path
+       d="M 305.16,594.96 V 556.44"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path274" />
+    <g
+       id="g276">
+      <path
+         d="m 238.34,710.16 h 66.943 v 22.68 H 238.34 Z"
+         style="fill:url(#pattern282);fill-opacity:1;fill-rule:evenodd;stroke:none"
+         id="path284" />
+    </g>
+    <path
+       d="m 238.34,710.16 h 66.943 v 22.68 H 238.34 Z"
+       style="fill:none;stroke:#000000;stroke-width:1.38;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path286" />
+    <g
+       id="g288">
+      <path
+         d="m 238.08,538.8 h 67.076 v 17.64 H 238.08 Z"
+         style="fill:url(#pattern294);fill-opacity:1;fill-rule:evenodd;stroke:none"
+         id="path296" />
+    </g>
+    <path
+       d="m 238.08,538.8 h 67.076 v 17.64 H 238.08 Z"
+       style="fill:none;stroke:#000000;stroke-width:1.38;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path298" />
+    <path
+       d="m 167.96,517.11 c 0.06,4.58 0.13,18.61 0.19,23.19 l 43.41,3.26 c 0.01,9.8 0.13,16.65 0.14,26.44 h 26.69 c -0.03,-4.18 -0.15,-9.34 -0.19,-13.52 h 18.36 c 0.29,-1.04 0.12,-3.06 0,-4.25 H 238.2 c 0.1,-10.58 0.13,-26.84 0.16,-35.12 z"
+       style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       id="path300" />
+    <path
+       d="m 167.96,517.11 c 0.06,4.58 0.13,18.61 0.19,23.19 l 43.41,3.26 c 0.01,9.8 0.13,16.65 0.14,26.44 h 26.69 c -0.03,-4.18 -0.15,-9.34 -0.19,-13.52 h 18.36 c 0.29,-1.04 0.12,-3.06 0,-4.25 H 238.2 c 0.1,-10.58 0.13,-26.84 0.16,-35.12 z"
+       style="fill:none;stroke:#042433;stroke-width:1.38;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path302" />
+    <path
+       d="M 171.36,508.92 H 62.871"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path304" />
+    <path
+       d="m 303.96,590.73 h -64.68 v -0.92 h 64.68 z m -5.34,-3.19 6.54,2.73 -6.54,2.72 c -0.23,0.1 -0.5,-0.01 -0.6,-0.25 -0.1,-0.23 0.01,-0.5 0.25,-0.6 l 5.52,-2.3 v 0.85 l -5.52,-2.3 v 0 c -0.24,-0.1 -0.35,-0.37 -0.25,-0.6 0.1,-0.24 0.37,-0.35 0.6,-0.25 z m -54,5.45 -6.54,-2.72 6.54,-2.73 c 0.24,-0.1 0.51,0.01 0.6,0.25 0.1,0.23 -0.01,0.5 -0.24,0.6 l -5.52,2.3 v -0.85 l 5.52,2.3 v 0 c 0.23,0.1 0.34,0.37 0.24,0.6 -0.09,0.24 -0.36,0.35 -0.6,0.25 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path306" />
+    <g
+       id="g308">
+      <g
+         id="g310"
+         clip-path="url(#clipPath314)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,246.34,607.85)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND2-1"
+           data-measure-label-for="ND2-1"
+           id="text318"><tspan
+             x="0 10.152 20.304001 30.455999 40.608002"
+             y="0"
+             sodipodi:role="line"
+             id="tspan316">下額縁見込</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g320">
+      <g
+         id="g322"
+         clip-path="url(#clipPath326)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,251.18,595.49)"
+           style="font-variant:normal;font-weight:normal;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND2-1"
+           data-measure-label-for="ND2-1"
+           id="text330"><tspan
+             x="0 9.6239758 19.35144"
+             y="0"
+             sodipodi:role="line"
+             id="tspan328">ND2-1</tspan></text>
+      </g>
+    </g>
+    <path
+       d="m 305.16,538.8 h 33.72"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path356" />
+    <path
+       d="m 334.42,530.64 v 8.16 h -0.92 v -8.16 z m 1.38,8.16 c 0,1.02 -0.82,1.84 -1.84,1.84 -1.02,0 -1.84,-0.82 -1.84,-1.84 0,-1.02 0.82,-1.84 1.84,-1.84 1.02,0 1.84,0.82 1.84,1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path358" />
+    <path
+       d="m 334.42,556.44 v -17.69 h -0.92 v 17.69 z m -2.3,0 c 0,1.02 0.82,1.84 1.84,1.84 1.02,0 1.84,-0.82 1.84,-1.84 0,-1.02 -0.82,-1.84 -1.84,-1.84 -1.02,0 -1.84,0.82 -1.84,1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path360" />
+    <g
+       id="g362">
+      <g
+         id="g364"
+         clip-path="url(#clipPath368)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,324.41,479.81)"
+           style="font-variant:normal;font-weight:normal;font-size:10.176px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND2-2"
+           data-measure-label-for="ND2-2"
+           id="text372"><tspan
+             x="0 10.176 20.351999 30.528 40.703999"
+             y="0"
+             sodipodi:role="line"
+             id="tspan370">下額縁見付</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g374">
+      <g
+         id="g376"
+         clip-path="url(#clipPath380)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,336.79,489.53)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND2-2"
+           data-measure-label-for="ND2-2"
+           id="text384"><tspan
+             x="0 9.623992 19.35128"
+             y="0"
+             sodipodi:role="line"
+             id="tspan382">ND2-2</tspan></text>
+      </g>
+    </g>
+    <path
+       d="m 167.93,723.36 h 70.35 v -9.42 h 18.25 c 0,-1.32 0,-2.64 0,-3.95 h -18.25 c 0,-3.4 0,-6.79 0,-10.18 h -70.35 z"
+       style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:none"
+       id="path410" />
+    <path
+       d="m 167.93,723.36 h 70.35 v -9.42 h 18.25 c 0,-1.32 0,-2.64 0,-3.95 h -18.25 c 0,-3.4 0,-6.79 0,-10.18 h -70.35 z"
+       style="fill:none;stroke:#000000;stroke-width:1.38;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path412" />
+    <path
+       d="m 237,590.86 h -67.92 v -0.92 H 237 Z m -5.34,-3.18 6.54,2.72 -6.54,2.72 c -0.23,0.1 -0.5,-0.01 -0.6,-0.24 -0.1,-0.24 0.01,-0.51 0.25,-0.6 l 5.52,-2.3 v 0.84 l -5.52,-2.3 c -0.24,-0.09 -0.35,-0.36 -0.25,-0.6 0.1,-0.23 0.37,-0.34 0.6,-0.24 z m -57.24,5.44 -6.54,-2.72 6.54,-2.72 c 0.23,-0.1 0.5,0.01 0.6,0.24 0.1,0.24 -0.01,0.51 -0.25,0.6 l -5.52,2.3 v -0.84 l 5.52,2.3 c 0.24,0.09 0.35,0.36 0.25,0.6 -0.1,0.23 -0.37,0.34 -0.6,0.24 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path414" />
+    <g
+       id="g416">
+      <g
+         id="g418"
+         clip-path="url(#clipPath422)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,187.82,607.85)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="WM"
+           data-measure-label-for="WM"
+           id="text426"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan424">枠見込</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g428">
+      <g
+         id="g430"
+         clip-path="url(#clipPath434)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,191.23,595.49)"
+           style="font-variant:normal;font-weight:normal;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="WM"
+           data-measure-label-for="WM"
+           id="text438"><tspan
+             x="0 12.936036"
+             y="0"
+             sodipodi:role="line"
+             id="tspan436">WM</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 238.2,699.96 V 653.28"
+       style="fill:none;stroke:#215f9a;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path440" />
+    <path
+       d="m 237,658.3 h -67.92 v -0.92 H 237 Z m -5.34,-3.18 6.54,2.72 -6.54,2.72 c -0.23,0.1 -0.5,-0.01 -0.6,-0.24 -0.1,-0.24 0.01,-0.51 0.25,-0.6 l 5.52,-2.3 v 0.84 l -5.52,-2.3 v 0 c -0.24,-0.09 -0.35,-0.36 -0.25,-0.6 0.1,-0.23 0.37,-0.34 0.6,-0.24 z m -57.24,5.44 -6.54,-2.72 6.54,-2.72 c 0.23,-0.1 0.5,0.01 0.6,0.24 0.1,0.24 -0.01,0.51 -0.25,0.6 l -5.52,2.3 v -0.84 l 5.52,2.3 v 0 c 0.24,0.09 0.35,0.36 0.25,0.6 -0.1,0.23 -0.37,0.34 -0.6,0.24 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path442" />
+    <path
+       d="M 68.38,708.96 V 510.11 h -0.92 v 198.85 z m -3.185,-5.34 2.725,6.54 2.725,-6.54 c 0.097,-0.23 -0.014,-0.5 -0.248,-0.6 -0.235,-0.1 -0.504,0.01 -0.602,0.25 l -2.3,5.52 h 0.85 l -2.3,-5.52 c -0.098,-0.24 -0.367,-0.35 -0.602,-0.25 -0.234,0.1 -0.345,0.37 -0.248,0.6 z m 5.45,-188.16 -2.725,-6.54 -2.725,6.54 c -0.097,0.23 0.014,0.5 0.248,0.6 0.235,0.1 0.504,-0.01 0.602,-0.25 l 2.3,-5.52 h -0.85 l 2.3,5.52 c 0.098,0.24 0.367,0.35 0.602,0.25 0.234,-0.1 0.345,-0.37 0.248,-0.6 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path444" />
+    <g
+       id="g446">
+      <g
+         id="g448"
+         clip-path="url(#clipPath452)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,363.29,480.43)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NK"
+           data-measure-label-for="NK"
+           id="text456"><tspan
+             x="0 10.176 20.351999 30.528"
+             y="0"
+             sodipodi:role="line"
+             id="tspan454">内部腰高</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g458">
+      <g
+         id="g460"
+         clip-path="url(#clipPath464)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,363.29,524.38)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NK"
+           data-measure-label-for="NK"
+           id="text468"><tspan
+             x="0 9.623992"
+             y="0"
+             sodipodi:role="line"
+             id="tspan466">NK</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g470">
+      <g
+         id="g472"
+         clip-path="url(#clipPath476)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,65.616,568.32)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GH1"
+           data-measure-label-for="GH1"
+           id="text480"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan478">外部高</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g482">
+      <g
+         id="g484"
+         clip-path="url(#clipPath488)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,65.616,602.11)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="GH1"
+           data-measure-label-for="GH1"
+           id="text492"><tspan
+             x="0 9.3999357 18.993551"
+             y="0"
+             sodipodi:role="line"
+             id="tspan490">GH1～3</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 305.56,709.98 V 653.23"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path518" />
+    <path
+       d="M 303.96,658.3 H 239.4 v -0.92 h 64.56 z m -5.34,-3.18 6.54,2.72 -6.54,2.72 c -0.23,0.1 -0.5,-0.01 -0.6,-0.24 -0.1,-0.24 0.01,-0.51 0.25,-0.6 l 5.52,-2.3 v 0.84 l -5.52,-2.3 v 0 c -0.24,-0.09 -0.35,-0.36 -0.25,-0.6 0.1,-0.23 0.37,-0.34 0.6,-0.24 z m -53.88,5.44 -6.54,-2.72 6.54,-2.72 c 0.23,-0.1 0.5,0.01 0.6,0.24 0.1,0.24 -0.01,0.51 -0.25,0.6 l -5.52,2.3 v -0.84 l 5.52,2.3 v 0 c 0.24,0.09 0.35,0.36 0.25,0.6 -0.1,0.23 -0.37,0.34 -0.6,0.24 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path520" />
+    <path
+       d="m 305.16,732.84 h 33.72"
+       style="fill:none;stroke:#0070c0;stroke-width:0.92;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:8;stroke-dasharray:none;stroke-opacity:1"
+       id="path522" />
+    <path
+       d="m 334.42,741 v -8.16 H 333.5 V 741 Z m 1.38,-8.16 c 0,-1.02 -0.82,-1.84 -1.84,-1.84 -1.02,0 -1.84,0.82 -1.84,1.84 0,1.02 0.82,1.84 1.84,1.84 1.02,0 1.84,-0.82 1.84,-1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path524" />
+    <path
+       d="m 334.42,732.84 v -22.83 h -0.92 v 22.83 z m 1.38,-22.83 c 0,-1.01 -0.82,-1.84 -1.84,-1.84 -1.02,0 -1.84,0.83 -1.84,1.84 0,1.02 0.82,1.84 1.84,1.84 1.02,0 1.84,-0.82 1.84,-1.84 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path526" />
+    <g
+       id="g528">
+      <g
+         id="g530"
+         clip-path="url(#clipPath534)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,326.23,738.65)"
+           style="font-variant:normal;font-weight:normal;font-size:9.168px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND1-2"
+           data-measure-label-for="ND1-2"
+           id="text538"><tspan
+             x="0 9.1680002 18.336 27.504 36.672001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan536">上額縁見付</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g540">
+      <g
+         id="g542"
+         clip-path="url(#clipPath546)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,338.38,741.07)"
+           style="font-variant:normal;font-weight:normal;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND1-2"
+           data-measure-label-for="ND1-2"
+           id="text550"><tspan
+             x="0 9.5855761 19.313448"
+             y="0"
+             sodipodi:role="line"
+             id="tspan548">ND1-2</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g576">
+      <g
+         id="g578"
+         clip-path="url(#clipPath582)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,246.34,674.11)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND1-1"
+           data-measure-label-for="ND1-1"
+           id="text586"><tspan
+             x="0 10.152 20.304001 30.455999 40.608002"
+             y="0"
+             sodipodi:role="line"
+             id="tspan584">上額縁見込</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g588">
+      <g
+         id="g590"
+         clip-path="url(#clipPath594)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,251.18,661.73)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="ND1-1"
+           data-measure-label-for="ND1-1"
+           id="text598"><tspan
+             x="0 9.623992 19.35128"
+             y="0"
+             sodipodi:role="line"
+             id="tspan596">ND1-1</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 391.3,708.76 V 557.64 h -0.92 v 151.12 z m -3.18,-5.34 2.72,6.54 2.72,-6.54 c 0.1,-0.24 -0.01,-0.5 -0.24,-0.6 -0.24,-0.1 -0.51,0.01 -0.6,0.25 l -2.3,5.52 h 0.84 l -2.3,-5.52 c -0.09,-0.24 -0.36,-0.35 -0.6,-0.25 -0.23,0.1 -0.34,0.36 -0.24,0.6 z m 5.44,-140.44 -2.72,-6.54 -2.72,6.54 c -0.1,0.23 0.01,0.5 0.24,0.6 0.24,0.1 0.51,-0.01 0.6,-0.25 l 2.3,-5.52 h -0.84 l 2.3,5.52 c 0.09,0.24 0.36,0.35 0.6,0.25 0.23,-0.1 0.34,-0.37 0.24,-0.6 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path624" />
+    <g
+       id="g626">
+      <g
+         id="g628"
+         clip-path="url(#clipPath632)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,388.3,596.9)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NH1"
+           data-measure-label-for="NH1"
+           id="text636"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan634">内部高</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g638">
+      <g
+         id="g640"
+         clip-path="url(#clipPath644)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,388.3,630.7)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="NH1"
+           data-measure-label-for="NH1"
+           id="text648"><tspan
+             x="0 9.5677919 19.161407"
+             y="0"
+             sodipodi:role="line"
+             id="tspan646">NH1～3</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g674">
+      <g
+         id="g676"
+         clip-path="url(#clipPath680)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,187.82,674.21)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="WM"
+           data-measure-label-for="WM"
+           id="text684"><tspan
+             x="0 10.152 20.304001"
+             y="0"
+             sodipodi:role="line"
+             id="tspan682">枠見込</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g686">
+      <g
+         id="g688"
+         clip-path="url(#clipPath692)">
+        <text
+           xml:space="preserve"
+           transform="matrix(1,0,0,-1,191.23,661.85)"
+           style="font-variant:normal;font-weight:normal;font-size:12.936px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="WM"
+           data-measure-label-for="WM"
+           id="text696"><tspan
+             x="0 12.936036"
+             y="0"
+             sodipodi:role="line"
+             id="tspan694">WM</tspan></text>
+      </g>
+    </g>
+    <path
+       d="M 365.98,698.76 V 571.2 h -0.92 v 127.56 z m -3.18,-5.34 2.72,6.54 2.72,-6.54 c 0.1,-0.23 -0.01,-0.5 -0.24,-0.6 -0.24,-0.1 -0.51,0.01 -0.6,0.25 l -2.3,5.52 h 0.84 l -2.3,-5.52 c -0.09,-0.24 -0.36,-0.35 -0.6,-0.25 -0.23,0.1 -0.34,0.37 -0.24,0.6 z m 5.44,-116.88 -2.72,-6.54 -2.72,6.54 c -0.1,0.23 0.01,0.5 0.24,0.6 0.24,0.1 0.51,-0.01 0.6,-0.25 l 2.3,-5.52 h -0.84 l 2.3,5.52 c 0.09,0.24 0.36,0.35 0.6,0.25 0.23,-0.1 0.34,-0.37 0.24,-0.6 z"
+       style="fill:#0070c0;fill-opacity:1;fill-rule:nonzero;stroke:none"
+       id="path698" />
+    <g
+       id="g700">
+      <g
+         id="g702"
+         clip-path="url(#clipPath706)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,363.02,606.72)"
+           style="font-variant:normal;font-weight:normal;font-size:10.152px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="H1"
+           data-measure-label-for="H1"
+           id="text710"><tspan
+             x="0 10.152"
+             y="0"
+             sodipodi:role="line"
+             id="tspan708">枠高</tspan></text>
+      </g>
+    </g>
+    <g
+       id="g712">
+      <g
+         id="g714"
+         clip-path="url(#clipPath718)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-4.4e-8,1,1,4.4e-8,363.02,630.36)"
+           style="font-variant:normal;font-weight:normal;font-size:12.912px;font-family:Meiryo;-inkscape-font-specification:Meiryo;writing-mode:lr-tb;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none"
+           data-measure-id="H1"
+           data-measure-label-for="H1"
+           id="text722"><tspan
+             x="0 9.5999956"
+             y="0"
+             sodipodi:role="line"
+             id="tspan720">H1～3</tspan></text>
+      </g>
+    </g>
+  </g>
+</svg>

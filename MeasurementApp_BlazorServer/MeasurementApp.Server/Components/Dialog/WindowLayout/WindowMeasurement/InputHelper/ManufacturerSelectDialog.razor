@@ -1,0 +1,37 @@
+﻿@using Radzen
+@inject DialogService DialogService
+
+<RadzenDropDown TValue="string"
+                Data="@options"
+                TextProperty="Text"
+                ValueProperty="Value"
+                Value="@selectedValue"
+                ValueChanged="@(v => selectedValue = v)"
+                Style="width: 360px"
+                Placeholder="選択してください" />
+
+<div style="margin-top:20px;">
+    <RadzenButton Text="OK"
+                  Click="() => DialogService.Close(selectedValue)"
+                  Style="margin-right:10px;" />
+    <RadzenButton Text="キャンセル"
+                  Click="() => DialogService.Close(null)"
+                  ButtonStyle="ButtonStyle.Light" />
+</div>
+
+@code {
+    private class Opt
+    {
+        public string Text { get; init; } = "";
+        public string Value { get; init; } = "";
+    }
+
+    private string? selectedValue;
+
+    private readonly List<Opt> options = new()
+    {
+        new() { Text = "三協", Value = "三協" },
+        new() { Text = "YKK", Value = "YKK" },
+        new() { Text = "LIXIL", Value = "LIXIL" },
+    };
+}

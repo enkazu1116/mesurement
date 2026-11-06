@@ -1,0 +1,220 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using MeasurementApp.Models.Dto
+@inject LoginService LoginService
+@inject CustomerService CustomerService
+@inject SiteService SiteService
+@inject UserSiteService UserSiteService
+@inject DialogService DialogService
+
+@if (Target is null)
+{
+    <div class="alert alert-danger">ユーザーが指定されていません。</div>
+}
+else if (loading)
+{
+    <div class="assign-sites-loading">
+        読み込み中...
+    </div>
+}
+else
+{
+    <div class="assign-sites-root">
+        <div class="header-area">
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <div class="alert alert-danger mb-2">@error</div>
+            }
+        </div>
+
+        <div class="content-scroll">
+            @if (customers.Count == 0)
+            {
+                <div class="empty-message">顧客・現場がありません。</div>
+            }
+            else
+            {
+                <div class="assign-list">
+                    @foreach (var node in customers)
+                    {
+                        var assignedCount = node.Sites.Count(x => selectedSiteIds.Contains(x.Id));
+                        <div class="customer-block">
+                            <div class="customer-row">
+                                <div class="customer-main">
+                                    <div class="customer-check-cell">
+                                        <RadzenCheckBox TValue="bool"
+                                                        Value="@IsAllSitesSelected(node)"
+                                                        Change="@( (bool v) => ToggleAllOfCustomer(node, v) )" />
+                                    </div>
+
+                                    <div class="customer-code">@node.Customer.Code</div>
+                                    <div class="customer-name">@node.Customer.Name</div>
+                                </div>
+
+                                <div class="customer-actions">
+                                    <div class="customer-count">@selectedSiteIds.Count(x => node.Sites.Any(s => s.Id == x)) / @node.Sites.Count 件</div>
+                                </div>
+                            </div>
+
+                            @if (node.Sites.Count == 0)
+                            {
+                                <div class="site-empty-row">
+                                    現場がありません。
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="site-list">
+                                    @foreach (var site in node.Sites)
+                                    {
+                                        var isChecked = selectedSiteIds.Contains(site.Id);
+
+                                        <label class="site-row @(isChecked ? "checked" : "")">
+                                            <div class="site-tree-line"></div>
+
+                                            <div class="site-check-cell">
+                                                <RadzenCheckBox TValue="bool"
+                                                                class="site-checkbox"
+                                                                Value="@isChecked"
+                                                                Change="@( (bool v) => OnSiteToggle(site.Id, v) )" />
+                                            </div>
+
+                                            <div class="site-info">
+                                                <div class="site-code">@site.Code</div>
+                                                <div class="site-name">@site.Name</div>
+                                            </div>
+                                        </label>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="footer-sticky">
+            <RadzenButton Text="保存"
+                          Icon="save"
+                          ButtonStyle="ButtonStyle.Success"
+                          Click="SaveAsync" />
+
+            <RadzenButton Text="キャンセル"
+                          Icon="close"
+                          ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => DialogService.Close(false))"
+                          class="ms-2" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public UserDto? Target { get; set; }
+
+    private bool loading = true;
+    private string? error;
+
+    private List<CustomerNode> customers = new();
+    private HashSet<int> selectedSiteIds = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Target is null)
+        {
+            loading = false;
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+
+        try
+        {
+            selectedSiteIds = await UserSiteService.GetAssignedSiteIdsAsync(Target!.Id);
+
+            var list = await CustomerService.GetCustomers() ?? new List<CustomerViewModel>();
+            customers = new List<CustomerNode>();
+
+            foreach (var c in list.OrderBy(x => x.Code))
+            {
+                var sites = await SiteService.GetSites(c.Id) ?? new List<SiteViewModel>();
+
+                customers.Add(new CustomerNode
+                {
+                    Customer = c,
+                    Sites = sites.OrderBy(s => s.Code).ToList()
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private bool IsAllSitesSelected(CustomerNode node)
+    {
+        return node.Sites.Count > 0 && node.Sites.All(s => selectedSiteIds.Contains(s.Id));
+    }
+
+    private void ToggleAllOfCustomer(CustomerNode node, bool check)
+    {
+        foreach (var s in node.Sites)
+        {
+            if (check)
+            {
+                selectedSiteIds.Add(s.Id);
+            }
+            else
+            {
+                selectedSiteIds.Remove(s.Id);
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private void OnSiteToggle(int siteId, bool add)
+    {
+        if (add)
+        {
+            selectedSiteIds.Add(siteId);
+        }
+        else
+        {
+            selectedSiteIds.Remove(siteId);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Target is null)
+        {
+            return;
+        }
+
+        var ok = await UserSiteService.SaveAssignmentsAsync(Target.Id, selectedSiteIds);
+        if (!ok)
+        {
+            error = "保存に失敗しました。";
+            return;
+        }
+
+        DialogService.Close(true);
+    }
+
+    private class CustomerNode
+    {
+        public CustomerViewModel Customer { get; set; } = null!;
+        public List<SiteViewModel> Sites { get; set; } = new();
+    }
+}

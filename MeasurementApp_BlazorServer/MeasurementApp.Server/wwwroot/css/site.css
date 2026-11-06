@@ -1,0 +1,76 @@
+body { font-family: sans-serif; margin:0; }
+.page { display:flex; min-height:100vh; }
+.sidebar { width: 260px; background:#222; color:#fff; }
+main { flex:1; }
+.top-row { background:#f5f5f5; padding:10px; }
+.content { padding:16px; }
+.navbar { padding:12px; }
+.nav-link { color:#ddd; display:block; padding:8px 12px; text-decoration:none; }
+.nav-link.active { background:#444; color:#fff; }
+.card { max-width:420px; border:1px solid #ddd; padding:16px; border-radius:8px; }
+.row { margin-bottom:12px; }
+label { display:block; margin-bottom:4px; }
+.input { width:100%; padding:8px; }
+.btn { padding:8px 12px; }
+.message { margin-top:12px; }
+
+/* =========================
+   Dialog common styles
+   （CustomerAddDialogと同じレイアウトを他ダイアログでも共通利用）
+   ========================= */
+.dialog-body {
+    padding: 16px;
+}
+
+.dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.form-row-horizontal {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.form-label-left {
+    width: 120px;
+    margin-bottom: 0;
+    white-space: nowrap;
+}
+
+.form-label-left.required::after {
+    content: " *";
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.form-row-error {
+    margin-left: 120px;
+    margin-top: 4px;
+}
+
+.validation-message {
+    color: #dc3545;
+    font-size: 0.9em;
+}
+
+/* 入力エラー時の赤枠（Radzen/Bootstrap どちらでも効くように両対応） */
+.input-invalid input,
+input.input-invalid {
+    border: 1px solid #dc3545 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.error-box {
+    background: #fff1f2;
+    color: #b91c1c;
+    border-left: 4px solid #ef4444;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin: 3px;
+}

@@ -1,0 +1,34 @@
+@inherits LayoutComponentBase
+
+@using MeasurementApp.Service
+
+<RadzenTheme Theme="material" />
+<RadzenDialog />
+
+<div class="page">
+    <main>
+        <RadzenLayout Style="width: 100%; min-height: 100vh; grid-template-columns: 1fr; grid-template-areas: 'rz-body' 'rz-footer';">
+            <RadzenBody Style="margin-left: 0; width:100%; max-height:100vh; overflow-x:hidden;">
+                <CascadingValue Value="@(EventCallback.Factory.Create<string>(this, (string title) => _pageTitle = title))" Name="PageName">
+                    <CascadingValue Value="@(EventCallback.Factory.Create<bool>(this, (bool disp) => _footerDisp = disp))" Name="FooterDisp">
+                        @Body
+                    </CascadingValue>
+                </CascadingValue>
+            </RadzenBody>
+
+            @if (_footerDisp)
+            {
+                <RadzenFooter Style="height:9vh">
+                    <Footer />
+                </RadzenFooter>
+            }
+        </RadzenLayout>
+    </main>
+</div>
+
+@code
+{
+    protected string _pageTitle = string.Empty;
+
+    protected bool _footerDisp = false;
+}

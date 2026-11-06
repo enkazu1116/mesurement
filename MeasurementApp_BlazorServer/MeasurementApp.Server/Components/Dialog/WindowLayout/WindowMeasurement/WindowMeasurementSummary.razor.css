@@ -1,0 +1,254 @@
+/* =========================
+   Layout
+========================= */
+.wms-frame {
+    border: 1px solid #e6e6e6;
+    background: #fff;
+    padding: 2px;
+    box-sizing: border-box;
+    /* 画面に合わせてスクロール領域を確保 */
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 5px;
+    /* 100vw は横ズレ（はみ出し）原因になりやすいので 100% */
+    width: 100%;
+}
+
+.wms-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.wms-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.wms-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wms-table-wrap {
+    border: 1px solid #e6e6e6;
+    overflow: auto; /* 縦横スクロールはここ */
+    min-height: 0; /* grid内スクロール必須 */
+    background: #fff;
+}
+
+/* =========================
+   Table base
+========================= */
+.wms-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 2px solid #000; /* 外枠 */
+    table-layout: fixed;
+    width: max-content; /* 横スクロール可能に */
+    min-width: 100%;
+    font-size: 0.6rem;
+}
+
+    .wms-table th,
+    .wms-table td {
+        border: 1px solid #000; /* 黒罫線 */
+        padding: 3px 3px;
+        box-sizing: border-box;
+    }
+
+    .wms-table th {
+        background: #f7f7f7;
+        text-align: center;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .wms-table td {
+        width: 35px;
+        min-width: 30px;
+        max-width: 40px;
+        text-align: right;
+        font-weight: bold;
+    }
+
+    /* ヘッダ：折り返しOK */
+    .wms-table thead th {
+        background: #f7f7f7;
+        text-align: center;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+        /* 縦結合ヘッダ用の縦書き */
+        .wms-table thead th.wms-vertical-head[rowspan="3"] {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            white-space: nowrap;
+            word-break: keep-all;
+            vertical-align: middle;
+            text-align: center;
+            width: 30px;
+            min-width: 30px;
+            height: calc(var(--wms-h1) + var(--wms-h2) + var(--wms-h3));
+            padding: 6px 2px;
+            line-height: 1.1;
+            letter-spacing: 1px;
+        }
+
+/* =========================
+   Sticky header (3 rows)
+   ※高さは固定にして “被り” を防ぐ
+========================= */
+:root {
+    --wms-h1: 32px;
+    --wms-h2: 32px;
+    --wms-h3: 40px;
+}
+
+.wms-h1 {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    height: var(--wms-h1);
+    background: #f7f7f7;
+}
+
+.wms-h2 {
+    position: sticky;
+    top: var(--wms-h1);
+    z-index: 80;
+    height: var(--wms-h2);
+    background: #f7f7f7;
+}
+
+.wms-h3 {
+    position: sticky;
+    top: calc(var(--wms-h1) + var(--wms-h2));
+    z-index: 70;
+    height: var(--wms-h3);
+    background: #f7f7f7;
+}
+
+.wms-h1,
+.wms-h2,
+.wms-h3 {
+    padding: 4px 4px;
+    line-height: 14px;
+    overflow: hidden;
+}
+
+/* rowspan=3セル（縦結合ヘッダ）は top=0 でOK */
+.wms-table thead th[rowspan="3"] {
+    position: sticky;
+    top: 0;
+    z-index: 95; /* h1より少し上 */
+    background: #f7f7f7;
+    /* 1文字改行防止（窓番/符号など） */
+    white-space: nowrap;
+    word-break: keep-all;
+    vertical-align: middle;
+}
+
+/* =========================
+   Sticky left column (WindowNumber)
+   ★ここが重要：thead 全体の first-child を使わない
+   “1段目の左上（rowspan=3）だけ” を左固定にする
+========================= */
+
+/* 本体（数値行）の1列目は左固定でOK */
+.wms-table tbody td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 60;
+    background: #fff;
+    width: 30px;
+}
+
+.wms-table tbody td:nth-child(2) {
+    position: sticky;
+    left: 30px; /* 1列目の幅に合わせる */
+    z-index: 60;
+    background: #fff;
+}
+
+/* ヘッダ側：1段目の「左上セル(=窓番列の th)」だけ左固定 */
+.wms-table thead tr:first-child th[rowspan="3"]:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 140; /* ヘッダ最前面 */
+    background: #f7f7f7;
+}
+
+.wms-table thead tr:first-child th[rowspan="3"]:nth-child(2) {
+    position: sticky;
+    left: 30px; /* 1列目の幅に合わせる */
+    z-index: 140; /* ヘッダ最前面 */
+    background: #f7f7f7;
+}
+
+/* 左固定列の境界線：shadowではなく “線” を常に描く */
+.wms-table thead tr:first-child th[rowspan="3"]:first-child::after,
+.wms-table tbody td:first-child::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    right: -1px;
+    width: 3px;
+    background: #000;
+    pointer-events: none;
+}
+
+.wms-table thead tr:first-child th[rowspan="3"]:nth-child(2)::after,
+.wms-table tbody td:nth-child(2)::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    right: -1px;
+    width: 3px;
+    background: #000;
+    pointer-events: none;
+}
+
+/* =========================
+   Note cell (備考)
+========================= */
+.wms-note-cell {
+    text-align: left;
+    min-width: 220px;
+    max-width: 320px;
+    /*white-space: nowrap;*/
+}
+
+.wms-note-preview {
+    display: inline-block;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+}
+
+.wms-note-btn {
+    margin-left: 2px;
+    padding: 0 6px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #000;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: bold;
+    line-height: 1;
+}
+
+    .wms-note-btn:hover {
+        background: #f2f2f2;
+    }

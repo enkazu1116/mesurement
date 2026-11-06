@@ -1,0 +1,71 @@
+/* 外枠 */
+.wml-frame {
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 4px;
+    border: 1px solid #e6e6e6;
+    box-sizing: border-box;
+    width: 90%;
+    height: 100%;
+    min-height: 0;
+    margin-left: 5px;
+}
+
+/* 左右2カラム（PC固定） */
+.wm-split {
+    display: flex;
+    gap: 16px;
+    height: calc(100vh - 150px);
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* 左右は同率で伸縮（右が切れない） */
+.wm-left, .wm-right {
+    flex: 1 1 0;
+    min-width: 0;
+    border: 1px solid #eee;
+    background: #fff;
+    border-radius: 10px;
+}
+
+/* 左：図面は中だけスクロール */
+.wm-left {
+    overflow: auto;
+    max-width: 35vw;
+}
+
+/* 右：縦レイアウト + 中身だけスクロール */
+.wm-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-width: 40vw;
+}
+
+    .wm-right .dock-header {
+        flex: 0 0 auto;
+        padding: 10px 12px;
+        border-bottom: 1px solid #eee;
+        background: #fff;
+        border-radius: 10px 10px 0 0;
+    }
+
+.dock-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8rem;
+}
+
+/* 計測値リスト本体だけスクロール */
+#item-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* 旧スマホ用を無効化（残っててもOK） */
+.dock-grip, .dock-action {
+    display: none !important;
+}

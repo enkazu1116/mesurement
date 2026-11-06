@@ -1,0 +1,85 @@
+@using MeasurementApp.Service
+@inject FooterService FooterService
+
+<style type="text/css">
+    .rz-row {
+        background-color: rgba(0,0,0,0);
+    }
+</style>
+
+
+<div class="rz-row">
+    <RadzenRow JustifyContent="JustifyContent.Right" class="footer_row" FontAutoScalingEnabled="False">
+        @switch (_type)
+        {
+            // 窓詳細
+            case FooterService.FooterType.WindowDetail:
+            case FooterService.FooterType.KeyplanEdit:
+                <div style="flex-grow: 1; display: flex; justify-content: center;">
+                    <RadzenButton Text="保存"
+                                  class="button_regist"
+                                  ButtonStyle="ButtonStyle.Success"
+                                  Click="OnClickedSave" />
+                </div>
+                break;
+
+            // 写真一覧
+            case FooterService.FooterType.PhotoIndex:
+                <div style="flex-grow: 1; display: flex; justify-content: center; margin-top: -10px;">
+                    <RadzenImage Path="assets/icon/folder.svg" Style="max-width: 50px; width: 50px" Click="OnClickedFolder" />
+                </div>
+                break;
+
+            // キープラン図テンプレート一覧
+            case FooterService.FooterType.KeyplanTemplate:
+                <div style="flex-grow: 1; display: flex; justify-content: center;">
+                    <RadzenButton Text="キープラン図テンプレート一覧"
+                                  class="button_keyplantemplate"
+                                  ButtonStyle="ButtonStyle.Primary"
+                                  Click="OnClickedKeyplanTemplate" />
+                </div>
+                break;
+        }
+    </RadzenRow>
+
+</div>
+
+@code {
+    FooterService.FooterType _type;
+
+    protected override void OnInitialized()
+    {
+        _type = FooterService.GetFooterType();
+        FooterService.TypeChanged += OnTypeChanged;
+    }
+
+    private void OnTypeChanged()
+    {
+        _type = FooterService.GetFooterType();
+        StateHasChanged();
+    }
+
+    // 保存ボタン押下
+    private void OnClickedSave()
+    {
+        FooterService.NotifyClickedSave();
+    }
+
+    // 撮影ボタン押下
+    private void OnClickedCamera()
+    {
+        FooterService.NotifyClickedCamera();
+    }
+
+    // フォルダボタン押下
+    private void OnClickedFolder()
+    {
+        FooterService.NotifyClickedFolderButton();
+    }
+
+    // キープラン図テンプレート一覧ボタン押下
+    private void OnClickedKeyplanTemplate()
+    {
+        FooterService.NotifyClickedKeyplanTemplate();
+    }
+}

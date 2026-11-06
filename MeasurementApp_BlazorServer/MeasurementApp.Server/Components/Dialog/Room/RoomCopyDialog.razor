@@ -1,0 +1,145 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="RoomCopyModel" Data="@Model" Submit="@OnSubmitAsync">
+    <div class="p-3" style="min-width:320px;">
+        <div class="mb-2 text-sm text-gray-600">
+            複写元: 階層 @($"{Floor.FloorNumber}F") / 部屋 @Source.RoomNumber
+        </div>
+
+        <!-- 1) 新しい部屋番号 -->
+        <div class="mb-3">
+            <label class="form-label">新しい部屋番号</label>
+            <RadzenNumeric @bind-Value="Model.NewRoomNumber"
+                           Max="999999" Min="1" Step="1" Style="width:160px" Disabled="@(!IsInsert)" />
+            <div class="form-text">
+                既定値は末尾+1です。途中に挿入を選ぶと選択番号に自動で合わせます。
+            </div>
+        </div>
+
+        <!-- 2) 途中挿入 or 末尾追加 -->
+        <div class="mb-3">
+            <label class="form-label">追加方法</label>
+            <RadzenRadioButtonList @bind-Value="Model.Mode"
+                                   Change="@(args => OnModeChanged(args?.ToString()))"
+                                   TValue="string"
+                                   Style="display:block"
+                                   Orientation="Orientation.Horizontal"
+                                   Data="@(new[] {
+                                                                           new { Text = "途中に挿入", Value = "insert" },
+                                                                           new { Text = "末尾に追加", Value = "append" }
+                                                                      })"
+                                   TextProperty="Text" ValueProperty="Value" />
+        </div>
+
+        <!-- 3) 挿入先（既存番号） -->
+        <div class="mb-3">
+            <label class="form-label">挿入先の既存部屋番号</label>
+            <br />
+            <RadzenDropDown TValue="int?" @bind-Value="@Model.AnchorRoomNumber"
+                            Data="@RoomNumbers" Style="width:100px"
+                            Placeholder="選択してください"
+                            Disabled="@(!IsInsert)"
+                            Change="@(args => OnAnchorChanged(args))" />
+            <span class="form-text">の上に部屋を挿入</span>
+        </div>
+
+        <RadzenCheckBox Name="CheckBoxSlideNumber" @bind-Value="slideRoomNumber" Disabled="@(!IsInsert)">選択した既存部屋以降の番号を＋１する</RadzenCheckBox>
+        <RadzenLabel Style="font-size: 100%;" Text="選択した既存部屋以降の番号を＋１する" Component="CheckBoxSlideNumber" class="rz-ms-3" />
+
+        <div class="d-flex gap-2 justify-content-end mt-4">
+            <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@(_ => Cancel())" />
+            <RadzenButton Text="OK" ButtonStyle="ButtonStyle.Primary" ButtonType="ButtonType.Submit" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public FloorViewModel Floor { get; set; } = default!;
+    [Parameter] public RoomViewModel Source { get; set; } = default!;
+
+    private RoomCopyModel Model = new();
+    private IEnumerable<int> RoomNumbers => (Floor?.Rooms ?? new List<RoomViewModel>())
+                                            .Select(r => r.RoomNumber)
+                                            .OrderBy(n => n);
+
+    bool slideRoomNumber = true;
+
+    protected override void OnInitialized()
+    {
+        // 末尾+1 をデフォルトに
+        Model.NewRoomNumber = GetNextRoomNumber(Floor);
+        Model.Mode = "append";     // append | insert
+        Model.AnchorRoomNumber = RoomNumbers.LastOrDefault();
+    }
+
+    private int GetNextRoomNumber(FloorViewModel floor)
+    {
+        if (floor?.Rooms == null || floor.Rooms.Count == 0)
+            return floor!.FloorNumber * 100 + 1; // 例: 1F -> 101開始（必要なら調整）
+        return floor.Rooms.Max(r => r.RoomNumber) + 1;
+    }
+
+    private bool IsInsert => Model.Mode == "insert";
+
+    private void OnModeChanged(string? value)
+    {
+        Model.Mode = value ?? "append";
+        if (IsInsert)
+        {
+            // 挿入時は選択番号の直前に入れる想定
+            Model.AnchorRoomNumber ??= RoomNumbers.FirstOrDefault();
+            // ユーザー混乱防止：新しい部屋番号は挿入先番号に揃える
+            if (Model.AnchorRoomNumber.HasValue)
+                Model.NewRoomNumber = Model.AnchorRoomNumber.Value;
+        }
+        else
+        {
+            // 末尾に追加へ戻したら推奨値に戻す
+            Model.NewRoomNumber = GetNextRoomNumber(Floor);
+        }
+        StateHasChanged();
+    }
+
+    private void OnAnchorChanged(object? value)
+    {
+        Model.AnchorRoomNumber = value as int?;
+        if (IsInsert && Model.AnchorRoomNumber.HasValue)
+        {
+            // 挿入時は新番号=挿入先番号に合わせる
+            Model.NewRoomNumber = Model.AnchorRoomNumber.Value;
+        }
+    }
+
+    private async Task OnSubmitAsync(RoomCopyModel _)
+    {
+        if (Model.NewRoomNumber <= 0) return;
+
+        DialogService.Close(new RoomCopyResult
+        {
+            NewRoomNumber = Model.NewRoomNumber,
+            Mode = Model.Mode,
+            AnchorRoomNumber = Model.AnchorRoomNumber
+        });
+
+        await Task.CompletedTask; // 何も非同期が無ければこれでOK
+    }
+
+    private void Cancel() => DialogService.Close(null);
+
+    private sealed class RoomCopyModel
+    {
+        public int NewRoomNumber { get; set; }
+        public string Mode { get; set; } = "append"; // append | insert
+        public int? AnchorRoomNumber { get; set; }
+    }
+
+    public sealed class RoomCopyResult
+    {
+        public int NewRoomNumber { get; set; }
+        public string Mode { get; set; } = "append"; // append | insert
+        public int? AnchorRoomNumber { get; set; }
+    }
+}

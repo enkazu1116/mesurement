@@ -1,0 +1,90 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="BuildingViewModel"
+                    Data="@Model"
+                    Submit="@OnSubmitAsync"
+                    InvalidSubmit="@OnInvalidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="p-3" style="min-width:450px;">
+        <div class="dialog-body">
+
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left required">新しい棟番号</label>
+                    <RadzenNumeric @bind-Value="Model.BuildingNumber" TValue="int"
+                                   Min="1" Max="999" Step="1"
+                                   Style="width:300px"
+                                   class="@GetBuildingNumberClass()" />
+                </div>
+
+                <div class="form-row-error">
+                    <ValidationMessage For="@(() => Model.BuildingNumber)" />
+                </div>
+
+                <div class="form-row-error" style="color:#64748b; font-size:12px; margin-top:6px;">
+                    既定値は既存の棟の最大No.＋１です。
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left">新しい棟の名前</label>
+                    <RadzenTextBox Name="BuildingName"
+                                   @bind-Value="Model.BuildingName"
+                                   Style="width:300px" />
+                </div>
+            </div>
+
+            <div class="dialog-footer">
+                <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@(_ => OnCancel())" />
+                <RadzenButton Text="OK" ButtonStyle="ButtonStyle.Success" ButtonType="ButtonType.Submit" Style="width:100px;" />
+            </div>
+
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public BuildingViewModel Source { get; set; } = default!;
+
+    private BuildingViewModel Model = new();
+    private bool _submitted = false;
+
+    protected override void OnInitialized()
+    {
+        Model.BuildingNumber = Source.BuildingNumber;
+        Model.BuildingName = Source.BuildingName;
+    }
+
+    private Task OnInvalidSubmit(FormInvalidSubmitEventArgs _)
+    {
+        _submitted = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task OnSubmitAsync(BuildingViewModel _)
+    {
+        DialogService.Close(new BuildingViewModel
+        {
+            BuildingNumber = Model.BuildingNumber,
+            BuildingName = Model.BuildingName
+        });
+
+        return Task.CompletedTask;
+    }
+
+    private void OnCancel() => DialogService.Close(null);
+
+    private string GetBuildingNumberClass()
+    {
+        // Range属性に合わせた見た目（OK押下後のみ赤くする）
+        return (_submitted && (Model.BuildingNumber < 1 || Model.BuildingNumber > 999))
+            ? "input-invalid"
+            : string.Empty;
+    }
+}

@@ -1,0 +1,389 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@inject UserService UserService
+@inject UserSiteService UserSiteService
+@inject CustomerService CustomerService
+@inject SiteService SiteService
+@inject DialogService DialogService
+
+<div class="user-master-root">
+    <div class="user-master-toolbar">
+        <div>
+            <div class="user-master-subtitle">ユーザー情報の編集と現場割当てを行います。</div>
+        </div>
+        @* ユーザ追加は非公開
+        <RadzenButton Icon="add"
+                      Text="ユーザ追加"
+                      Size="ButtonSize.Small"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Click="@(() => OpenAdd())" />
+ *@
+    </div>
+
+    @if (loading)
+    {
+        <div class="user-master-loading">読み込み中...</div>
+    }
+    else
+    {
+        <div class="user-master-scroll">
+            @if (users is not null && users.Count > 0)
+            {
+                <div class="user-card-list">
+                    @foreach (var u in users)
+                    {
+                        <div class="user-card">
+                            <div class="user-card-main">
+                                <div class="user-card-top">
+                                    <div class="user-card-title-group">
+                                        <div class="user-login-id">@($"{u.LoginId}")</div>
+                                        <div class="user-name">[@(!string.IsNullOrWhiteSpace(u.Name) ? u.Name : "名称未設定")]</div>
+                                    </div>
+
+                                    <div class="user-top-actions">
+                                        <div class="user-role-badge @(GetRoleBadgeClass(u.Role ?? string.Empty))">
+                                            @RoleLabel(u.Role ?? string.Empty)
+                                        </div>
+
+                                        <RadzenButton Icon="edit"
+                                                      Text="編集"
+                                                      Size="ButtonSize.Small"
+                                                      ButtonStyle="ButtonStyle.Light"
+                                                      Click="@(() => OpenEdit(u))" />
+                                    </div>
+                                </div>
+
+                                @if (u.Role != "ROLE_MANAGER")
+                                {
+                                    <div class="user-card-meta">
+                                        <span class="meta-label">担当現場：</span>
+                                        <span>@GetAssignedSitesLabel(u.Id)</span>
+                                    </div>
+                                }
+                            </div>
+
+                            @if (u.Role != "ROLE_MANAGER")
+                            {
+                                <div class="user-card-actions">
+                                <RadzenButton Icon="domain"
+                                              Text="現場割当"
+                                              Size="ButtonSize.Medium"
+                                              ButtonStyle="ButtonStyle.Primary"
+                                              Click="@(() => OpenAssignSites(u))" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="user-master-empty">データがありません。</div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .user-master-root {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .user-master-toolbar {
+        flex: 0 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .user-master-subtitle {
+        margin-top: 2px;
+        font-size: .9rem;
+        color: #64748b;
+    }
+
+    .user-master-loading {
+        padding: 20px 8px;
+        color: #475569;
+    }
+
+    .user-master-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        padding-right: 4px;
+    }
+
+    .user-card-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .user-card {
+        border: 1px solid #dbe3ee;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .user-card-main {
+        padding: 12px 14px 10px;
+        background: #f8fafc;
+    }
+
+    .user-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .user-top-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .user-card-title-group {
+        min-width: 0;
+        flex: 1;
+        display: flex;
+        /* flex-direction: column; */
+        gap: 2px;
+    }
+
+    .user-login-id {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #111827;
+        word-break: break-word;
+    }
+
+    .user-name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #475569;
+        word-break: break-word;
+    }
+
+    .user-role-badge {
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-size: .78rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 4px 10px;
+    }
+
+        .user-role-badge.role-manager {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .user-role-badge.role-worker {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .user-role-badge.role-other {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+    .user-card-meta {
+        margin-top: 8px;
+        display: flex;
+        gap: 6px;
+        font-size: .82rem;
+        color: #64748b;
+        flex-wrap: wrap;
+    }
+
+    .meta-label {
+        color: #94a3b8;
+        font-size: 0.8rem;
+        font-weight: normal;
+    }
+
+    .user-card-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 14px 12px;
+        border-top: 1px solid #e5e7eb;
+        background: #f1f5f9;
+    }
+
+    .user-master-empty {
+        padding: 18px;
+        text-align: center;
+        color: #6b7280;
+        border: 1px dashed #d1d5db;
+        border-radius: 10px;
+        background: #fff;
+    }
+
+    @@media (max-width: 720px) {
+        .user-card-top {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .user-role-badge {
+            align-self: flex-start;
+        }
+
+        .user-card-actions {
+            flex-wrap: wrap;
+        }
+    }
+</style>
+
+@code {
+    private bool loading = true;
+    private List<UserDto>? users;
+    private Dictionary<int, string> assignedSitesLabelByUserId = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        try
+        {
+            users = await UserService.GetUsers() ?? new List<UserDto>();
+            assignedSitesLabelByUserId.Clear();
+
+            var customers = await CustomerService.GetCustomers() ?? new List<CustomerViewModel>();
+            var siteLookup = new Dictionary<int, string>();
+
+            foreach (var customer in customers)
+            {
+                var sites = await SiteService.GetSites(customer.Id) ?? new List<SiteViewModel>();
+                foreach (var site in sites)
+                {
+                    siteLookup[site.Id] = string.IsNullOrWhiteSpace(site.Name) ? $"現場ID:{site.Id}" : site.Name;
+                }
+            }
+
+            var assignmentMap = await UserSiteService.GetAssignedSiteIdsMapAsync(users.Select(x => x.Id));
+            foreach (var user in users)
+            {
+                if (assignmentMap.TryGetValue(user.Id, out var siteIds) && siteIds.Count > 0)
+                {
+                    var names = siteIds
+                        .Select(id => siteLookup.TryGetValue(id, out var name) ? name : $"現場ID:{id}")
+                        .Distinct()
+                        .OrderBy(x => x)
+                        .ToList();
+
+                    assignedSitesLabelByUserId[user.Id] = string.Join("、", names);
+                }
+                else
+                {
+                    assignedSitesLabelByUserId[user.Id] = "未割当";
+                }
+            }
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private string GetAssignedSitesLabel(int userId)
+        => assignedSitesLabelByUserId.TryGetValue(userId, out var label) ? label : "未割当";
+
+    private async Task OpenAdd()
+    {
+        var result = await DialogService.OpenAsync<UserAddDialog>(
+            "ユーザー追加",
+            null,
+            new DialogOptions
+            {
+                Width = "560px",
+                Height = "auto",
+                CloseDialogOnOverlayClick = true,
+                Resizable = false,
+                Draggable = true
+            });
+
+        if (result is bool b && b)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenEdit(UserDto u)
+    {
+        var result = await DialogService.OpenAsync<UserEditDialog>(
+            "ユーザー編集",
+            new Dictionary<string, object?> { ["Target"] = u },
+            new DialogOptions
+            {
+                Width = "560px",
+                Height = "auto",
+                CloseDialogOnOverlayClick = true,
+                Resizable = false,
+                Draggable = true
+            });
+
+        if (result is bool b && b)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAssignSites(UserDto u)
+    {
+        var result = await DialogService.OpenAsync<AssignSitesDialog>(
+            "現場割当て",
+            new Dictionary<string, object?> { ["Target"] = u },
+            new DialogOptions
+            {
+                Width = "30vw",
+                Height = "80vh",
+                Resizable = true,
+                Draggable = true,
+                CloseDialogOnEsc = true,
+                CloseDialogOnOverlayClick = false,
+                // Style = "max-width: calc(100vw - 24px); width: calc(100vw - 24px); max-height: calc(100vh - 24px); height: calc(100vh - 24px);"
+            });
+
+        if (result is bool b && b)
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private static string RoleLabel(string role)
+        => role switch
+        {
+            "ROLE_MANAGER" => "管理者",
+            "ROLE_WORKER" => "作業者",
+            _ => role
+        };
+
+    private static string GetRoleBadgeClass(string role)
+        => role switch
+        {
+            "ROLE_MANAGER" => "role-manager",
+            "ROLE_WORKER" => "role-worker",
+            _ => "role-other"
+        };
+}

@@ -1,0 +1,266 @@
+@using System.Net.Http.Json
+@using MeasurementApp.Components.Pages
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using Radzen
+@using Radzen.Blazor
+@inject FloorService floorService
+@inject RoomService roomService
+@inject FloorPlanTemplateService floorPlanTemplateService
+@inject DialogService DialogService
+
+<!-- スクロールTOPにするためautofocusの不可視ボタンを設置 -->
+<button autofocus tabindex="0" style="position:absolute;opacity:0;width:0;height:0;padding:0;border:0;"></button>
+
+<div style="display:flex; flex-direction:column; gap:10px; width:100%;">
+
+    <div style="font-size:14px;">
+        対象階：<b>@FloorNumber</b>
+    </div>
+
+    <!-- 入力 -->
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+        <div>
+            <div style="font-size:12px; opacity:.8;">開始部屋番号</div>
+            <RadzenNumeric style="width:140px;" Min="1" @bind-Value="StartRoomNumber" />
+        </div>
+
+        <div>
+            <div style="font-size:12px; opacity:.8;">作成数</div>
+            <RadzenNumeric style="width:140px;" Min="1" Max="100" @bind-Value="Count" />
+        </div>
+
+        <div style="flex:1; min-width:220px;">
+            <div style="font-size:12px; opacity:.8;">検索（テンプレート名）</div>
+            <RadzenTextBox style="width:100%;" @bind-Value="SearchText" Change="@(_ => ApplyFilter())"
+                           Placeholder="例：標準、南向き、4面…"/>
+        </div>
+    </div>
+
+    <!-- テンプレート選択（サムネカード） -->
+    <div style="margin-top:4px;">
+        <div style="font-size:12px; opacity:.8; margin-bottom:6px;">
+            キープランテンプレートを選択してください（クリックで選択）
+        </div>
+
+        @if (IsLoadingTemplates)
+        {
+            <div>テンプレート読み込み中...</div>
+        }
+        else if (FilteredTemplates.Count == 0)
+        {
+            <div style="opacity:.75;">テンプレートがありません。</div>
+        }
+        else
+        {
+            <RadzenDataList Data="@FilteredTemplates"
+                            TItem="FloorPlanViewModel"
+                            WrapItems="true"
+                            AllowPaging="true"
+                            PageSize="8">
+                <Template Context="t">
+                    <div @onclick="@(() => SelectTemplate(t.Id))"
+                         style="@GetCardStyle(t.Id)">
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <WindowLayoutTemplateThumb
+                                Items="@t.Windows"
+                                DisabledCells="@t.DisabledCells"
+                                EntranceWallNumber="@t.WallNumber"
+                                EntrancePositionNumber="@t.EntrancePositionNumber" />
+
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                    @t.Name
+                                </div>
+                                <div style="font-size:12px; opacity:.75;">
+                                    壁数:@t.WallNumber / 入口:@t.EntrancePositionNumber / 窓:@(t.Windows?.Count(x => !x.DeleteFlag) ?? 0)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </Template>
+            </RadzenDataList>
+        }
+    </div>
+
+    <!-- 選択中表示 -->
+    <div style="font-size:12px; opacity:.85;">
+        選択中：
+        @if (SelectedTemplateId == null)
+        {
+            <span style="color:#c00;">未選択</span>
+        }
+        else
+        {
+            var s = Templates.FirstOrDefault(x => x.Id == SelectedTemplateId.Value);
+            <b>@(s?.Name ?? $"ID={SelectedTemplateId}")</b>
+        }
+    </div>
+
+    <!-- フッター -->
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+        <RadzenButton Text="キャンセル" ButtonStyle="ButtonStyle.Light" Click="@Cancel" />
+        <RadzenButton Text="作成" Icon="done" ButtonStyle="ButtonStyle.Success" Click="@CreateAsync" Disabled="@IsBusy" />
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div style="color:#c00; font-size:12px;">@Error</div>
+    }
+</div>
+
+@code {
+    [Parameter] public int BuildingId { get; set; }
+    [Parameter] public int FloorId { get; set; }
+    [Parameter] public int FloorNumber { get; set; }
+    [Parameter] public int StartRoomNumber { get; set; } = 1; // 例: 1Fなら101スタート（必要に応じて調整）;
+
+    private bool IsBusy;
+    private string? Error;
+
+    private int Count = 1;
+
+    private bool IsLoadingTemplates;
+    private string? SearchText;
+
+    private List<FloorPlanViewModel> Templates = new();
+    private List<FloorPlanViewModel> FilteredTemplates = new();
+
+    private int? SelectedTemplateId;
+
+    public class ResultModel
+    {
+        public bool Ok { get; set; }
+        public int CreatedCount { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTemplatesAsync();
+    }
+
+    private async Task LoadTemplatesAsync()
+    {
+        IsLoadingTemplates = true;
+        try
+        {
+            Templates = await floorPlanTemplateService.GetFloorPlanTemplates();
+            if (Templates != null && Templates.Count > 0)
+            {
+                for (var i = 0; i < Templates.Count; i++)
+                {
+                    var detail = await floorPlanTemplateService.GetFloorPlanTemplate(Templates[i].Id);
+                    if (detail != null)
+                    {
+                        Templates[i] = detail;
+                    }
+                }
+
+                ApplyFilter();
+
+                // 初期選択：先頭を選ぶ（なければnull）
+                SelectedTemplateId = FilteredTemplates.FirstOrDefault()?.Id;
+            }
+            else
+            {
+                SelectedTemplateId = null;
+            }
+        }
+        finally
+        {
+            IsLoadingTemplates = false;
+        }
+    }
+
+    private void ApplyFilter()
+    {
+        var q = (SearchText ?? "").Trim();
+
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            FilteredTemplates = Templates.ToList();
+        }
+        else
+        {
+            FilteredTemplates = Templates
+                .Where(x => (x.Name ?? "").Contains(q, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        // フィルタ後に選択が消えたら先頭へ
+        if (SelectedTemplateId != null && !FilteredTemplates.Any(x => x.Id == SelectedTemplateId.Value))
+        {
+            SelectedTemplateId = FilteredTemplates.FirstOrDefault()?.Id;
+        }
+    }
+
+    private void SelectTemplate(int id)
+    {
+        SelectedTemplateId = id;
+    }
+
+    private string GetCardStyle(int templateId)
+    {
+        bool selected = SelectedTemplateId == templateId;
+
+        return
+            "border:2px solid " + (selected ? "#4f9cff" : "#ddd") + ";" +
+            "border-radius:10px;" +
+            "padding:10px;" +
+            "margin:6px;" +
+            "cursor:pointer;" +
+            "background:" + (selected ? "rgba(79,156,255,0.08)" : "transparent") + ";" +
+            "min-width:320px;" +
+            "max-width:460px;";
+    }
+
+    private void Cancel()
+    {
+        DialogService.Close(null);
+    }
+
+    private async Task CreateAsync()
+    {
+        Error = null;
+
+        if (SelectedTemplateId == null)
+        {
+            Error = "テンプレを選択してください。";
+            return;
+        }
+        if (Count <= 0)
+        {
+            Error = "作成数が不正です。";
+            return;
+        }
+
+        IsBusy = true;
+
+        try
+        {
+            int created = 0;
+
+            for (int i = 0; i < Count; i++)
+            {
+                int roomNo = StartRoomNumber + i;
+
+                var resp = await roomService.AddRoom(FloorId, roomNo, (int)SelectedTemplateId);
+
+                if (resp != null)
+                {
+                    created++;
+                }
+            }
+
+            DialogService.Close(new ResultModel { Ok = true, CreatedCount = created });
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+}

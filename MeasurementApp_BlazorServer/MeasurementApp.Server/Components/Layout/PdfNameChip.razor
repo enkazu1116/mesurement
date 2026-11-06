@@ -1,0 +1,57 @@
+﻿@using System.IO
+@using Radzen
+@inject TooltipService TooltipService
+
+@if (!string.IsNullOrWhiteSpace(FileName))
+{
+    <span class="pdf-name-chip"
+          @ref="_el"
+          title=""
+          @onclick="ShowTooltip"
+          @onmouseenter="ShowTooltip"
+          @onmouseleave="CloseTooltip">
+        @DisplayName
+    </span>
+}
+
+@code {
+    [Parameter] public string? FileName { get; set; }
+
+    private ElementReference _el;
+
+    private string DisplayName => MakeShortName(FileName);
+
+    private static string MakeShortName(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)) return "";
+
+        // 例: "123456789・・・.PDF" にしたいので、拡張子は保持して大文字化
+        var ext = Path.GetExtension(fileName) ?? ".pdf";
+        var baseName = Path.GetFileNameWithoutExtension(fileName);
+
+        // “10文字以上は短縮” → ここは「元のファイル名が10文字以上」の判定にします
+        if (fileName.Length < 10) return fileName;
+
+        // 先頭9文字 + ・・・ + .PDF
+        var headLen = Math.Min(7, baseName.Length);
+        var head = baseName.Substring(0, headLen);
+
+        return $"{head}…{ext}";
+    }
+
+    private void ShowTooltip()
+    {
+        if (string.IsNullOrWhiteSpace(FileName)) return;
+
+        TooltipService.Open(_el, FileName, new TooltipOptions
+        {
+            Position = TooltipPosition.Bottom,
+            Duration = 3000 // 3秒で自動で消す（好みで）
+        });
+    }
+
+    private void CloseTooltip()
+    {
+        TooltipService.Close();
+    }
+}

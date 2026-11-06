@@ -1,0 +1,20 @@
+﻿@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+
+<div class="p-3" style="min-width:320px; max-width:95vw">
+    <RadzenIcon Icon="warning" IconColor="@Colors.Warning" IconStyle="IconStyle.Warning" Style="font-size:300%; margin-top: -20px;" />
+    <br />
+    <a>@Message</a>
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <RadzenButton Text="@OkText" ButtonStyle=@OkBtnStyle Click="@Close" />
+    </div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Message { get; set; }
+    [Parameter] public string OkText { get; set; } = "OK";
+    [Parameter] public Radzen.ButtonStyle OkBtnStyle { get; set; } = ButtonStyle.Primary;
+
+    private void Close() => DialogService.Close();
+}

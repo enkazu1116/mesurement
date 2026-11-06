@@ -1,0 +1,360 @@
+@layout ContentsLayout
+@implements IDisposable
+
+@using MeasurementApp.Models
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@using Microsoft.AspNetCore.WebUtilities
+@inject HeaderService HeaderService
+@inject FloorPlanService FloorPlanService
+@inject WindowDetailService WindowDetailService
+@inject NavigationManager NavigationManager
+@inject DialogService DialogService
+@inject IJSRuntime JS
+
+@* 
+  部屋内の全窓の計測値一覧（CSVのように横並び）
+  - 戻る：HeaderService.BackClicked
+  - CSV出力：ブラウザへダウンロード
+*@
+
+<div class="wmsa-frame">
+    <div class="wmsa-head">
+        <div class="wmsa-actions">
+            <RadzenButton Text="CSV出力" Icon="download" ButtonStyle="ButtonStyle.Primary" Click="OnClickExportCsvAsync" />
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" Style="width:300px" />
+    }
+    else if (_details is null)
+    {
+        <RadzenAlert Severity="AlertSeverity.Error">計測値を取得できませんでした。</RadzenAlert>
+    }
+    else
+    {
+        <div class="wmsa-table-wrap">
+            <table class="wmsa-table">
+                <thead>
+                    <!-- 1段目：Group（上段） -->
+                    <tr>
+                        @foreach (var c in _headerTop)
+                        {
+                            <th class="wmsa-h1 @(c.Text == "窓番" || c.Text == "符号" || c.Text == "メーカ" || c.Text == "窓種" || c.Text == "開き勝手" ? "wmsa-vertical-head" : "")"
+                                colspan="@c.ColSpan"
+                                rowspan="@c.RowSpan">
+                                @c.Text
+                            </th>
+                        }
+                    </tr>
+
+                    <!-- 2段目：Group2（中段） -->
+                    <tr>
+                        @foreach (var c in _headerMid)
+                        {
+                            <th class="wmsa-h2" colspan="@c.ColSpan" rowspan="@c.RowSpan">@c.Text</th>
+                        }
+                    </tr>
+
+                    <!-- 3段目：LabelShort（下段） -->
+                    <tr>
+                        @foreach (var text in _headerLeaf)
+                        {
+                            <th class="wmsa-h3">@text</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in _details)
+                    {
+                        <tr>
+                            @foreach (var c in _columns)
+                            {
+                                if (c.IsNote)
+                                {
+                                    var note = c.GetValue(d!);
+
+                                    <td class="wmsa-note-cell">
+                                        @if (!string.IsNullOrWhiteSpace(note))
+                                        {
+                                            @* <span class="wmsa-note-preview" title="@note">@note</span> *@
+                                            <span class="wmsa-note-preview">
+                                                @(string.IsNullOrEmpty(note)
+                                                    ? ""
+                                                    : (note.Length > 10 ? note.Substring(0, 10) + "…" : note))
+                                            </span>
+                                            <button type="button" class="wmsa-note-btn" @onclick="() => OpenNote(note)">…</button>
+                                        }
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td>@c.GetValue(d)</td>
+                                }
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int roomId { get; set; }
+
+    private bool _loading = true;
+    private List<WindowDetailDto>? _details;
+
+    private IJSObjectReference? _downloadModule;
+
+    // 表示列（RowDefinitions から自動生成）
+    private readonly List<ColumnDef> _columns = new();
+
+    // 3段ヘッダ（rowspan対応）
+    private sealed record HeaderCell(string Text, int ColSpan, int RowSpan);
+    private readonly List<HeaderCell> _headerTop = new();
+    private readonly List<HeaderCell> _headerMid = new();
+    private readonly List<string> _headerLeaf = new();
+
+    protected override void OnInitialized()
+    {
+        HeaderService.BackClicked += GoBack;
+    }
+
+    public void Dispose()
+    {
+        HeaderService.BackClicked -= GoBack;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _details = null;
+        _columns.Clear();
+        _headerTop.Clear();
+        _headerMid.Clear();
+        _headerLeaf.Clear();
+
+        try
+        {
+            BuildColumnsFromRowDefinitions();
+
+            var fp = await FloorPlanService.GetFloorPlans(roomId);
+            var windows = fp?.Windows ?? new List<WindowNumberViewModel>();
+
+            var list = new List<WindowDetailDto>();
+            foreach (var w in windows)
+            {
+                var d = await WindowDetailService.GetWindowDetail(w.Id);
+                if (d is not null)
+                {
+                    // 窓番がAPIで入らないケースの補完
+                    d.ModelNumber ??= w.ModelNumber;
+                    list.Add(d);
+                }
+                else
+                {
+                    // 取得できない窓も「空行」として残す（CSV/一覧で欠番が分かる）
+                    list.Add(new WindowDetailDto
+                    {
+                        WindowNumberId = w.Id,
+                        ModelNumber = w.ModelNumber
+                    });
+                }
+            }
+
+            // 窓番順（ID順）
+            _details = list.OrderBy(x => x.WindowNumber).ToList();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OpenNote(string note)
+    {
+        // まずはシンプルに Alert でOK（スクロールもできます）
+        await DialogService.Alert(note, "備考");
+    }
+
+    private void GoBack()
+    {
+        NavigationManager.NavigateTo($"WindowLayout/{roomId}");
+    }
+
+    private async Task OnClickExportCsvAsync()
+    {
+        if (_details is null) return;
+
+        _downloadModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/downloadHelper.js");
+
+        var csv = BuildCsv(_details, _columns);
+
+        var fileName =
+            $"{HeaderService.selCustomerName}_{HeaderService.selSiteName}_棟No{HeaderService.selBuildingNo}_{HeaderService.selBuildingName}" +
+            $"_{HeaderService.selFloorNumber}階_部屋[{HeaderService.selRoomViewModel?.RoomNumber}]【全窓】.csv";
+
+        await _downloadModule.InvokeVoidAsync("downloadText", fileName, csv, "text/csv;charset=utf-8;");
+    }
+
+    private static string BuildCsv(IEnumerable<WindowDetailDto> rows, List<ColumnDef> cols)
+    {
+        static string Esc(string? s)
+        {
+            s ??= "";
+            if (s.Contains(',') || s.Contains('"') || s.Contains('\n') || s.Contains('\r'))
+            {
+                return '"' + s.Replace("\"", "\"\"") + '"';
+            }
+            return s;
+        }
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(string.Join(",", cols.Select(c => Esc(c.Header))));
+        foreach (var r in rows)
+        {
+            sb.AppendLine(string.Join(",", cols.Select(c => Esc(c.GetValue(r)))));
+        }
+        return sb.ToString();
+    }
+
+    private void BuildColumnsFromRowDefinitions()
+    {
+        _columns.Clear();
+
+        // 先頭固定列（Group空＝rowspan=3で縦結合させる）
+        _columns.Add(new ColumnDef("", "", "窓番", d => d.WindowNumber.ToString() ?? ""));
+        _columns.Add(new ColumnDef("", "", "符号", d => d.ModelNumber ?? ""));
+
+        var template = new WindowDetailDto();
+        var rowDefs = RowDefinitions.Create(template);
+
+        foreach (var r in rowDefs)
+        {
+            if (r.Label == "備考")
+            {
+                continue;
+            }
+
+            // 符号は先頭で出しているので重複回避（RowDefinitions側にある場合）
+            if (r.Property == nameof(WindowDetailDto.ModelNumber))
+            {
+                continue;
+            }
+
+            // 下段表示名（LabelShort優先、なければLabel）
+            var leaf = string.IsNullOrWhiteSpace(r.LabelShort) ? r.Label : r.LabelShort;
+
+            _columns.Add(new ColumnDef(
+                r.Group ?? "",
+                r.Group2 ?? "",
+                leaf,
+                d => GetValueText(d, r)
+            ));
+        }
+
+        _columns.Add(new ColumnDef("", "", "備考", d => d.Remarks ?? "", IsNote: true));
+
+        // 3段ヘッダ生成（rowspan/colspan）
+        Build3RowHeaders(_columns);
+    }
+
+    private static string GetValueText(WindowDetailDto d, RowDef r)
+    {
+        if (string.IsNullOrWhiteSpace(r.Property)) return "";
+
+        var prop = typeof(WindowDetailDto).GetProperty(r.Property);
+        if (prop is null) return "";
+
+        var val = prop.GetValue(d);
+        if (val is null) return "";
+
+        return val.ToString() ?? "";
+    }
+
+    // ===== 3段ヘッダ生成（rowspan対応） =====
+    // ルール：
+    // - Group空：上段に rowspan=3（縦結合）
+    // - Groupあり＆Group2空：中段に rowspan=2（縦結合）
+    // - Groupあり＆Group2あり：3段（上段/中段はcolspan、下段にleaf）
+    private void Build3RowHeaders(List<ColumnDef> cols)
+    {
+        _headerTop.Clear();
+        _headerMid.Clear();
+        _headerLeaf.Clear();
+
+        // --- 上段（Group） ---
+        int i = 0;
+        while (i < cols.Count)
+        {
+            var c = cols[i];
+
+            if (string.IsNullOrWhiteSpace(c.Group))
+            {
+                _headerTop.Add(new HeaderCell(c.Header, 1, 3));
+                i++;
+                continue;
+            }
+
+            var g = c.Group;
+            int span = 0;
+            while (i + span < cols.Count && cols[i + span].Group == g) span++;
+
+            _headerTop.Add(new HeaderCell(g, span, 1));
+            i += span;
+        }
+
+        // --- 中段（Group2） ---
+        i = 0;
+        while (i < cols.Count)
+        {
+            var c = cols[i];
+
+            if (string.IsNullOrWhiteSpace(c.Group))
+            {
+                // 上段rowspan=3なのでここには出さない
+                i++;
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(c.Group2))
+            {
+                // 中段rowspan=2
+                _headerMid.Add(new HeaderCell(c.Header, 1, 2));
+                i++;
+                continue;
+            }
+
+            var g = c.Group;
+            var g2 = c.Group2;
+            int span = 0;
+            while (i + span < cols.Count && cols[i + span].Group == g && cols[i + span].Group2 == g2) span++;
+
+            _headerMid.Add(new HeaderCell(g2, span, 1));
+            i += span;
+        }
+
+        // --- 下段（Leaf） ---
+        foreach (var c in cols)
+        {
+            if (string.IsNullOrWhiteSpace(c.Group)) continue;
+            if (string.IsNullOrWhiteSpace(c.Group2)) continue;
+            _headerLeaf.Add(c.Header);
+        }
+    }
+
+    private sealed record ColumnDef(
+        string Group,
+        string Group2,
+        string Header,
+        Func<WindowDetailDto, string> Selector,
+        bool IsNote = false)
+    {
+        public string GetValue(WindowDetailDto d) => Selector(d);
+    }
+
+}

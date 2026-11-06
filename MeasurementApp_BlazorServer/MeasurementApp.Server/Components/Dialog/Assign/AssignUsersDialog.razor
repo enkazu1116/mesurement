@@ -1,0 +1,350 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@inject UserService UserService
+@inject UserSiteService UserSiteService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+@if (TargetSite is null)
+{
+    <div class="assign-users-empty">現場が指定されていません。</div>
+}
+else if (isLoading)
+{
+    <div class="assign-users-loading">
+        <RadzenProgressBarCircular ProgressBarStyle="ProgressBarStyle.Light"
+                                   Size="ProgressBarCircularSize.Medium"
+                                   Value="100"
+                                   ShowValue="false"
+                                   Mode="ProgressBarMode.Indeterminate" />
+        <span>読み込み中です…</span>
+    </div>
+}
+else
+{
+    <div class="assign-users-root">
+        <div class="assign-users-header">
+            <div class="assign-users-title">@($"{TargetSite.Name} の作業者割当て")</div>
+            <div class="assign-users-subtitle">左が未割当、右が割当済です。必要な作業者を移動して保存してください。</div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="assign-users-error">@error</div>
+        }
+
+        <div class="assign-users-main">
+            <div class="assign-users-pane">
+                <div class="pane-title">未割当ユーザ</div>
+                <RadzenListBox Data="@leftUsers"
+                               @bind-Value="selectedLeftIds"
+                               ValueProperty="Id"
+                               Multiple="true"
+                               Style="height:350px">
+
+                    <Template Context="u">
+                        <div class="user-item">
+                            <div class="user-name">@u.Name</div>
+                            <div class="user-role">@RoleLabel(u.Role)</div>
+                        </div>
+                    </Template>
+
+                </RadzenListBox>
+            </div>
+
+            <div class="assign-users-actions">
+                <RadzenButton Icon="chevron_right"
+                              Text="追加"
+                              ButtonStyle="ButtonStyle.Primary"
+                              Click="@MoveRight" />
+                <RadzenButton Icon="chevron_left"
+                              Text="解除"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@MoveLeft" />
+            </div>
+
+            <div class="assign-users-pane">
+                <div class="pane-title">割当済ユーザ</div>
+                <RadzenListBox Data="@rightUsers"
+                               @bind-Value="selectedRightIds"
+                               ValueProperty="Id"
+                               Multiple="true"
+                               Style="height:350px">
+
+                    <Template Context="u">
+                        <div class="user-item">
+                            <div class="user-name">@u.Name</div>
+                            <div class="user-role">@RoleLabel(u.Role)</div>
+                        </div>
+                    </Template>
+
+                </RadzenListBox>
+            </div>
+        </div>
+
+        <div class="assign-users-footer">
+            <RadzenButton Text="保存"
+                          Icon="save"
+                          ButtonStyle="ButtonStyle.Primary"
+                          Click="@SaveAsync" />
+            <RadzenButton Text="キャンセル"
+                          Icon="close"
+                          ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => DialogService.Close(false))" />
+        </div>
+    </div>
+}
+
+<style>
+    .assign-users-root {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .assign-users-header {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .assign-users-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+
+    .assign-users-subtitle {
+        font-size: .88rem;
+        color: #64748b;
+    }
+
+    .assign-users-error {
+        background: #fff1f2;
+        color: #b91c1c;
+        border-left: 4px solid #ef4444;
+        padding: 10px 12px;
+        border-radius: 4px;
+    }
+
+    .assign-users-main {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    .assign-users-pane {
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .pane-title {
+        font-size: .9rem;
+        font-weight: 700;
+        color: #334155;
+    }
+
+    .assign-users-actions {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .assign-users-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .assign-users-loading,
+    .assign-users-empty {
+        min-height: 240px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+    }
+
+    @@media (max-width: 900px) {
+        .assign-users-main {
+            grid-template-columns: 1fr;
+        }
+
+        .assign-users-actions {
+            flex-direction: row;
+            justify-content: center;
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public SiteViewModel? TargetSite { get; set; }
+
+    private bool isLoading = true;
+    private string? error;
+
+    private List<UserItem> allUsers = new();
+    private List<UserItem> leftUsers = new();
+    private List<UserItem> rightUsers = new();
+    private IEnumerable<int> selectedLeftIds = Array.Empty<int>();
+    private IEnumerable<int> selectedRightIds = Array.Empty<int>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (TargetSite is null)
+        {
+            isLoading = false;
+            return;
+        }
+
+        isLoading = true;
+        error = null;
+
+        try
+        {
+            var users = await UserService.GetUsers() ?? new List<UserDto>();
+            users = users
+                .Where(u => u.Role == "ROLE_WORKER")
+                .ToList();
+
+            var assignedMap = await UserSiteService.GetAssignedSiteIdsMapAsync(users.Select(x => x.Id));
+
+            allUsers = users
+                .OrderBy(x => x.Name)
+                .ThenBy(x => x.LoginId)
+                .Select(x => new UserItem
+                {
+                    Id = x.Id,
+                    Name = string.IsNullOrWhiteSpace(x.Name) ? "名称未設定" : x.Name!,
+                    LoginId = x.LoginId,
+                    Role = x.Role
+                })
+                .ToList();
+
+            rightUsers = allUsers
+                .Where(u => assignedMap.TryGetValue(u.Id, out var siteIds) && siteIds.Contains(TargetSite.Id))
+                .OrderBy(x => x.Name)
+                .ThenBy(x => x.LoginId)
+                .ToList();
+
+            leftUsers = allUsers
+                .Where(u => rightUsers.All(r => r.Id != u.Id))
+                .OrderBy(x => x.Name)
+                .ThenBy(x => x.LoginId)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void MoveRight()
+    {
+        var targets = leftUsers.Where(x => selectedLeftIds.Contains(x.Id)).ToList();
+        foreach (var item in targets)
+        {
+            leftUsers.Remove(item);
+            rightUsers.Add(item);
+        }
+
+        leftUsers = leftUsers.OrderBy(x => x.Name).ThenBy(x => x.LoginId).ToList();
+        rightUsers = rightUsers.OrderBy(x => x.Name).ThenBy(x => x.LoginId).ToList();
+        selectedLeftIds = Array.Empty<int>();
+        selectedRightIds = Array.Empty<int>();
+    }
+
+    private void MoveLeft()
+    {
+        var targets = rightUsers.Where(x => selectedRightIds.Contains(x.Id)).ToList();
+        foreach (var item in targets)
+        {
+            rightUsers.Remove(item);
+            leftUsers.Add(item);
+        }
+
+        leftUsers = leftUsers.OrderBy(x => x.Name).ThenBy(x => x.LoginId).ToList();
+        rightUsers = rightUsers.OrderBy(x => x.Name).ThenBy(x => x.LoginId).ToList();
+        selectedLeftIds = Array.Empty<int>();
+        selectedRightIds = Array.Empty<int>();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (TargetSite is null)
+        {
+            return;
+        }
+
+        error = null;
+
+        var ok = await UserSiteService.SaveAssignmentsForSiteAsync(TargetSite.Id, rightUsers.Select(x => x.Id), allUsers.Select(x => new UserDto
+        {
+            Id = x.Id,
+            LoginId = x.LoginId,
+            Name = x.Name,
+            Role = x.Role
+        }));
+
+        if (!ok)
+        {
+            error = "作業者割当ての保存に失敗しました。";
+            return;
+        }
+
+        NotificationService.Notify(new NotificationMessage
+        {
+            Severity = NotificationSeverity.Success,
+            Summary = "保存完了",
+            Detail = $"{TargetSite.Name} の作業者割当てを保存しました。",
+            Duration = 3000
+        });
+
+        DialogService.Close(true);
+    }
+
+    private sealed class UserItem
+    {
+        public int Id { get; set; }
+        public string LoginId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string? Role { get; set; }
+        public string DisplayLabel => string.IsNullOrWhiteSpace(Name) ? LoginId : $"{Name} ({LoginId})";
+    }
+
+    private static string RoleLabel(string? role)
+        => role switch
+        {
+            "ROLE_MANAGER" => "管理者",
+            "ROLE_WORKER" => "作業者",
+            _ => string.IsNullOrWhiteSpace(role) ? "未設定" : role
+        };
+
+    private static string GetRoleBadgeClass(string? role)
+        => role switch
+        {
+            "ROLE_MANAGER" => "role-manager",
+            "ROLE_WORKER" => "role-worker",
+            _ => "role-other"
+        };
+
+}

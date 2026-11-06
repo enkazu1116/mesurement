@@ -1,0 +1,104 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+@inject DialogService DialogService
+
+<RadzenTemplateForm TItem="SiteViewModel"
+                    Data="@Model"
+                    Submit="@OnSubmitAsync"
+                    InvalidSubmit="@OnInvalidSubmit">
+
+    <DataAnnotationsValidator />
+
+    <div class="p-3" style="min-width:450px;">
+        <div class="dialog-body">
+
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left">コード(任意)</label>
+                    <RadzenTextBox Name="Code"
+                                   @bind-Value="Model.Code"
+                                   Style="width:300px" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <div class="form-row-horizontal">
+                    <label class="form-label-left required">新しい現場名</label>
+                    <RadzenTextBox Name="Name"
+                                   @bind-Value="Model.Name"
+                                   Style="width:300px"
+                                   class="@GetNameInputClass()"
+                                   @ref="_nameTextBox" />
+                </div>
+
+                <div class="form-row-error">
+                    <ValidationMessage For="@(() => Model.Name)" />
+                </div>
+            </div>
+
+            <div class="dialog-footer">
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <RadzenButton Text="キャンセル"
+                                  ButtonStyle="ButtonStyle.Light"
+                                  Click="@(_ => OnCancel())" />
+
+                    <RadzenButton Text="OK"
+                                  ButtonStyle="ButtonStyle.Success"
+                                  ButtonType="ButtonType.Submit"
+                                  Style="width:100px; margin-left: 30px;" />
+                </div>
+            </div>
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public SiteViewModel Source { get; set; } = default!;
+
+    private SiteViewModel Model = new();
+    private RadzenTextBox? _nameTextBox;
+    private bool _submitted = false;
+
+    protected override void OnInitialized()
+    {
+        Model.Code = Source.Code;
+        Model.Name = Source.Name;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _nameTextBox is not null)
+        {
+            await _nameTextBox.FocusAsync();
+        }
+    }
+
+    private Task OnInvalidSubmit(FormInvalidSubmitEventArgs _)
+    {
+        _submitted = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task OnSubmitAsync(SiteViewModel _)
+    {
+        // Validation OK の時だけ呼ばれる
+        DialogService.Close(new SiteViewModel
+        {
+            Code = Model.Code,
+            Name = Model.Name
+        });
+
+        return Task.CompletedTask;
+    }
+
+    private void OnCancel() => DialogService.Close(null);
+
+    private string GetNameInputClass()
+    {
+        return (_submitted && string.IsNullOrWhiteSpace(Model.Name))
+            ? "input-invalid"
+            : string.Empty;
+    }
+}

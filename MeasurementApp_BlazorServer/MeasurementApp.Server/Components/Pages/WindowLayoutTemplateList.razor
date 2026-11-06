@@ -1,0 +1,228 @@
+@page "/WindowLayoutTemplates/{buildingId:int}"
+@layout ContentsLayout
+@using MeasurementApp.Components.Dialog
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using Radzen
+@using Radzen.Blazor
+@inject HeaderService HeaderService
+@inject DialogService DialogService
+@inject FloorPlanTemplateService floorPlanTemplateService
+@inject NavigationManager NavigationManager
+
+<div style="display:flex; gap:8px; margin:8px 0;">
+    <RadzenButton Text="新規作成" Icon="add" ButtonStyle="ButtonStyle.Success" Click="@OnCreateAsync" />
+</div>
+
+@if (templates == null || templates.Count <= 0)
+{
+    <div style="color:black; font-size:12px; margin-top:6px;">
+        テンプレート情報がありません。「＋ 新規作成」から作成してください。
+    </div>
+}
+else
+{
+    <RadzenDataList Data="@templates"
+                    TItem="FloorPlanViewModel"
+                    WrapItems="true"
+                    AllowPaging="true"
+                    EmptyText="テンプレート情報がありません。「＋ 新規作成」から作成してください。"
+                    PageSize="12">
+        <Template Context="t">
+            <div @onclick="@(() => OnSelect(t))"
+                 style="@GetCardStyle(t)">
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <WindowLayoutTemplateThumb Items="@t.Windows"
+                                               DisabledCells="@t.DisabledCells"
+                                               EntranceWallNumber="@t.WallNumber"
+                                               EntrancePositionNumber="@t.EntrancePositionNumber" />
+
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            @t.Name
+                        </div>
+                        <div style="font-size:12px; opacity:.75;">
+                            窓数:@(t.Windows?.Count(x => !x.DeleteFlag) ?? 0)
+                        </div>
+
+                        <div style="display:flex; gap:6px; margin-top:8px;">
+                            <RadzenButton Text="編集" Icon="edit" Size="ButtonSize.Small"
+                                          ButtonStyle="ButtonStyle.Primary"
+                                          Click="@(() => OnEdit(t))" />
+                            <RadzenButton Text="削除" Icon="delete" Size="ButtonSize.Small"
+                                          ButtonStyle="ButtonStyle.Danger"
+                                          Click="@(() => OnDeleteAsync(t))" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Template>
+    </RadzenDataList>
+}
+@code {
+    [Parameter] public int buildingId { get; set; }
+
+    private List<FloorPlanViewModel>? templates = new();
+    private int? selectedTemplateId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // イベント登録
+        HeaderService.BackClicked += GoBack;
+
+        // ページの遷移イベントを監視する
+        NavigationManager.LocationChanged += OnLocationChanged;
+
+        await LoadAsync();
+    }
+
+    // ページが変更された時の処理
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        Dispose();
+    }
+
+    // 破棄処理
+    private void Dispose()
+    {
+        // イベント解除
+        HeaderService.BackClicked -= GoBack;
+        NavigationManager.LocationChanged -= OnLocationChanged;
+    }
+
+    private async Task LoadAsync()
+    {
+        templates = await floorPlanTemplateService.GetFloorPlanTemplates();
+
+        if (templates == null)
+        {
+            templates = new();
+        }
+
+        for (var i = 0; i < templates.Count; i++)
+        {
+            var detail = await floorPlanTemplateService.GetFloorPlanTemplate(templates[i].Id);
+            if (detail != null)
+            {
+                templates[i] = detail;
+            }
+        }
+
+        StateHasChanged();
+    }
+
+    private string GetCardStyle(FloorPlanViewModel t)
+    {
+        bool selected = selectedTemplateId == t.Id;
+        return
+            "border:2px solid " + (selected ? "#4f9cff" : "#ddd") + ";" +
+            "border-radius:10px;" +
+            "padding:10px;" +
+            "margin:8px;" +
+            "cursor:pointer;" +
+            "background:" + (selected ? "rgba(79,156,255,0.08)" : "transparent") + ";" +
+            "min-width:320px;" +
+            "max-width:420px;";
+    }
+
+    private void OnSelect(FloorPlanViewModel t)
+    {
+        selectedTemplateId = t.Id;
+    }
+
+    private async Task OnEdit(FloorPlanViewModel t)
+    {
+        var result = await DialogService.OpenAsync<WindowLayoutTemplateEdit>(
+            "キープラン図テンプレート編集",
+            new Dictionary<string, object>
+            {
+                ["TemplateId"] = t.Id
+            },
+            new DialogOptions
+            {
+                Width = "500px",
+                Height = "600px",
+                Resizable = true,
+                Draggable = true,
+                CloseDialogOnEsc = true,
+                CloseDialogOnOverlayClick = false
+            });
+
+        if (result is bool b && b)
+        {
+            await LoadAsync();
+        }
+
+        // RowSelectは使わない方針なのでボタンだけで遷移
+        //NavigationManager.NavigateTo($"WindowLayoutTemplateEdit/{t.Id}/{buildingId}");
+    }
+
+    private async Task OnDeleteAsync(FloorPlanViewModel t)
+    {
+        var ok = await DialogService.OpenAsync<ConfirmDialog>(
+            "確認",
+            new Dictionary<string, object>
+            {
+                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0,
+                        $"テンプレート名：{t.Name}<br>を削除します。<br>" +
+                        $"この操作は取り消せませんが、よろしいですか？"
+                    )
+                )
+            },
+            new DialogOptions { Icon = "", Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
+
+        if (ok != true) return;
+
+        var res = await floorPlanTemplateService.DeleteFloorPlanTemplate(t.Id);
+        if (res == null || !res.IsSuccessStatusCode)
+        {
+            var errMsg = res == null ? "削除できませんでした。" : await res.Content.ReadAsStringAsync();
+            await DialogService.OpenAsync<AlertDialog>(
+                "エラー",
+                new Dictionary<string, object>
+                {
+                    ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, errMsg))
+                },
+                new DialogOptions { Icon = "", Width = "400px", Height = "auto", CloseDialogOnOverlayClick = false });
+
+            return;
+        }
+
+        //await templateService.DeleteTemplate(t.Id);
+        //templates = await templateService.GetTemplates(buildingId);
+        templates = await floorPlanTemplateService.GetFloorPlanTemplates();
+        if (selectedTemplateId == t.Id) selectedTemplateId = null;
+
+        StateHasChanged();
+    }
+
+    private async Task OnCreateAsync()
+    {
+        var result = await DialogService.OpenAsync<WindowLayoutTemplateEdit>(
+            "キープラン図テンプレート追加",
+            new Dictionary<string, object>
+            {
+                ["templateId"] = 0, // 新規追加はID:0で指定
+                ["buildingId"] = buildingId
+            },
+            new DialogOptions
+            {
+                Width = "30vw",
+                Height = "80vh",
+                Resizable = true,
+                Draggable = true,
+                CloseDialogOnEsc = true,
+                CloseDialogOnOverlayClick = false
+            });
+
+        if (result is bool b && b)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private void GoBack()
+    {
+        NavigationManager.NavigateTo($"Floor/{buildingId}");
+    }
+}
