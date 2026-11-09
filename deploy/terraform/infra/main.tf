@@ -106,18 +106,19 @@ resource "google_sql_database_instance" "postgres" {
   database_version    = "POSTGRES_16"
   deletion_protection = false
 
+  # Dev-minimal: single-zone, shared-core, no HA / PITR.
   settings {
-    tier              = "db-g1-small"
+    tier              = "db-f1-micro"
     edition           = "ENTERPRISE"
-    availability_type = "REGIONAL"
+    availability_type = "ZONAL"
     activation_policy = "NEVER"
-    disk_size         = 20
-    disk_type         = "PD_SSD"
-    disk_autoresize   = true
+    disk_size         = 10
+    disk_type         = "PD_HDD"
+    disk_autoresize   = false
 
     backup_configuration {
-      enabled                        = true
-      point_in_time_recovery_enabled = true
+      enabled                        = false
+      point_in_time_recovery_enabled = false
     }
 
     ip_configuration {
