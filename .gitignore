@@ -7,6 +7,13 @@ obj/
 **/Logs/
 **/internal-nlog.txt
 
+# Terraform local state and generated variables.
+deploy/terraform/**/.terraform/
+deploy/terraform/**/*.tfstate
+deploy/terraform/**/*.tfstate.*
+deploy/terraform/**/*.tfvars
+deploy/terraform/**/tfplan
+
 # Local API secrets. See appsettings.example.json.
 MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.json
 MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.Development.json

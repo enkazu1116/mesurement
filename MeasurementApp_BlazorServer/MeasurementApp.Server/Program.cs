@@ -71,13 +71,22 @@ app.UsePathBase("/MeasurementSystem");
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
-    app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (app.Configuration.GetValue("Hosting:Https", true))
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHsts();
+    }
+
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 
 app.UseRouting();
+
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapBlazorHub();
 app.MapControllers();

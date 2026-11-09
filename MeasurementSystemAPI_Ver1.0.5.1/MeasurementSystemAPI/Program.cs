@@ -115,7 +115,10 @@ app.UseForwardedHeaders(new ForwardedHeadersOptions
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
 });
 
-app.UseHttpsRedirection();
+if (app.Configuration.GetValue("Hosting:Https", true))
+{
+    app.UseHttpsRedirection();
+}
 
 // CORSポリシーを適用
 app.UseCors("AllowAllOrigins");
@@ -124,5 +127,19 @@ app.UseAuthentication(); // 認証ミドルウェア
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapGet("/health", async (ApplicationDbContext db) =>
+{
+    try
+    {
+        return await db.Database.CanConnectAsync()
+            ? Results.Ok(new { status = "ok" })
+            : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+    catch
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
 app.Run();
