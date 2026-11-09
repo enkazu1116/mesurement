@@ -6,6 +6,6 @@ variable "project_id" {
 
 variable "region" {
   type        = string
-  description = "Region for the Autopilot cluster and the regional Cloud SQL instance."
+  description = "Region for the Autopilot cluster and the zonal (non-HA) Cloud SQL instance."
   default     = "asia-northeast1"
 }
