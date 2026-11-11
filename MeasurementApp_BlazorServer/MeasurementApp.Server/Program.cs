@@ -1,9 +1,12 @@
 using MeasurementApp;
+using MeasurementApp.Observability;
 using MeasurementApp.Service;
 using Microsoft.VisualBasic;
 using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddMeasurementOpenTelemetry("measurement-app");
 
 builder.Services.AddRazorPages();
 //builder.Services.AddServerSideBlazor();

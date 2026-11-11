@@ -3,6 +3,44 @@ data "google_project" "current" {
 }
 
 locals {
+  name = "measurement"
+
+  # Cost vs durability profiles for Cloud SQL.
+  sql_profiles = {
+    dev = {
+      tier              = "db-f1-micro"
+      availability_type = "ZONAL"
+      activation_policy = "NEVER"
+      backup_enabled    = false
+      pitr_enabled      = false
+      backup_retained   = 3
+      disk_size_gb      = 10
+      disk_autoresize   = false
+    }
+    staging = {
+      tier              = "db-f1-micro"
+      availability_type = "ZONAL"
+      activation_policy = "ALWAYS"
+      backup_enabled    = true
+      pitr_enabled      = false
+      backup_retained   = 7
+      disk_size_gb      = 20
+      disk_autoresize   = true
+    }
+    prod = {
+      tier              = "db-custom-1-3840"
+      availability_type = "REGIONAL"
+      activation_policy = "ALWAYS"
+      backup_enabled    = true
+      pitr_enabled      = true
+      backup_retained   = 14
+      disk_size_gb      = 50
+      disk_autoresize   = true
+    }
+  }
+
+  sql = local.sql_profiles[var.environment]
+
   services = toset([
     "compute.googleapis.com",
     "container.googleapis.com",
@@ -11,44 +49,15 @@ locals {
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
     "iam.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "clouderrorreporting.googleapis.com",
+    "cloudbilling.googleapis.com",
+    "billingbudgets.googleapis.com",
+    "run.googleapis.com",
+    "vpcaccess.googleapis.com",
   ])
-}
-
-resource "google_project_service" "services" {
-  for_each           = local.services
-  service            = each.value
-  disable_on_destroy = false
-}
-
-resource "google_artifact_registry_repository" "apps" {
-  location      = var.region
-  repository_id = "measurement"
-  format        = "DOCKER"
-  depends_on    = [google_project_service.services]
-}
-
-resource "google_project_iam_member" "cloudbuild_writer" {
-  project = var.project_id
-  role    = "roles/artifactregistry.writer"
-  member  = "serviceAccount:${data.google_project.current.number}@cloudbuild.gserviceaccount.com"
-}
-
-resource "google_project_iam_member" "nodes_reader" {
-  project = var.project_id
-  role    = "roles/artifactregistry.reader"
-  member  = "serviceAccount:${data.google_project.current.number}-compute@developer.gserviceaccount.com"
-}
-
-resource "google_project_iam_member" "compute_builder" {
-  project = var.project_id
-  role    = "roles/cloudbuild.builds.builder"
-  member  = "serviceAccount:${data.google_project.current.number}-compute@developer.gserviceaccount.com"
-}
-
-resource "google_project_iam_member" "compute_writer" {
-  project = var.project_id
-  role    = "roles/artifactregistry.writer"
-  member  = "serviceAccount:${data.google_project.current.number}-compute@developer.gserviceaccount.com"
 }
 
 resource "random_password" "db" {
@@ -61,116 +70,62 @@ resource "random_password" "jwt" {
   special = false
 }
 
-resource "google_compute_network" "vpc" {
-  name                    = "measurement"
-  auto_create_subnetworks = false
-  depends_on              = [google_project_service.services]
+module "apis" {
+  source   = "../modules/project_apis"
+  services = local.services
 }
 
-resource "google_compute_subnetwork" "nodes" {
-  name                     = "measurement-nodes"
-  region                   = var.region
-  network                  = google_compute_network.vpc.id
-  ip_cidr_range            = "10.20.0.0/20"
-  private_ip_google_access = true
+module "network" {
+  source = "../modules/network"
+  name   = local.name
+  region = var.region
 
-  secondary_ip_range {
-    range_name    = "pods"
-    ip_cidr_range = "10.40.0.0/14"
-  }
-
-  secondary_ip_range {
-    range_name    = "services"
-    ip_cidr_range = "10.80.0.0/20"
-  }
+  depends_on = [module.apis]
 }
 
-resource "google_compute_global_address" "psa" {
-  name          = "measurement-psa"
-  purpose       = "VPC_PEERING"
-  address_type  = "INTERNAL"
-  prefix_length = 16
-  network       = google_compute_network.vpc.id
+module "registry" {
+  source         = "../modules/registry"
+  project_id     = var.project_id
+  project_number = data.google_project.current.number
+  region         = var.region
+
+  depends_on = [module.apis]
 }
 
-resource "google_service_networking_connection" "psa" {
-  network                 = google_compute_network.vpc.id
-  service                 = "servicenetworking.googleapis.com"
-  reserved_peering_ranges = [google_compute_global_address.psa.name]
-  depends_on              = [google_project_service.services]
+module "cloudsql" {
+  source            = "../modules/cloudsql"
+  region            = var.region
+  network_id        = module.network.network_id
+  database_password = random_password.db.result
+
+  tier                  = local.sql.tier
+  availability_type     = local.sql.availability_type
+  activation_policy     = local.sql.activation_policy
+  backup_enabled        = local.sql.backup_enabled
+  pitr_enabled          = local.sql.pitr_enabled
+  backup_retained_count = local.sql.backup_retained
+  disk_size_gb          = local.sql.disk_size_gb
+  disk_autoresize       = local.sql.disk_autoresize
+
+  depends_on = [module.network]
 }
 
-resource "google_sql_database_instance" "postgres" {
-  name                = "measurement-pg"
+module "gke" {
+  source              = "../modules/gke"
+  name                = local.name
   region              = var.region
-  database_version    = "POSTGRES_16"
-  deletion_protection = false
+  network_id          = module.network.network_id
+  subnet_id           = module.network.subnet_id
+  pods_range_name     = module.network.pods_range_name
+  services_range_name = module.network.services_range_name
 
-  # Dev-minimal: single-zone, shared-core, no HA / PITR.
-  settings {
-    tier              = "db-f1-micro"
-    edition           = "ENTERPRISE"
-    availability_type = "ZONAL"
-    activation_policy = "NEVER"
-    disk_size         = 10
-    disk_type         = "PD_HDD"
-    disk_autoresize   = false
-
-    backup_configuration {
-      enabled                        = false
-      point_in_time_recovery_enabled = false
-    }
-
-    ip_configuration {
-      ipv4_enabled    = false
-      private_network = google_compute_network.vpc.id
-    }
-  }
-
-  depends_on = [google_service_networking_connection.psa]
+  depends_on = [module.apis, module.network]
 }
 
-resource "google_sql_database" "app" {
-  name     = "mss_db"
-  instance = google_sql_database_instance.postgres.name
-}
+module "identities" {
+  source     = "../modules/identities"
+  project_id = var.project_id
+  namespace  = local.name
 
-resource "google_sql_user" "app" {
-  name     = "measurement"
-  instance = google_sql_database_instance.postgres.name
-  password = random_password.db.result
-}
-
-resource "google_container_cluster" "autopilot" {
-  name                = "measurement"
-  location            = var.region
-  enable_autopilot    = true
-  network             = google_compute_network.vpc.id
-  subnetwork          = google_compute_subnetwork.nodes.id
-  deletion_protection = false
-
-  ip_allocation_policy {
-    cluster_secondary_range_name  = "pods"
-    services_secondary_range_name = "services"
-  }
-
-  depends_on = [google_project_service.services]
-}
-
-resource "google_service_account" "api" {
-  account_id   = "measurement-api"
-  display_name = "Measurement API Cloud SQL access"
-}
-
-resource "google_project_iam_member" "api_sql" {
-  project = var.project_id
-  role    = "roles/cloudsql.client"
-  member  = "serviceAccount:${google_service_account.api.email}"
-}
-
-resource "google_service_account_iam_member" "api_wi" {
-  service_account_id = google_service_account.api.name
-  role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[measurement/measurement-api]"
-  depends_on         = [google_container_cluster.autopilot]
+  depends_on = [module.gke]
 }

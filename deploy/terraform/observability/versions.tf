@@ -10,6 +10,10 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "~> 2.35"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
@@ -17,6 +21,13 @@ data "terraform_remote_state" "infra" {
   backend = "local"
   config = {
     path = "${path.module}/../infra/terraform.tfstate"
+  }
+}
+
+data "terraform_remote_state" "apps" {
+  backend = "local"
+  config = {
+    path = "${path.module}/../apps/terraform.tfstate"
   }
 }
 
