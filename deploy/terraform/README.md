@@ -5,7 +5,7 @@ deploy/terraform/
   modules/           # reusable building blocks
   infra/             # GCP platform (VPC, GKE, Cloud SQL, AR, identities)
   apps/              # API + Blazor workloads + release strategy
-  observability/     # Trace/Logging/Metrics, Grafana, alerts, budget
+  observability/     # Trace/Logging/Metrics, Cloud Monitoring, alerts, budget
 ```
 
 ## Apply order

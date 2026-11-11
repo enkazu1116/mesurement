@@ -1,16 +1,6 @@
-resource "random_password" "grafana" {
-  length  = 24
-  special = false
-}
-
 resource "google_service_account" "otel" {
   account_id   = "measurement-otel"
   display_name = "OpenTelemetry collector → Cloud Trace / Logging / Metrics"
-}
-
-resource "google_service_account" "grafana" {
-  account_id   = "measurement-grafana"
-  display_name = "Grafana → Cloud Monitoring / Logging / Trace"
 }
 
 locals {
@@ -24,12 +14,6 @@ locals {
     "roles/cloudtrace.agent",
     "roles/logging.logWriter",
     "roles/monitoring.metricWriter",
-  ])
-
-  grafana_roles = toset([
-    "roles/monitoring.viewer",
-    "roles/logging.viewer",
-    "roles/cloudtrace.user",
   ])
 }
 
@@ -47,23 +31,10 @@ resource "google_project_iam_member" "observability_writers" {
   member  = each.value.member
 }
 
-resource "google_project_iam_member" "grafana_readers" {
-  for_each = local.grafana_roles
-  project  = var.project_id
-  role     = each.value
-  member   = "serviceAccount:${google_service_account.grafana.email}"
-}
-
 resource "google_service_account_iam_member" "otel_wi" {
   service_account_id = google_service_account.otel.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/measurement-otel]"
-}
-
-resource "google_service_account_iam_member" "grafana_wi" {
-  service_account_id = google_service_account.grafana.name
-  role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/measurement-grafana]"
 }
 
 resource "google_monitoring_dashboard" "measurement" {

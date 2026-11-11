@@ -39,7 +39,7 @@ Budget alerts fire at 50% / 90% / 100% of the monthly amount (default JPY 15,000
 
 ## Failure playbook (short)
 
-1. Alert fires → Grafana / Cloud Logging / Cloud Trace
+1. Alert fires → Cloud Monitoring / Cloud Logging / Cloud Trace
 2. If during a release → roll back canary (scale canary to 0) or flip `active_slot` back
 3. If SQL-related → check activation policy / backups / restore from automated backup
 4. If cost → check budget dashboard; stop idle SQL (`environment=dev`) or shrink release replicas
