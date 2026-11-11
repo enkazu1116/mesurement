@@ -18,3 +18,11 @@ output "monitoring_dashboard_id" {
 output "otel_endpoint" {
   value = module.observability.otel_endpoint
 }
+
+output "notification_channel_ids" {
+  value = module.observability.notification_channel_ids
+}
+
+output "budget_name" {
+  value = module.observability.budget_name
+}

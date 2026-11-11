@@ -14,10 +14,12 @@ All Cloud Trace / Logging / Metrics / Grafana resources live in one stack:
 ## Apply order
 
 ```bash
-cd deploy/terraform/infra && terraform apply
+cd deploy/terraform/infra && terraform apply -var='environment=staging'
 cd ../apps && terraform apply
-cd ../observability && terraform apply
+cd ../observability && terraform apply -var='alert_email=ops@example.com'
 ```
+
+See also `deploy/RELIABILITY.md` (alerts/budget/backups) and `deploy/RELEASE.md` (canary / blue-green).
 
 Rebuild and push `api:1` / `app:1` after OpenTelemetry code changes so pods export OTLP.
 

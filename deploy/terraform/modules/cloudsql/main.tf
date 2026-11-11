@@ -4,19 +4,28 @@ resource "google_sql_database_instance" "postgres" {
   database_version    = "POSTGRES_16"
   deletion_protection = false
 
-  # Dev-minimal: single-zone, shared-core, no HA / PITR.
   settings {
-    tier              = "db-f1-micro"
+    tier              = var.tier
     edition           = "ENTERPRISE"
-    availability_type = "ZONAL"
-    activation_policy = "NEVER"
-    disk_size         = 10
+    availability_type = var.availability_type
+    activation_policy = var.activation_policy
+    disk_size         = var.disk_size_gb
     disk_type         = "PD_HDD"
-    disk_autoresize   = false
+    disk_autoresize   = var.disk_autoresize
 
     backup_configuration {
-      enabled                        = false
-      point_in_time_recovery_enabled = false
+      enabled                        = var.backup_enabled
+      start_time                     = var.backup_enabled ? var.backup_start_time : null
+      point_in_time_recovery_enabled = var.backup_enabled && var.pitr_enabled
+      transaction_log_retention_days = var.backup_enabled && var.pitr_enabled ? 7 : null
+
+      dynamic "backup_retention_settings" {
+        for_each = var.backup_enabled ? [1] : []
+        content {
+          retained_backups = var.backup_retained_count
+          retention_unit   = "COUNT"
+        }
+      }
     }
 
     ip_configuration {

@@ -13,3 +13,11 @@ output "database_name" {
 output "database_user" {
   value = google_sql_user.app.name
 }
+
+output "backup_enabled" {
+  value = var.backup_enabled
+}
+
+output "activation_policy" {
+  value = var.activation_policy
+}

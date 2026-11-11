@@ -3,17 +3,21 @@
 ```text
 deploy/terraform/
   modules/           # reusable building blocks
-  infra/             # GCP platform (VPC, GKE, Cloud SQL, AR, app GSAs)
-  apps/              # in-cluster API + Blazor workloads
-  observability/     # Cloud Trace/Logging/Metrics + OTel Collector + Grafana
+  infra/             # GCP platform (VPC, GKE, Cloud SQL, AR, identities)
+  apps/              # API + Blazor workloads + release strategy
+  observability/     # Trace/Logging/Metrics, Grafana, alerts, budget
 ```
 
 ## Apply order
 
 ```bash
-cd deploy/terraform/infra && terraform apply
-cd ../apps && terraform apply
-cd ../observability && terraform apply
+cd deploy/terraform/infra && terraform apply -var='environment=staging'
+cd ../apps && terraform apply -var='release_strategy=rolling'
+cd ../observability && terraform apply -var='alert_email=ops@example.com'
 ```
 
-`apps` points OTLP at the in-cluster collector DNS name; apply `observability` before expecting traces/metrics to land in Google Cloud.
+## Related docs
+
+- `deploy/RELIABILITY.md` — backups, cost budget, alert notifications, failure playbook
+- `deploy/RELEASE.md` — rolling / canary / blue-green
+- `deploy/OBSERVABILITY.md` — telemetry path

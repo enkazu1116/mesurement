@@ -21,6 +21,16 @@ module "api" {
   jwt_secret          = local.infra.jwt_secret
   sql_connection_name = local.infra.sql_connection_name
   otel_endpoint       = local.otel_endpoint
+
+  release_strategy = var.release_strategy
+  replicas         = var.replicas
+  stable_replicas  = var.stable_replicas
+  canary_replicas  = var.canary_replicas
+  canary_image     = var.api_canary_image
+  active_slot      = var.active_slot
+  blue_image       = var.api_blue_image
+  green_image      = var.api_green_image
+  idle_replicas    = var.idle_replicas
 }
 
 module "web" {
@@ -30,4 +40,14 @@ module "web" {
   gcp_service_account = local.infra.app_service_account
   api_base_url        = local.api_base
   otel_endpoint       = local.otel_endpoint
+
+  release_strategy = var.release_strategy
+  replicas         = var.replicas
+  stable_replicas  = var.stable_replicas
+  canary_replicas  = var.canary_replicas
+  canary_image     = var.app_canary_image
+  active_slot      = var.active_slot
+  blue_image       = var.app_blue_image
+  green_image      = var.app_green_image
+  idle_replicas    = var.idle_replicas
 }

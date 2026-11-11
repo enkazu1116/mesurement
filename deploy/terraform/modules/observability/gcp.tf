@@ -142,35 +142,6 @@ resource "google_monitoring_dashboard" "measurement" {
   })
 }
 
-resource "google_monitoring_alert_policy" "container_restarts" {
-  display_name = "Measurement — container restart rate"
-  combiner     = "OR"
-  enabled      = true
-
-  conditions {
-    display_name = "Container restart rate > 0 for 5m"
-    condition_threshold {
-      filter          = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.cluster_name}\" AND resource.labels.namespace_name=\"${var.namespace}\" AND metric.type=\"kubernetes.io/container/restart_count\""
-      duration        = "300s"
-      comparison      = "COMPARISON_GT"
-      threshold_value = 0
-      aggregations {
-        alignment_period   = "60s"
-        per_series_aligner = "ALIGN_RATE"
-        group_by_fields    = ["resource.label.pod_name", "resource.label.container_name"]
-      }
-      trigger {
-        count = 1
-      }
-    }
-  }
-
-  documentation {
-    content   = "A container in the measurement namespace is restarting. Check Cloud Logging for the pod and Cloud Trace for recent failed spans."
-    mime_type = "text/markdown"
-  }
-}
-
 resource "google_logging_metric" "api_errors" {
   name   = "measurement_api_errors"
   filter = <<-EOT

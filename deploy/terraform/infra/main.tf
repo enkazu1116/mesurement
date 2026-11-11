@@ -5,6 +5,42 @@ data "google_project" "current" {
 locals {
   name = "measurement"
 
+  # Cost vs durability profiles for Cloud SQL.
+  sql_profiles = {
+    dev = {
+      tier              = "db-f1-micro"
+      availability_type = "ZONAL"
+      activation_policy = "NEVER"
+      backup_enabled    = false
+      pitr_enabled      = false
+      backup_retained   = 3
+      disk_size_gb      = 10
+      disk_autoresize   = false
+    }
+    staging = {
+      tier              = "db-f1-micro"
+      availability_type = "ZONAL"
+      activation_policy = "ALWAYS"
+      backup_enabled    = true
+      pitr_enabled      = false
+      backup_retained   = 7
+      disk_size_gb      = 20
+      disk_autoresize   = true
+    }
+    prod = {
+      tier              = "db-custom-1-3840"
+      availability_type = "REGIONAL"
+      activation_policy = "ALWAYS"
+      backup_enabled    = true
+      pitr_enabled      = true
+      backup_retained   = 14
+      disk_size_gb      = 50
+      disk_autoresize   = true
+    }
+  }
+
+  sql = local.sql_profiles[var.environment]
+
   services = toset([
     "compute.googleapis.com",
     "container.googleapis.com",
@@ -17,6 +53,8 @@ locals {
     "monitoring.googleapis.com",
     "cloudtrace.googleapis.com",
     "clouderrorreporting.googleapis.com",
+    "cloudbilling.googleapis.com",
+    "billingbudgets.googleapis.com",
   ])
 }
 
@@ -57,6 +95,15 @@ module "cloudsql" {
   region            = var.region
   network_id        = module.network.network_id
   database_password = random_password.db.result
+
+  tier                  = local.sql.tier
+  availability_type     = local.sql.availability_type
+  activation_policy     = local.sql.activation_policy
+  backup_enabled        = local.sql.backup_enabled
+  pitr_enabled          = local.sql.pitr_enabled
+  backup_retained_count = local.sql.backup_retained
+  disk_size_gb          = local.sql.disk_size_gb
+  disk_autoresize       = local.sql.disk_autoresize
 
   depends_on = [module.network]
 }

@@ -26,3 +26,11 @@ output "otel_service_name" {
 output "grafana_service_name" {
   value = kubernetes_service.grafana.metadata[0].name
 }
+
+output "notification_channel_ids" {
+  value = local.notification_channel_ids
+}
+
+output "budget_name" {
+  value = try(google_billing_budget.measurement[0].name, null)
+}

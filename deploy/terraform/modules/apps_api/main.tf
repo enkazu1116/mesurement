@@ -1,3 +1,87 @@
+locals {
+  app_label = "measurement-api"
+
+  canary_image = var.canary_image != "" ? var.canary_image : var.image
+  blue_image   = var.blue_image != "" ? var.blue_image : var.image
+  green_image  = var.green_image != "" ? var.green_image : var.image
+
+  workloads = var.release_strategy == "rolling" ? {
+    rolling = {
+      name     = "measurement-api"
+      image    = var.image
+      replicas = var.replicas
+      labels = {
+        app   = local.app_label
+        track = "stable"
+      }
+      match_labels = {
+        app = local.app_label
+      }
+    }
+    } : var.release_strategy == "canary" ? {
+    stable = {
+      name     = "measurement-api-stable"
+      image    = var.image
+      replicas = var.stable_replicas
+      labels = {
+        app   = local.app_label
+        track = "stable"
+      }
+      match_labels = {
+        app   = local.app_label
+        track = "stable"
+      }
+    }
+    canary = {
+      name     = "measurement-api-canary"
+      image    = local.canary_image
+      replicas = var.canary_replicas
+      labels = {
+        app   = local.app_label
+        track = "canary"
+      }
+      match_labels = {
+        app   = local.app_label
+        track = "canary"
+      }
+    }
+    } : {
+    blue = {
+      name     = "measurement-api-blue"
+      image    = local.blue_image
+      replicas = var.active_slot == "blue" ? var.replicas : var.idle_replicas
+      labels = {
+        app  = local.app_label
+        slot = "blue"
+      }
+      match_labels = {
+        app  = local.app_label
+        slot = "blue"
+      }
+    }
+    green = {
+      name     = "measurement-api-green"
+      image    = local.green_image
+      replicas = var.active_slot == "green" ? var.replicas : var.idle_replicas
+      labels = {
+        app  = local.app_label
+        slot = "green"
+      }
+      match_labels = {
+        app  = local.app_label
+        slot = "green"
+      }
+    }
+  }
+
+  service_selector = var.release_strategy == "blue_green" ? {
+    app  = local.app_label
+    slot = var.active_slot
+    } : {
+    app = local.app_label
+  }
+}
+
 resource "kubernetes_service_account" "api" {
   metadata {
     name      = "measurement-api"
@@ -21,28 +105,32 @@ resource "kubernetes_secret" "api" {
 }
 
 resource "kubernetes_deployment" "api" {
+  for_each = local.workloads
+
   metadata {
-    name      = "measurement-api"
+    name      = each.value.name
     namespace = var.namespace
-    labels = {
-      app = "measurement-api"
-    }
+    labels    = each.value.labels
   }
 
   spec {
-    replicas = 1
+    replicas = each.value.replicas
+
+    strategy {
+      type = "RollingUpdate"
+      rolling_update {
+        max_unavailable = "0"
+        max_surge       = "1"
+      }
+    }
 
     selector {
-      match_labels = {
-        app = "measurement-api"
-      }
+      match_labels = each.value.match_labels
     }
 
     template {
       metadata {
-        labels = {
-          app = "measurement-api"
-        }
+        labels = each.value.labels
       }
 
       spec {
@@ -50,7 +138,7 @@ resource "kubernetes_deployment" "api" {
 
         container {
           name  = "api"
-          image = var.image
+          image = each.value.image
 
           port {
             container_port = 8080
@@ -79,7 +167,7 @@ resource "kubernetes_deployment" "api" {
 
           env {
             name  = "OTEL_RESOURCE_ATTRIBUTES"
-            value = "service.namespace=measurement,deployment.environment=gke"
+            value = "service.namespace=measurement,deployment.environment=gke,release.strategy=${var.release_strategy}"
           }
 
           resources {
@@ -97,6 +185,15 @@ resource "kubernetes_deployment" "api" {
             }
             initial_delay_seconds = 10
             period_seconds        = 10
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/health"
+              port = 8080
+            }
+            initial_delay_seconds = 30
+            period_seconds        = 20
           }
         }
 
@@ -127,16 +224,34 @@ resource "kubernetes_deployment" "api" {
   }
 }
 
-resource "kubernetes_service" "api" {
+resource "kubernetes_pod_disruption_budget_v1" "api" {
+  for_each = { for k, v in local.workloads : k => v if v.replicas > 1 }
+
   metadata {
-    name      = "measurement-api"
+    name      = "${each.value.name}-pdb"
     namespace = var.namespace
   }
 
   spec {
-    selector = {
-      app = "measurement-api"
+    min_available = 1
+    selector {
+      match_labels = each.value.match_labels
     }
+  }
+}
+
+resource "kubernetes_service" "api" {
+  metadata {
+    name      = "measurement-api"
+    namespace = var.namespace
+    labels = {
+      app              = local.app_label
+      release_strategy = var.release_strategy
+    }
+  }
+
+  spec {
+    selector = local.service_selector
 
     port {
       port        = 80

@@ -6,6 +6,10 @@ output "region" {
   value = var.region
 }
 
+output "environment" {
+  value = var.environment
+}
+
 output "namespace" {
   value = "measurement"
 }
@@ -25,6 +29,18 @@ output "cluster_ca_certificate" {
 
 output "sql_connection_name" {
   value = module.cloudsql.connection_name
+}
+
+output "sql_instance_name" {
+  value = module.cloudsql.instance_name
+}
+
+output "sql_backup_enabled" {
+  value = module.cloudsql.backup_enabled
+}
+
+output "sql_activation_policy" {
+  value = module.cloudsql.activation_policy
 }
 
 output "db_password" {
