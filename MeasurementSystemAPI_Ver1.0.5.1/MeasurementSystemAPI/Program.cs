@@ -1,5 +1,6 @@
 using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
+using MeasurementSystemAPI.Observability;
 using MeasurementSystemAPI.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
@@ -20,6 +21,8 @@ using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.AddMeasurementOpenTelemetry("measurement-api");
 
 // Add services to the container.
 
