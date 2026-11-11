@@ -1,28 +1,31 @@
 # GKE Observability
 
-Stack wired for the measurement Autopilot cluster:
+All Cloud Trace / Logging / Metrics / Grafana resources live in one stack:
+
+`deploy/terraform/observability` → `modules/observability`
 
 | Signal | Path |
 | --- | --- |
 | **Logs** | Container stdout → Cloud Logging (`WORKLOADS`). API also emits JSON lines via NLog. |
 | **Traces** | Apps (OpenTelemetry) → in-cluster OTel Collector → **Cloud Trace**. |
-| **Metrics** | GKE system metrics + Managed Prometheus; app OTel metrics → Collector → **Google Managed Service for Prometheus** / Cloud Monitoring. |
-| **UI** | Grafana LoadBalancer in `measurement` (Cloud Monitoring / Logging / Trace datasources) and the Cloud Monitoring dashboard from Terraform. |
+| **Metrics** | GKE system metrics + Managed Prometheus; app OTel metrics → Collector → **GMP** / Cloud Monitoring. |
+| **UI** | Grafana LoadBalancer + Cloud Monitoring dashboard from the observability module. |
 
 ## Apply order
 
 ```bash
 cd deploy/terraform/infra && terraform apply
-cd ../k8s && terraform apply
+cd ../apps && terraform apply
+cd ../observability && terraform apply
 ```
 
-Rebuild and push `api:1` / `app:1` after the OpenTelemetry code changes so pods export OTLP.
+Rebuild and push `api:1` / `app:1` after OpenTelemetry code changes so pods export OTLP.
 
 ## Grafana
 
 - Service: `grafana` (LoadBalancer) in namespace `measurement`
 - User: `admin`
-- Password: Terraform output `grafana_admin_password`
+- Password: `terraform output -raw grafana_admin_password` in `deploy/terraform/observability`
 
 ## Useful filters
 

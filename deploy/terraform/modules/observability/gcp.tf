@@ -1,5 +1,3 @@
-# Cloud Logging / Monitoring / Trace APIs, IAM, dashboards, and alerts.
-
 resource "random_password" "grafana" {
   length  = 24
   special = false
@@ -15,15 +13,10 @@ resource "google_service_account" "grafana" {
   display_name = "Grafana → Cloud Monitoring / Logging / Trace"
 }
 
-resource "google_service_account" "app" {
-  account_id   = "measurement-app"
-  display_name = "Measurement Blazor app observability"
-}
-
 locals {
   observability_writers = {
-    api  = google_service_account.api.email
-    app  = google_service_account.app.email
+    api  = var.api_service_account_email
+    app  = var.app_service_account_email
     otel = google_service_account.otel.email
   }
 
@@ -64,22 +57,13 @@ resource "google_project_iam_member" "grafana_readers" {
 resource "google_service_account_iam_member" "otel_wi" {
   service_account_id = google_service_account.otel.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[measurement/measurement-otel]"
-  depends_on         = [google_container_cluster.autopilot]
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/measurement-otel]"
 }
 
 resource "google_service_account_iam_member" "grafana_wi" {
   service_account_id = google_service_account.grafana.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[measurement/measurement-grafana]"
-  depends_on         = [google_container_cluster.autopilot]
-}
-
-resource "google_service_account_iam_member" "app_wi" {
-  service_account_id = google_service_account.app.name
-  role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[measurement/measurement-app]"
-  depends_on         = [google_container_cluster.autopilot]
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/measurement-grafana]"
 }
 
 resource "google_monitoring_dashboard" "measurement" {
@@ -94,7 +78,7 @@ resource "google_monitoring_dashboard" "measurement" {
             dataSets = [{
               timeSeriesQuery = {
                 timeSeriesFilter = {
-                  filter = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"measurement\" AND metric.type=\"kubernetes.io/container/restart_count\" AND (resource.labels.container_name=\"api\" OR resource.labels.container_name=\"app\")"
+                  filter = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.cluster_name}\" AND metric.type=\"kubernetes.io/container/restart_count\" AND (resource.labels.container_name=\"api\" OR resource.labels.container_name=\"app\")"
                   aggregation = {
                     alignmentPeriod  = "60s"
                     perSeriesAligner = "ALIGN_RATE"
@@ -112,7 +96,7 @@ resource "google_monitoring_dashboard" "measurement" {
             dataSets = [{
               timeSeriesQuery = {
                 timeSeriesFilter = {
-                  filter = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"measurement\" AND metric.type=\"kubernetes.io/container/cpu/request_utilization\" AND resource.labels.namespace_name=\"measurement\""
+                  filter = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.cluster_name}\" AND metric.type=\"kubernetes.io/container/cpu/request_utilization\" AND resource.labels.namespace_name=\"${var.namespace}\""
                   aggregation = {
                     alignmentPeriod  = "60s"
                     perSeriesAligner = "ALIGN_MEAN"
@@ -130,7 +114,7 @@ resource "google_monitoring_dashboard" "measurement" {
             dataSets = [{
               timeSeriesQuery = {
                 timeSeriesFilter = {
-                  filter = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"measurement\" AND metric.type=\"kubernetes.io/container/memory/request_utilization\" AND resource.labels.namespace_name=\"measurement\""
+                  filter = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.cluster_name}\" AND metric.type=\"kubernetes.io/container/memory/request_utilization\" AND resource.labels.namespace_name=\"${var.namespace}\""
                   aggregation = {
                     alignmentPeriod  = "60s"
                     perSeriesAligner = "ALIGN_MEAN"
@@ -156,8 +140,6 @@ resource "google_monitoring_dashboard" "measurement" {
       ]
     }
   })
-
-  depends_on = [google_project_service.services]
 }
 
 resource "google_monitoring_alert_policy" "container_restarts" {
@@ -168,7 +150,7 @@ resource "google_monitoring_alert_policy" "container_restarts" {
   conditions {
     display_name = "Container restart rate > 0 for 5m"
     condition_threshold {
-      filter          = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"measurement\" AND resource.labels.namespace_name=\"measurement\" AND metric.type=\"kubernetes.io/container/restart_count\""
+      filter          = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.cluster_name}\" AND resource.labels.namespace_name=\"${var.namespace}\" AND metric.type=\"kubernetes.io/container/restart_count\""
       duration        = "300s"
       comparison      = "COMPARISON_GT"
       threshold_value = 0
@@ -187,16 +169,14 @@ resource "google_monitoring_alert_policy" "container_restarts" {
     content   = "A container in the measurement namespace is restarting. Check Cloud Logging for the pod and Cloud Trace for recent failed spans."
     mime_type = "text/markdown"
   }
-
-  depends_on = [google_project_service.services]
 }
 
 resource "google_logging_metric" "api_errors" {
   name   = "measurement_api_errors"
   filter = <<-EOT
     resource.type="k8s_container"
-    resource.labels.cluster_name="measurement"
-    resource.labels.namespace_name="measurement"
+    resource.labels.cluster_name="${var.cluster_name}"
+    resource.labels.namespace_name="${var.namespace}"
     resource.labels.container_name="api"
     severity>=ERROR
   EOT
@@ -206,6 +186,4 @@ resource "google_logging_metric" "api_errors" {
     value_type  = "INT64"
     unit        = "1"
   }
-
-  depends_on = [google_project_service.services]
 }

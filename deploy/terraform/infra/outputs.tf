@@ -6,21 +6,25 @@ output "region" {
   value = var.region
 }
 
+output "namespace" {
+  value = "measurement"
+}
+
 output "cluster_name" {
-  value = google_container_cluster.autopilot.name
+  value = module.gke.name
 }
 
 output "cluster_endpoint" {
-  value = google_container_cluster.autopilot.endpoint
+  value = module.gke.endpoint
 }
 
 output "cluster_ca_certificate" {
-  value     = google_container_cluster.autopilot.master_auth[0].cluster_ca_certificate
+  value     = module.gke.ca_certificate
   sensitive = true
 }
 
 output "sql_connection_name" {
-  value = google_sql_database_instance.postgres.connection_name
+  value = module.cloudsql.connection_name
 }
 
 output "db_password" {
@@ -34,34 +38,17 @@ output "jwt_secret" {
 }
 
 output "api_service_account" {
-  value = google_service_account.api.email
+  value = module.identities.api_email
 }
 
 output "app_service_account" {
-  value = google_service_account.app.email
-}
-
-output "otel_service_account" {
-  value = google_service_account.otel.email
-}
-
-output "grafana_service_account" {
-  value = google_service_account.grafana.email
-}
-
-output "grafana_admin_password" {
-  value     = random_password.grafana.result
-  sensitive = true
-}
-
-output "monitoring_dashboard_id" {
-  value = google_monitoring_dashboard.measurement.id
+  value = module.identities.app_email
 }
 
 output "api_image" {
-  value = "${var.region}-docker.pkg.dev/${var.project_id}/measurement/api:1"
+  value = module.registry.api_image
 }
 
 output "app_image" {
-  value = "${var.region}-docker.pkg.dev/${var.project_id}/measurement/app:1"
+  value = module.registry.app_image
 }

@@ -1,203 +1,9 @@
-locals {
-  otel_endpoint = "http://otel-collector.${local.namespace}.svc.cluster.local:4317"
-}
-
-# --- OpenTelemetry Collector (OTLP → Cloud Trace / Logging / Metrics) ---
-
-resource "kubernetes_service_account" "otel" {
-  metadata {
-    name      = "measurement-otel"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
-    annotations = {
-      "iam.gke.io/gcp-service-account" = local.infra.otel_service_account
-    }
-  }
-}
-
-resource "kubernetes_config_map" "otel" {
-  metadata {
-    name      = "otel-collector-config"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
-  }
-
-  data = {
-    "config.yaml" = <<-EOT
-      receivers:
-        otlp:
-          protocols:
-            grpc:
-              endpoint: 0.0.0.0:4317
-            http:
-              endpoint: 0.0.0.0:4318
-
-      processors:
-        batch:
-          timeout: 5s
-          send_batch_size: 256
-        resourcedetection:
-          detectors: [env, gcp]
-          timeout: 5s
-
-      exporters:
-        googlecloud:
-          project: ${local.infra.project_id}
-          log:
-            default_log_name: measurement-otel
-        googlemanagedprometheus:
-          project: ${local.infra.project_id}
-
-      extensions:
-        health_check:
-          endpoint: 0.0.0.0:13133
-
-      service:
-        extensions: [health_check]
-        pipelines:
-          traces:
-            receivers: [otlp]
-            processors: [resourcedetection, batch]
-            exporters: [googlecloud]
-          metrics:
-            receivers: [otlp]
-            processors: [resourcedetection, batch]
-            exporters: [googlemanagedprometheus]
-          logs:
-            receivers: [otlp]
-            processors: [resourcedetection, batch]
-            exporters: [googlecloud]
-    EOT
-  }
-}
-
-resource "kubernetes_deployment" "otel" {
-  metadata {
-    name      = "otel-collector"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
-    labels = {
-      app = "otel-collector"
-    }
-  }
-
-  spec {
-    replicas = 1
-
-    selector {
-      match_labels = {
-        app = "otel-collector"
-      }
-    }
-
-    template {
-      metadata {
-        labels = {
-          app = "otel-collector"
-        }
-      }
-
-      spec {
-        service_account_name = kubernetes_service_account.otel.metadata[0].name
-
-        container {
-          name  = "otel-collector"
-          image = "otel/opentelemetry-collector-contrib:0.120.0"
-          args  = ["--config=/conf/config.yaml"]
-
-          port {
-            name           = "otlp-grpc"
-            container_port = 4317
-          }
-
-          port {
-            name           = "otlp-http"
-            container_port = 4318
-          }
-
-          port {
-            name           = "health"
-            container_port = 13133
-          }
-
-          volume_mount {
-            name       = "config"
-            mount_path = "/conf"
-            read_only  = true
-          }
-
-          resources {
-            requests = {
-              cpu                 = "100m"
-              memory              = "256Mi"
-              "ephemeral-storage" = "256Mi"
-            }
-          }
-
-          readiness_probe {
-            http_get {
-              path = "/"
-              port = 13133
-            }
-            initial_delay_seconds = 5
-            period_seconds        = 10
-          }
-
-          liveness_probe {
-            http_get {
-              path = "/"
-              port = 13133
-            }
-            initial_delay_seconds = 15
-            period_seconds        = 20
-          }
-        }
-
-        volume {
-          name = "config"
-          config_map {
-            name = kubernetes_config_map.otel.metadata[0].name
-            items {
-              key  = "config.yaml"
-              path = "config.yaml"
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-resource "kubernetes_service" "otel" {
-  metadata {
-    name      = "otel-collector"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
-  }
-
-  spec {
-    selector = {
-      app = "otel-collector"
-    }
-
-    port {
-      name        = "otlp-grpc"
-      port        = 4317
-      target_port = 4317
-    }
-
-    port {
-      name        = "otlp-http"
-      port        = 4318
-      target_port = 4318
-    }
-  }
-}
-
-# --- Grafana (Cloud Monitoring / Logging / Trace datasources via GCE WI) ---
-
 resource "kubernetes_service_account" "grafana" {
   metadata {
     name      = "measurement-grafana"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
     annotations = {
-      "iam.gke.io/gcp-service-account" = local.infra.grafana_service_account
+      "iam.gke.io/gcp-service-account" = google_service_account.grafana.email
     }
   }
 }
@@ -205,19 +11,19 @@ resource "kubernetes_service_account" "grafana" {
 resource "kubernetes_secret" "grafana" {
   metadata {
     name      = "measurement-grafana"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
   }
 
   data = {
     admin-user     = "admin"
-    admin-password = local.infra.grafana_admin_password
+    admin-password = random_password.grafana.result
   }
 }
 
 resource "kubernetes_config_map" "grafana_datasources" {
   metadata {
     name      = "grafana-datasources"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
   }
 
   data = {
@@ -230,19 +36,19 @@ resource "kubernetes_config_map" "grafana_datasources" {
           isDefault: true
           jsonData:
             authenticationType: gce
-            defaultProject: ${local.infra.project_id}
+            defaultProject: ${var.project_id}
         - name: Google Cloud Logging
           type: googlecloud-logging-datasource
           access: proxy
           jsonData:
             authenticationType: gce
-            defaultProject: ${local.infra.project_id}
+            defaultProject: ${var.project_id}
         - name: Google Cloud Trace
           type: googlecloud-trace-datasource
           access: proxy
           jsonData:
             authenticationType: gce
-            defaultProject: ${local.infra.project_id}
+            defaultProject: ${var.project_id}
     EOT
   }
 }
@@ -250,7 +56,7 @@ resource "kubernetes_config_map" "grafana_datasources" {
 resource "kubernetes_config_map" "grafana_dashboards_provider" {
   metadata {
     name      = "grafana-dashboards-provider"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
   }
 
   data = {
@@ -272,7 +78,7 @@ resource "kubernetes_config_map" "grafana_dashboards_provider" {
 resource "kubernetes_config_map" "grafana_dashboard" {
   metadata {
     name      = "grafana-dashboard-measurement"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
   }
 
   data = {
@@ -294,7 +100,7 @@ resource "kubernetes_config_map" "grafana_dashboard" {
               ## Measurement System observability
 
               - **Google Cloud Monitoring** (default): GKE system metrics and Managed Prometheus metrics from the OTel collector.
-              - **Google Cloud Logging**: filter `resource.labels.namespace_name="measurement"`.
+              - **Google Cloud Logging**: filter `resource.labels.namespace_name="${var.namespace}"`.
               - **Google Cloud Trace**: look for services `measurement-api` and `measurement-app`.
 
               Cloud Console dashboard ID is also exported from Terraform (`monitoring_dashboard_id`).
@@ -307,7 +113,7 @@ resource "kubernetes_config_map" "grafana_dashboard" {
           gridPos = { h = 4, w = 24, x = 0, y = 6 }
           options = {
             mode    = "markdown"
-            content = "Use Explore → Google Cloud Monitoring with MQL/PromQL, e.g. `kubernetes.io/container/cpu/request_utilization` filtered by cluster `measurement`."
+            content = "Use Explore → Google Cloud Monitoring with MQL/PromQL, e.g. `kubernetes.io/container/cpu/request_utilization` filtered by cluster `${var.cluster_name}`."
           }
         }
       ]
@@ -326,7 +132,7 @@ resource "kubernetes_config_map" "grafana_dashboard" {
 resource "kubernetes_deployment" "grafana" {
   metadata {
     name      = "grafana"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
     labels = {
       app = "grafana"
     }
@@ -463,7 +269,7 @@ resource "kubernetes_deployment" "grafana" {
 resource "kubernetes_service" "grafana" {
   metadata {
     name      = "grafana"
-    namespace = kubernetes_namespace.measurement.metadata[0].name
+    namespace = var.namespace
   }
 
   spec {
