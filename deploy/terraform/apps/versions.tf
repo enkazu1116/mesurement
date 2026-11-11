@@ -20,6 +20,14 @@ data "terraform_remote_state" "infra" {
   }
 }
 
+data "terraform_remote_state" "cloudrun" {
+  count   = var.api_platform == "cloudrun" ? 1 : 0
+  backend = "local"
+  config = {
+    path = "${path.module}/../cloudrun/terraform.tfstate"
+  }
+}
+
 provider "google" {
   project = data.terraform_remote_state.infra.outputs.project_id
   region  = data.terraform_remote_state.infra.outputs.region

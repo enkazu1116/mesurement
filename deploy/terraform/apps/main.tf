@@ -4,7 +4,9 @@ locals {
   # Deterministic in-cluster DNS; collector is created by the observability stack.
   otel_endpoint = "http://otel-collector.${local.namespace}.svc.cluster.local:4317"
   db_url        = "Host=127.0.0.1;Port=5432;Database=mss_db;Username=measurement;Password=${local.infra.db_password}"
-  api_base      = "http://measurement-api.${local.namespace}.svc.cluster.local/api/"
+
+  gke_api_base = "http://measurement-api.${local.namespace}.svc.cluster.local/api/"
+  api_base     = var.api_platform == "cloudrun" ? data.terraform_remote_state.cloudrun[0].outputs.api_base_url : local.gke_api_base
 }
 
 module "namespace" {
@@ -13,7 +15,9 @@ module "namespace" {
 }
 
 module "api" {
-  source              = "../modules/apps_api"
+  count  = var.api_platform == "gke" ? 1 : 0
+  source = "../modules/apps_api"
+
   namespace           = module.namespace.name
   image               = local.infra.api_image
   gcp_service_account = local.infra.api_service_account

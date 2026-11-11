@@ -1,6 +1,17 @@
+variable "api_platform" {
+  type        = string
+  description = "Where the API runs: gke (in-cluster) or cloudrun (hybrid with Blazor on GKE). See deploy/HYBRID.md"
+  default     = "gke"
+
+  validation {
+    condition     = contains(["gke", "cloudrun"], var.api_platform)
+    error_message = "api_platform must be gke or cloudrun."
+  }
+}
+
 variable "release_strategy" {
   type        = string
-  description = "rolling | canary | blue_green — see deploy/RELEASE.md"
+  description = "rolling | canary | blue_green — see deploy/RELEASE.md (GKE workloads only)."
   default     = "rolling"
 
   validation {

@@ -55,6 +55,8 @@ locals {
     "clouderrorreporting.googleapis.com",
     "cloudbilling.googleapis.com",
     "billingbudgets.googleapis.com",
+    "run.googleapis.com",
+    "vpcaccess.googleapis.com",
   ])
 }
 

@@ -10,6 +10,10 @@ output "subnet_id" {
   value = google_compute_subnetwork.nodes.id
 }
 
+output "subnet_name" {
+  value = google_compute_subnetwork.nodes.name
+}
+
 output "pods_range_name" {
   value = "pods"
 }
