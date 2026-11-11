@@ -24,6 +24,16 @@ resource "kubernetes_service_account" "api" {
   }
 }
 
+resource "kubernetes_service_account" "app" {
+  metadata {
+    name      = "measurement-app"
+    namespace = kubernetes_namespace.measurement.metadata[0].name
+    annotations = {
+      "iam.gke.io/gcp-service-account" = local.infra.app_service_account
+    }
+  }
+}
+
 resource "kubernetes_secret" "api" {
   metadata {
     name      = "measurement-api"
@@ -76,6 +86,26 @@ resource "kubernetes_deployment" "api" {
             secret_ref {
               name = kubernetes_secret.api.metadata[0].name
             }
+          }
+
+          env {
+            name  = "OTEL_SERVICE_NAME"
+            value = "measurement-api"
+          }
+
+          env {
+            name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value = local.otel_endpoint
+          }
+
+          env {
+            name  = "OTEL_EXPORTER_OTLP_PROTOCOL"
+            value = "grpc"
+          }
+
+          env {
+            name  = "OTEL_RESOURCE_ATTRIBUTES"
+            value = "service.namespace=measurement,deployment.environment=gke"
           }
 
           resources {
@@ -167,6 +197,8 @@ resource "kubernetes_deployment" "app" {
       }
 
       spec {
+        service_account_name = kubernetes_service_account.app.metadata[0].name
+
         container {
           name  = "app"
           image = local.app_image
@@ -178,6 +210,26 @@ resource "kubernetes_deployment" "app" {
           env {
             name  = "Api__BaseUrl"
             value = local.api_base
+          }
+
+          env {
+            name  = "OTEL_SERVICE_NAME"
+            value = "measurement-app"
+          }
+
+          env {
+            name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+            value = local.otel_endpoint
+          }
+
+          env {
+            name  = "OTEL_EXPORTER_OTLP_PROTOCOL"
+            value = "grpc"
+          }
+
+          env {
+            name  = "OTEL_RESOURCE_ATTRIBUTES"
+            value = "service.namespace=measurement,deployment.environment=gke"
           }
 
           resources {

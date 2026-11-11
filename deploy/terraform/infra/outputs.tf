@@ -37,6 +37,27 @@ output "api_service_account" {
   value = google_service_account.api.email
 }
 
+output "app_service_account" {
+  value = google_service_account.app.email
+}
+
+output "otel_service_account" {
+  value = google_service_account.otel.email
+}
+
+output "grafana_service_account" {
+  value = google_service_account.grafana.email
+}
+
+output "grafana_admin_password" {
+  value     = random_password.grafana.result
+  sensitive = true
+}
+
+output "monitoring_dashboard_id" {
+  value = google_monitoring_dashboard.measurement.id
+}
+
 output "api_image" {
   value = "${var.region}-docker.pkg.dev/${var.project_id}/measurement/api:1"
 }

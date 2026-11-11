@@ -11,6 +11,10 @@ locals {
     "artifactregistry.googleapis.com",
     "cloudbuild.googleapis.com",
     "iam.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "cloudtrace.googleapis.com",
+    "clouderrorreporting.googleapis.com",
   ])
 }
 
@@ -152,6 +156,24 @@ resource "google_container_cluster" "autopilot" {
   ip_allocation_policy {
     cluster_secondary_range_name  = "pods"
     services_secondary_range_name = "services"
+  }
+
+  # Ship system + workload logs to Cloud Logging; keep Managed Prometheus on.
+  logging_config {
+    enable_components = [
+      "SYSTEM_COMPONENTS",
+      "WORKLOADS",
+    ]
+  }
+
+  monitoring_config {
+    enable_components = [
+      "SYSTEM_COMPONENTS",
+    ]
+
+    managed_prometheus {
+      enabled = true
+    }
   }
 
   depends_on = [google_project_service.services]
