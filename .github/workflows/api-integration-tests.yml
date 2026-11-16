@@ -1,0 +1,40 @@
+name: API integration tests
+
+on:
+  push:
+    branches: [main, develop, "codex/**"]
+    paths:
+      - "MeasurementSystemAPI_Ver1.0.5.1/**"
+      - "mss_db_20261105.sql"
+      - ".github/workflows/api-integration-tests.yml"
+  pull_request:
+    paths:
+      - "MeasurementSystemAPI_Ver1.0.5.1/**"
+      - "mss_db_20261105.sql"
+      - ".github/workflows/api-integration-tests.yml"
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run PostgreSQL integration tests
+        run: >-
+          dotnet test
+          MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/MeasurementSystemAPI.Tests.csproj
+          --collect:"XPlat Code Coverage"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-integration-test-coverage
+          path: MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/TestResults/**/coverage.cobertura.xml
+          if-no-files-found: ignore

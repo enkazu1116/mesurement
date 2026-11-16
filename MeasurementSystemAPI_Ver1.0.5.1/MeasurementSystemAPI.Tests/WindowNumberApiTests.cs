@@ -71,6 +71,89 @@ public sealed class WindowNumberApiTests : IClassFixture<PostgreSqlFixture>, IDi
     }
 
     /**
+     * 窓番号編集ケースごとに窓情報と配置情報の更新を検証する
+     */
+    [Theory]
+    [MemberData(nameof(EditWindowNumberCases))]
+    public async Task EditWindowNumber_uses_cases_and_persists_expected_rows(
+        WindowNumberEditApiCase testCase)
+    {
+        await _database.ResetAsync();
+        var floorPlanId = await SeedFloorPlanAsync();
+        await SeedWindowNumberAsync(floorPlanId);
+        using var client = CreateAuthenticatedClient();
+        var request = new List<WindowNumberViewModel>
+        {
+            new()
+            {
+                Id = testCase.TargetId,
+                FloorPlanId = floorPlanId,
+                WindowNumber = testCase.WindowNumber,
+                EdgeType = testCase.EdgeType,
+                PositionIndex = testCase.PositionIndex,
+                CompleteFlag = testCase.CompleteFlag,
+                DeleteFlag = testCase.DeleteFlag
+            }
+        };
+
+        // MWindowNumberControllerからAPIを呼び出し
+        using var response = await client.PutAsJsonAsync(
+            "/api/MWindowNumber/edit-windownumber", request);
+
+        // 指定された窓番号のみ更新されることを検証
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var windowNumber = await db.MWindowNumbers.AsNoTracking().SingleAsync();
+        if (testCase.TargetId == 999)
+        {
+            Assert.Equal(1, windowNumber.Id);
+            Assert.Equal(1, windowNumber.WindowNumber);
+            Assert.False(windowNumber.CompleteFlag);
+            Assert.False(windowNumber.DeleteFlag);
+            Assert.Equal(1, await db.TWindowPlacements.CountAsync());
+        }
+        else
+        {
+            Assert.Equal(testCase.WindowNumber, windowNumber.WindowNumber);
+            Assert.Equal(testCase.CompleteFlag, windowNumber.CompleteFlag);
+            Assert.Equal(testCase.DeleteFlag, windowNumber.DeleteFlag);
+            var placement = await db.TWindowPlacements.AsNoTracking().SingleAsync();
+            Assert.Equal(testCase.EdgeType, placement.EdgeType);
+            Assert.Equal(testCase.PositionIndex, placement.PositionIndex);
+            Assert.Equal(testCase.ExpectedCellRow, placement.CellRow);
+            Assert.Equal(testCase.ExpectedCellCol, placement.CellCol);
+        }
+    }
+
+    /**
+     * 空の編集一覧は成功しDBに影響を与えない
+     */
+    [Fact]
+    public async Task EditWindowNumber_with_empty_list_does_not_change_rows()
+    {
+        await _database.ResetAsync();
+        var floorPlanId = await SeedFloorPlanAsync();
+        await SeedWindowNumberAsync(floorPlanId);
+        using var client = CreateAuthenticatedClient();
+
+        // MWindowNumberControllerからAPIを呼び出し
+        using var response = await client.PutAsJsonAsync(
+            "/api/MWindowNumber/edit-windownumber", new List<WindowNumberViewModel>());
+
+        // 空一覧は成功し既存レコードは変わらないことを検証
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var windowNumber = await db.MWindowNumbers.AsNoTracking().SingleAsync();
+        Assert.Equal(1, windowNumber.WindowNumber);
+        Assert.False(windowNumber.CompleteFlag);
+        Assert.False(windowNumber.DeleteFlag);
+    }
+
+    /**
      * 認証されていない場合は窓番号を取得できない
      */
     [Fact]
@@ -88,6 +171,9 @@ public sealed class WindowNumberApiTests : IClassFixture<PostgreSqlFixture>, IDi
 
     public static IEnumerable<object[]> AddWindowNumberCases =>
         WindowNumberApiCases.AddWindowNumber.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> EditWindowNumberCases =>
+        WindowNumberApiCases.EditWindowNumber.Select(testCase => new object[] { testCase });
 
     private HttpClient CreateAuthenticatedClient()
     {
@@ -167,6 +253,43 @@ public sealed class WindowNumberApiTests : IClassFixture<PostgreSqlFixture>, IDi
         db.MFloorPlans.Add(floorPlan);
         await db.SaveChangesAsync();
         return floorPlan.Id;
+    }
+
+    private async Task SeedWindowNumberAsync(int floorPlanId)
+    {
+        var now = new DateTime(2026, 1, 1);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        db.MWindowNumbers.Add(new MWindowNumber
+        {
+            Id = 1,
+            FloorPlanId = floorPlanId,
+            WindowNumber = 1,
+            WallNumber = 1,
+            PositionNumber = 1,
+            CompleteFlag = false,
+            DeleteFlag = false,
+            InsertUser = "test-seed",
+            InsertDateTime = now,
+            UpdateUser = "test-seed",
+            UpdateDateTime = now
+        });
+        await db.SaveChangesAsync();
+        db.TWindowPlacements.Add(new TWindowPlacement
+        {
+            WindowNumberId = 1,
+            CellRow = 1,
+            CellCol = 1,
+            EdgeType = 1,
+            PositionIndex = 1,
+            DeleteFlag = false,
+            InsertUser = "test-seed",
+            InsertDateTime = now,
+            UpdateUser = "test-seed",
+            UpdateDateTime = now
+        });
+        await db.SaveChangesAsync();
     }
 
     public void Dispose() => _factory.Dispose();
