@@ -6,6 +6,7 @@ obj/
 .idea/
 **/Logs/
 **/internal-nlog.txt
+**/TestResults/
 
 # Terraform local state and generated variables.
 deploy/terraform/**/.terraform/
