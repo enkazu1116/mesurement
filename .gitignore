@@ -9,11 +9,12 @@ obj/
 **/TestResults/
 
 # Terraform local state and generated variables.
-deploy/terraform/**/.terraform/
-deploy/terraform/**/*.tfstate
-deploy/terraform/**/*.tfstate.*
-deploy/terraform/**/*.tfvars
-deploy/terraform/**/tfplan
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/tfplan
+!**/terraform.tfvars.example
 
 # Local API secrets. See appsettings.example.json.
 MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.json
