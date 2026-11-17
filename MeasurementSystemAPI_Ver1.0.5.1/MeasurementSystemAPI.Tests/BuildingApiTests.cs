@@ -354,6 +354,8 @@ public sealed class BuildingApiTests : IClassFixture<PostgreSqlFixture>, IDispos
         }
 
         await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync(
+            "SELECT setval(pg_get_serial_sequence('m_building', 'id'), (SELECT MAX(id) FROM m_building));");
     }
 
     public void Dispose() => _factory.Dispose();
