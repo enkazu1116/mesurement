@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using MeasurementSystemAPI;
 using MeasurementSystemAPI.Models.Database;
 using MeasurementSystemAPI.Models.Dto;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -63,6 +64,102 @@ public sealed class WindowDetailApiTests : IClassFixture<PostgreSqlFixture>, IDi
         // 対象データがないことを検証
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    /**
+     * 窓詳細編集ケースごとに更新結果と未登録IDの応答を検証する
+     */
+    [Theory]
+    [MemberData(nameof(EditWindowDetailCases))]
+    public async Task EditWindowDetail_uses_cases_and_updates_detail(WindowDetailEditApiCase testCase)
+    {
+        await _database.ResetAsync();
+        var hierarchy = await TestDatabaseSeed.SeedFloorPlanHierarchyAsync(_factory);
+        var windowNumberId = await SeedWindowDetailAsync(
+            hierarchy.FloorPlanId,
+            WindowDetailApiCases.GetWindowDetail);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var detailId = testCase.DetailId == 1
+            ? await db.TWindowDetails.Select(row => row.Id).SingleAsync()
+            : testCase.DetailId;
+        using var client = CreateAuthenticatedClient();
+        var request = new WindowDetailDto
+        {
+            Id = detailId,
+            WindowNumberId = windowNumberId,
+            WindowNumber = 1,
+            Manufacturer = testCase.Manufacturer,
+            ModelNumber = testCase.ModelNumber,
+            FrameEstimate = testCase.FrameEstimate,
+            UpdateUser = "test-update",
+            UpdateDateTime = new DateTime(2026, 2, 1)
+        };
+
+        // WindowDetailControllerからAPIを呼び出し
+        using var response = await client.PutAsJsonAsync("/api/WindowDetail/edit-windowdetail", request);
+
+        // 窓詳細の更新結果を検証
+        Assert.Equal((HttpStatusCode)testCase.ExpectedStatus, response.StatusCode);
+        var detail = await db.TWindowDetails.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == detailId);
+        if (testCase.Id == "edit-missing-detail")
+        {
+            Assert.Null(detail);
+        }
+        else
+        {
+            Assert.NotNull(detail);
+            Assert.Equal(testCase.Manufacturer, detail.Manufacturer);
+            Assert.Equal(testCase.ModelNumber, detail.ModelNumber);
+            Assert.Equal(testCase.FrameEstimate, detail.FrameEstimate);
+        }
+    }
+
+    /**
+     * 窓詳細削除APIが現在はDBを変更しないことをID別に検証する
+     */
+    [Theory]
+    [MemberData(nameof(DeleteWindowDetailCases))]
+    public async Task DeleteWindowDetail_records_current_no_op_behavior(WindowDetailDeleteApiCase testCase)
+    {
+        await _database.ResetAsync();
+        var hierarchy = await TestDatabaseSeed.SeedFloorPlanHierarchyAsync(_factory);
+        var windowNumberId = await SeedWindowDetailAsync(
+            hierarchy.FloorPlanId,
+            WindowDetailApiCases.GetWindowDetail);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var detailId = testCase.DetailId == 1
+            ? await db.TWindowDetails.Select(row => row.Id).SingleAsync()
+            : testCase.DetailId;
+        using var client = CreateAuthenticatedClient();
+
+        // WindowDetailControllerからAPIを呼び出し
+        using var response = await client.DeleteAsync($"/api/WindowDetail/{detailId}");
+
+        // 削除エンドポイントの現在の応答とDB状態を検証
+        Assert.Equal((HttpStatusCode)testCase.ExpectedStatus, response.StatusCode);
+        var detail = await db.TWindowDetails.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == detailId);
+        if (testCase.Id == "delete-missing-detail")
+        {
+            Assert.Null(detail);
+        }
+        else
+        {
+            Assert.NotNull(detail);
+            Assert.Equal(windowNumberId, detail.WindowNumberId);
+            Assert.Equal("テストメーカー", detail.Manufacturer);
+        }
+    }
+
+    public static IEnumerable<object[]> EditWindowDetailCases =>
+        WindowDetailApiCases.EditWindowDetail.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> DeleteWindowDetailCases =>
+        WindowDetailApiCases.DeleteWindowDetail.Select(testCase => new object[] { testCase });
 
     private HttpClient CreateAuthenticatedClient()
     {

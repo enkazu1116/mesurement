@@ -112,26 +112,42 @@ public sealed class BuildingApiTests : IClassFixture<PostgreSqlFixture>, IDispos
     }
 
     /**
-     * 棟名が空の場合は棟の挿入を拒否する
+     * 棟挿入ケースごとに入力拒否と既存棟番号への影響がないことを検証する
      */
-    [Fact]
-    public async Task InsertBuildingBefore_rejects_empty_name()
+    [Theory]
+    [MemberData(nameof(InsertBuildingBeforeCases))]
+    public async Task InsertBuildingBefore_uses_cases_and_preserves_rows(
+        BuildingInsertApiCase testCase)
     {
         await _database.ResetAsync();
         await SeedBuildingsAsync();
         using var client = CreateAuthenticatedClient();
+        var query = new Dictionary<string, string?>
+        {
+            ["buildingId"] = testCase.BuildingId.ToString(),
+            ["insertBuildingNumber"] = testCase.BuildingNumber.ToString(),
+            ["insertBuildingName"] = testCase.BuildingName
+        };
 
         // MBuildingsControllerからAPIを呼び出し
         using var response = await client.PostAsync(
-            "/api/MBuildings/insert-building-before?buildingId=1&insertBuildingNumber=2&insertBuildingName=",
-            null);
+            "/api/MBuildings/insert-building-before?" + QueryString(query), null);
 
-        // 異常入力では棟が追加されないことを検証
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        // 現在のAPI結果と既存棟の変更有無を検証
+        Assert.Equal((HttpStatusCode)testCase.ExpectedStatus, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        if (testCase.ExpectedMessage is not null)
+        {
+            Assert.Contains(testCase.ExpectedMessage, body);
+        }
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider
             .GetRequiredService<ApplicationDbContext>();
-        Assert.Equal(3, await db.MBuildings.CountAsync());
+        var buildings = await db.MBuildings.AsNoTracking()
+            .OrderBy(building => building.Id)
+            .ToListAsync();
+        Assert.Equal(3, buildings.Count);
+        Assert.Equal(new[] { 2, 1, 3 }, buildings.Select(building => building.BuildingNumber));
     }
 
     /**
@@ -268,6 +284,9 @@ public sealed class BuildingApiTests : IClassFixture<PostgreSqlFixture>, IDispos
 
     public static IEnumerable<object[]> AddBuildingCases =>
         BuildingApiCases.AddBuilding.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> InsertBuildingBeforeCases =>
+        BuildingApiCases.InsertBuildingBefore.Select(testCase => new object[] { testCase });
 
     public static IEnumerable<object[]> EditBuildingCases =>
         BuildingApiCases.EditBuilding.Select(testCase => new object[] { testCase });

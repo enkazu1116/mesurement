@@ -118,23 +118,34 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
      * 未認証ではユーザーAPIを呼び出せない
      */
     [Theory]
-    [InlineData("/api/MUsers/users")]
-    [InlineData("/api/MUsers/user?id=1")]
-    [InlineData("/api/MUsers/add-user")]
-    public async Task UserEndpoints_without_authentication_return_unauthorized(string path)
+    [MemberData(nameof(UnauthenticatedUserEndpointCases))]
+    public async Task UserEndpoints_without_authentication_return_unauthorized(
+        UnauthenticatedUserEndpointApiCase testCase)
     {
         await _database.ResetAsync();
         using var client = _factory.CreateClient();
+        using var request = new HttpRequestMessage(
+            new HttpMethod(testCase.Method), testCase.Path);
+        if (testCase.HasBody)
+        {
+            request.Content = testCase.Id == "add-user"
+                ? JsonContent.Create(new CreateUserDto
+                {
+                    LoginId = "unauthorized",
+                    Password = "pass1234",
+                    Name = "未認証"
+                })
+                : JsonContent.Create(new EditUserDto
+                {
+                    Id = 1,
+                    LoginId = "unauthorized",
+                    Name = "未認証",
+                    Role = "ROLE_WORKER"
+                });
+        }
 
         // UserControllerからAPIを呼び出し
-        using var response = path.EndsWith("add-user")
-            ? await client.PostAsJsonAsync(path, new CreateUserDto
-            {
-                LoginId = "unauthorized",
-                Password = "pass1234",
-                Name = "未認証"
-            })
-            : await client.GetAsync(path);
+        using var response = await client.SendAsync(request);
 
         // 未認証のためアクセスが拒否されることを検証
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -200,8 +211,120 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         Assert.Equal(3, await CountUsersAsync());
     }
 
+    /**
+     * ユーザー編集ケースごとに更新値・パスワード・エラー時のDB状態を検証する
+     */
+    [Theory]
+    [MemberData(nameof(EditUserCases))]
+    public async Task EditUser_uses_cases_and_updates_only_valid_user(EditUserApiCase testCase)
+    {
+        await _database.ResetAsync();
+        await SeedUsersAsync();
+        using var client = CreateAuthenticatedClient(TestJwt.ForAdmin());
+        var request = new EditUserDto
+        {
+            Id = testCase.UserId,
+            LoginId = testCase.LoginId,
+            Name = testCase.Name,
+            Role = testCase.Role,
+            NewPassword = testCase.NewPassword
+        };
+
+        // UserControllerからAPIを呼び出し
+        using var response = await client.PutAsJsonAsync("/api/MUsers/edit-user", request);
+
+        // 編集応答とDBのユーザー情報を検証
+        var responseBody = await response.Content.ReadAsStringAsync();
+        Assert.True(
+            response.StatusCode == (HttpStatusCode)testCase.ExpectedStatus,
+            $"{testCase.Id}: expected {(HttpStatusCode)testCase.ExpectedStatus}, actual {response.StatusCode}: {responseBody}");
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var user = await db.MUsers.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == testCase.UserId);
+        if (testCase.UserId == 999)
+        {
+            Assert.Null(user);
+        }
+        else
+        {
+            Assert.NotNull(user);
+            if (testCase.ExpectedStatus == 200)
+            {
+                Assert.False(user.DeleteFlag);
+                Assert.Equal(testCase.LoginId, user.LoginId);
+                Assert.Equal(testCase.Name, user.Name);
+                Assert.Equal(testCase.Role == "ROLE_MANAGER" ? 2 : 1, user.RoleId);
+                Assert.Equal(testCase.NewPassword ?? "pass1234", user.Password);
+            }
+            else if (testCase.Id == "edit-deleted-user")
+            {
+                Assert.True(user.DeleteFlag);
+                Assert.Equal("deleted01", user.LoginId);
+            }
+            else
+            {
+                Assert.False(user.DeleteFlag);
+                Assert.Equal("worker01", user.LoginId);
+                Assert.Equal("作業者", user.Name);
+                Assert.Equal(1, user.RoleId);
+                Assert.Equal("pass1234", user.Password);
+            }
+        }
+    }
+
+    /**
+     * ユーザー削除ケースごとに論理削除状態と対象外ユーザーを検証する
+     */
+    [Theory]
+    [MemberData(nameof(DeleteUserCases))]
+    public async Task DeleteUser_uses_cases_and_marks_only_active_user_deleted(UserDeleteApiCase testCase)
+    {
+        await _database.ResetAsync();
+        await SeedUsersAsync();
+        using var client = CreateAuthenticatedClient(TestJwt.ForAdmin());
+        var request = new EditUserDto
+        {
+            Id = testCase.UserId,
+            LoginId = "delete-request",
+            Name = "削除対象",
+            Role = "ROLE_WORKER"
+        };
+
+        // UserControllerからAPIを呼び出し
+        using var response = await client.PutAsJsonAsync("/api/MUsers/delete-user", request);
+
+        // 削除応答と論理削除の状態を検証
+        Assert.Equal((HttpStatusCode)testCase.ExpectedStatus, response.StatusCode);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var user = await db.MUsers.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == testCase.UserId);
+        if (testCase.UserId == 999)
+        {
+            Assert.Null(user);
+        }
+        else
+        {
+            Assert.NotNull(user);
+            Assert.Equal(testCase.UserId == 1 || testCase.UserId == 3, user.DeleteFlag);
+            Assert.Equal(testCase.UserId == 1 ? "worker01" : "deleted01", user.LoginId);
+        }
+    }
+
     public static IEnumerable<object[]> AddUserCases =>
         UserApiCases.AddUser.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> EditUserCases =>
+        UserApiCases.EditUser.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> DeleteUserCases =>
+        UserApiCases.DeleteUser.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> UnauthenticatedUserEndpointCases =>
+        UserApiCases.UnauthenticatedEndpoints.Select(testCase => new object[] { testCase });
 
     private HttpClient CreateAuthenticatedClient(string? token = null)
     {

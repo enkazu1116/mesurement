@@ -33,6 +33,18 @@ public sealed record BuildingDeleteApiCase(
 );
 
 /**
+ * 棟挿入APIで使用する値と現在の期待動作を保持する
+ */
+public sealed record BuildingInsertApiCase(
+    string Id,
+    int BuildingId,
+    int BuildingNumber,
+    string BuildingName,
+    int ExpectedStatus,
+    string? ExpectedMessage = null
+);
+
+/**
  * 棟複製APIの入力値と期待する採番結果を保持する
  */
 public sealed record BuildingCopyApiCase(
@@ -77,6 +89,16 @@ public static class BuildingApiCases
         new("edit-name-over-64", 12, new string('棟', 65), 400, TargetId: 1),
         new("edit-missing-id", 10, "対象なし", 404, TargetId: 999),
         new("edit-deleted-id", 10, "削除済み対象", 404, TargetId: 3)
+    ];
+
+    /**
+     * 棟挿入APIの入力境界とDB制約時の結果を検証する
+     */
+    public static readonly BuildingInsertApiCase[] InsertBuildingBefore =
+    [
+        new("empty-name", 1, 2, "", 400),
+        new("insert-before-existing-number", 1, 2, "挿入棟", 400),
+        new("insert-at-new-number", 2, 4, "新規番号の棟", 400)
     ];
 
     /**

@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using MeasurementSystemAPI.Controllers;
+using MeasurementSystemAPI.Services;
 
 namespace MeasurementSystemAPI.Tests;
 
@@ -22,6 +26,11 @@ public sealed class ApiTestFactory : WebApplicationFactory<UsersController>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ICloudObjectStorage>();
+            services.AddSingleton<ICloudObjectStorage, InMemoryCloudObjectStorage>();
+        });
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
             new Dictionary<string, string?>
             {
@@ -30,7 +39,13 @@ public sealed class ApiTestFactory : WebApplicationFactory<UsersController>
                 ["Hosting:Https"]                       = "false",              // HTTPS通信
                 ["ImageSettings:Directory"]              = Path.Combine(
                     Path.GetTempPath(), "measurement-system-api-tests", "images"),
-                ["ImageSettings:URL"]                    = "https://example.test/MeasurementSystemImages"
+                ["ImageSettings:URL"]                    = "https://example.test/MeasurementSystemImages",
+                ["PdfSettings:Directory"]                = Path.Combine(
+                    Path.GetTempPath(), "measurement-system-api-tests", "pdfs"),
+                ["PdfSettings:URL"]                     = "https://example.test/MeasurementSystemPdfs",
+                ["PdfSettings:PdfMaxMB"]                 = "10",
+                ["Storage:PdfBucket"]                    = "test-pdf",
+                ["Storage:ImageBucket"]                  = "test-image"
             }));
     }
 }

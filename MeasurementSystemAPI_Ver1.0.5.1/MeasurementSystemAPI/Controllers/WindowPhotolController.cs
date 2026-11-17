@@ -5,11 +5,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using MeasurementSystemAPI.Services;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Runtime.InteropServices;
 using System.Security.Claims;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+using SkiaSharp;
 
 namespace MeasurementSystemAPI.Controllers
 {
@@ -20,14 +19,9 @@ namespace MeasurementSystemAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<WindowPhotoController> _logger;
-        private readonly IConfiguration _configuration;
+        private readonly ICloudObjectStorage _storage;
 
         // Path.Combineメソッドは"/"や":"、"\"で終わるときは結合の際に"\"が付加されないで結合される
-        private readonly string photoDirectory;
-        private readonly string photoUrl;
-
-        const int OrgImageSize = 1000;
-        const int SmallImageSize = 160;
 
         private string OperatorName =>
             User?.Identity?.Name
@@ -35,13 +29,11 @@ namespace MeasurementSystemAPI.Controllers
             ?? User?.FindFirst(ClaimTypes.Name)?.Value
             ?? "system";
 
-        public WindowPhotoController(ApplicationDbContext context, ILogger<WindowPhotoController> logger, IConfiguration configuration)
+        public WindowPhotoController(ApplicationDbContext context, ILogger<WindowPhotoController> logger, ICloudObjectStorage storage)
         {
             _context = context;
             _logger = logger;
-            _configuration = configuration;
-            photoDirectory = _configuration["ImageSettings:Directory"] ?? "D:\\MeasurementSystemImages";
-            photoUrl = _configuration["ImageSettings:URL"]!;
+            _storage = storage;
         }
 
         // GET: api/WindowPhotoController
@@ -50,24 +42,25 @@ namespace MeasurementSystemAPI.Controllers
         {
             try
             {
-                string lrPhotoDirectory;
-
-                // 保存先フォルダ(WindowNumberIdごと)
-                lrPhotoDirectory = Path.Combine(photoUrl, "WindowPhotos", windowNumberId.ToString());
-
-                var photos = await _context.TWindowPhotos
+                var rows = await _context.TWindowPhotos
                             .Where(p => p.WindowNumberId == windowNumberId && p.DeleteFlag == false)
-                            .Select(x => new WindowPhotoViewModel
-                            {
-                                Id = x.Id,
-                                WindowNumberId = x.WindowNumberId,
-                                Image = null,
-                                PhotoUrl = Path.Combine(lrPhotoDirectory, $"{x.FileName}_small.jpg").Replace("\\", "/"),
-                                InsertUser = x.InsertUser,
-                                InsertDateTime = x.InsertDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
-                                UpdateUser = x.UpdateUser,
-                                UpdateDateTime = x.UpdateDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
-                            }).ToListAsync();
+                            .ToListAsync();
+
+                var photos = new List<WindowPhotoViewModel>();
+                foreach (var row in rows)
+                {
+                    photos.Add(new WindowPhotoViewModel
+                    {
+                        Id = row.Id,
+                        WindowNumberId = row.WindowNumberId,
+                        Image = null,
+                        PhotoUrl = await _storage.CreateReadUrlAsync(_storage.ImageBucket, $"WindowPhotos/{windowNumberId}/{row.FileName}_small.jpg"),
+                        InsertUser = row.InsertUser,
+                        InsertDateTime = row.InsertDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
+                        UpdateUser = row.UpdateUser,
+                        UpdateDateTime = row.UpdateDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
+                    });
+                }
 
                 if (photos != null)
                 {
@@ -107,51 +100,29 @@ namespace MeasurementSystemAPI.Controllers
                 // ユーザ名がnullの時guestに設定する
                 model.InsertUser ??= "guest";
 
-                string nowTime = DateTime.Now.ToString("yyyyMMddHHmmss");
-
-                // 写真のファイル名：アップロード日付_ユーザー名.png
-                string FileName = $"{nowTime}_{model.InsertUser}";
-
-                string lrPhotoDirectory;
-
-                // 保存先フォルダ(WindowNumberIdごと)
-                lrPhotoDirectory = Path.Combine(photoDirectory, "WindowPhotos", model.WindowNumberId.ToString());
-
-                // 写真をサーバーに保存する
-                // 保存先フォルダがない場合は作成する
-                if (!Directory.Exists(lrPhotoDirectory))
+                var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+                var safeUser = string.Concat(model.InsertUser.Where(char.IsLetterOrDigit).Take(32));
+                var fileName = $"{timestamp}_{safeUser}_{Guid.NewGuid():N}";
+                var base64 = model.Image.Contains(',') ? model.Image[(model.Image.IndexOf(',') + 1)..] : model.Image;
+                var sourceBytes = Convert.FromBase64String(base64);
+                using var sourceImage = SKBitmap.Decode(sourceBytes);
+                if (sourceImage is null)
                 {
-                    Directory.CreateDirectory(lrPhotoDirectory);
+                    return BadRequest("画像データを読み込めません。");
                 }
 
-                // ファイルパスを設定する
-                var filePath = Path.Combine(lrPhotoDirectory, FileName.ToString()) + ".jpg";
-                var smallfilePath = Path.Combine(lrPhotoDirectory, FileName.ToString()) + "_small.jpg";
+                var originalBytes = EncodeResizedJpeg(sourceImage, 1000, 85);
+                var smallBytes = EncodeResizedJpeg(sourceImage, 160, 80);
 
-                // 画像をbyteに変換する
-                //byte[] photoBytes = Convert.FromBase64String(photoInfoReq.Image);
-                // Base32から画像を生成
-                Bitmap? Sourceimage = GenerateImageFromBase64(model.Image);
-
-                Bitmap? SmallImage = null;
-                // 生成した画像を複製・リサイズ&トリミング
-                if (Sourceimage != null)
-                {
-                    Bitmap resizeBitmap = ImageTriming(Sourceimage, OrgImageSize);
-                    resizeBitmap.Save(filePath);
-
-                    SmallImage = ImageTriming(Sourceimage, SmallImageSize);
-                    // 画像ファイルを保存
-                    if (SmallImage != null)
-                    {   // 画像ファイルを保存
-                        SmallImage.Save(smallfilePath);
-                    }
-                }
+                await using (var original = new MemoryStream(originalBytes, writable: false))
+                    await _storage.UploadAsync(_storage.ImageBucket, $"WindowPhotos/{model.WindowNumberId}/{fileName}.jpg", original, "image/jpeg", HttpContext.RequestAborted);
+                await using (var small = new MemoryStream(smallBytes, writable: false))
+                    await _storage.UploadAsync(_storage.ImageBucket, $"WindowPhotos/{model.WindowNumberId}/{fileName}_small.jpg", small, "image/jpeg", HttpContext.RequestAborted);
 
                 TWindowPhoto newPhoto = new TWindowPhoto
                 {
                     WindowNumberId = model.WindowNumberId,
-                    FileName = FileName,
+                    FileName = fileName,
                     DeleteFlag = false,
                     InsertUser = OperatorName,
                     InsertDateTime = DateTime.Now,
@@ -172,6 +143,23 @@ namespace MeasurementSystemAPI.Controllers
                 _logger.LogError(ex.ToString());
                 return BadRequest(ex.Message);
             }
+        }
+
+        private static byte[] EncodeResizedJpeg(SKBitmap source, int maxEdge, int quality)
+        {
+            var scale = Math.Min(1f, maxEdge / (float)Math.Max(source.Width, source.Height));
+            var width = Math.Max(1, (int)Math.Round(source.Width * scale));
+            var height = Math.Max(1, (int)Math.Round(source.Height * scale));
+            using var resized = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+            using (var canvas = new SKCanvas(resized))
+            {
+                canvas.Clear(SKColors.White);
+                canvas.DrawBitmap(source, new SKRect(0, 0, width, height));
+                canvas.Flush();
+            }
+            using var image = SKImage.FromBitmap(resized);
+            using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, quality);
+            return encoded.ToArray();
         }
 
 
@@ -210,63 +198,6 @@ namespace MeasurementSystemAPI.Controllers
             }
         }
 
-
-        /// <summary>
-        /// 文字列(Base32型式)から画像を生成する
-        /// </summary>
-        /// <param name="Base32">Base32型の文字列</param>
-        /// <returns></returns>
-        private Bitmap? GenerateImageFromBase64(string Base32)
-        {
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                return null;
-            }
-
-            byte[] imageBytes = Convert.FromBase64String(Base32);
-            MemoryStream ms = new MemoryStream(imageBytes);
-            Bitmap image = new Bitmap(ms);
-
-            return image;
-        }
-
-        /// <summary>
-        /// 引数の画像を定数SmallImageSize x SmallImageSizeのサイズにリサイズ&トリミングする
-        /// </summary>
-        /// <param name="image">加工する画像</param>
-        private Bitmap? ImageTriming(Bitmap image, int resize)
-        {
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                return null;
-            }
-            int imageWidth = image.Width;
-            int imageHeight = image.Height;
-
-            float resizeRate;
-            if (imageWidth > imageHeight)
-            {
-                resizeRate = resize / (float)imageHeight;
-            }
-            else
-            {
-                resizeRate = resize / (float)imageWidth;
-            }
-
-            // リサイズ
-            Bitmap ResizeImage = new Bitmap(image, (int)(imageWidth * resizeRate), (int)(imageHeight * resizeRate));
-
-            //imageWidth = ResizeImage.Width;
-            //imageHeight = ResizeImage.Height;
-
-            //int imageCenterVer = imageWidth / 2;
-            //int imageCenterHor = imageHeight / 2;
-
-            //Rectangle rect = new Rectangle(imageCenterVer - (SmallImageSize / 2), imageCenterHor - (SmallImageSize / 2), SmallImageSize, SmallImageSize);
-            //Bitmap SmallImage = ResizeImage.Clone(rect, ResizeImage.PixelFormat);
-
-            return ResizeImage;
-        }
 
     }
 }

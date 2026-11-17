@@ -88,8 +88,75 @@ public sealed class WindowNumberTemplateApiTests : IClassFixture<PostgreSqlFixtu
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    /**
+     * テンプレート編集ケースごとに配置更新・論理削除・無視されるIDを検証する
+     */
+    [Theory]
+    [MemberData(nameof(EditWindowNumberTemplateCases))]
+    public async Task EditWindowNumberTemplate_uses_cases_and_updates_placement(
+        WindowNumberTemplateEditApiCase testCase)
+    {
+        await _database.ResetAsync();
+        var seeded = await SeedWindowNumberTemplateAsync();
+        using var client = CreateAuthenticatedClient();
+        List<WindowNumberViewModel> request = testCase.Id == "empty-update-list"
+            ? []
+            : new List<WindowNumberViewModel>
+            {
+                new()
+                {
+                    Id = testCase.WindowNumberTemplateId == 1
+                        ? seeded.WindowNumberTemplateId
+                        : testCase.WindowNumberTemplateId,
+                    FloorPlanId = seeded.FloorPlanTemplateId,
+                    WindowNumber = testCase.WindowNumber,
+                    EdgeType = testCase.EdgeType,
+                    PositionIndex = testCase.PositionIndex,
+                    DeleteFlag = testCase.DeleteFlag
+                }
+            };
+
+        // MWindowNumberTemplatesControllerからAPIを呼び出し
+        using var response = await client.PutAsJsonAsync(
+            "/api/MWindowNumberTemplates/edit-windownumbertemplate", request);
+
+        // テンプレートと配置の更新結果を検証
+        Assert.Equal((HttpStatusCode)testCase.ExpectedStatus, response.StatusCode);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var windowNumber = await db.MWindowNumberTemplates.AsNoTracking()
+            .SingleAsync(row => row.Id == seeded.WindowNumberTemplateId);
+        var placement = await db.TWindowPlacementTemplates.AsNoTracking()
+            .SingleAsync(row => row.WindowNumberTemplateId == seeded.WindowNumberTemplateId);
+        if (testCase.Id == "update-position")
+        {
+            Assert.Equal(testCase.WindowNumber, windowNumber.WindowNumber);
+            Assert.False(windowNumber.DeleteFlag);
+            Assert.Equal(testCase.EdgeType, placement.EdgeType);
+            Assert.Equal(testCase.PositionIndex, placement.PositionIndex);
+            Assert.False(placement.DeleteFlag);
+        }
+        else if (testCase.Id == "soft-delete-template")
+        {
+            Assert.True(windowNumber.DeleteFlag);
+            Assert.True(placement.DeleteFlag);
+        }
+        else
+        {
+            Assert.Equal(1, windowNumber.WindowNumber);
+            Assert.False(windowNumber.DeleteFlag);
+            Assert.Equal(1, placement.EdgeType);
+            Assert.Equal(3, placement.PositionIndex);
+            Assert.False(placement.DeleteFlag);
+        }
+    }
+
     public static IEnumerable<object[]> AddWindowNumberTemplateCases =>
         WindowNumberTemplateApiCases.AddWindowNumberTemplate.Select(testCase => new object[] { testCase });
+
+    public static IEnumerable<object[]> EditWindowNumberTemplateCases =>
+        WindowNumberTemplateApiCases.EditWindowNumberTemplate.Select(testCase => new object[] { testCase });
 
     private HttpClient CreateAuthenticatedClient()
     {
@@ -119,6 +186,44 @@ public sealed class WindowNumberTemplateApiTests : IClassFixture<PostgreSqlFixtu
         db.MFloorPlanTemplates.Add(floorPlanTemplate);
         await db.SaveChangesAsync();
         return floorPlanTemplate.Id;
+    }
+
+    private async Task<(int FloorPlanTemplateId, int WindowNumberTemplateId)> SeedWindowNumberTemplateAsync()
+    {
+        var floorPlanTemplateId = await SeedFloorPlanTemplateAsync();
+        var now = new DateTime(2026, 1, 1);
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+        var windowNumber = new MWindowNumberTemplate
+        {
+            FloorPlanTemplateId = floorPlanTemplateId,
+            WindowNumber = 1,
+            WallNumber = 1,
+            PositionNumber = 3,
+            DeleteFlag = false,
+            InsertUser = "test-seed",
+            InsertDateTime = now,
+            UpdateUser = "test-seed",
+            UpdateDateTime = now
+        };
+        db.MWindowNumberTemplates.Add(windowNumber);
+        await db.SaveChangesAsync();
+        db.TWindowPlacementTemplates.Add(new TWindowPlacementTemplate
+        {
+            WindowNumberTemplateId = windowNumber.Id,
+            EdgeType = 1,
+            PositionIndex = 3,
+            CellRow = 1,
+            CellCol = 3,
+            DeleteFlag = false,
+            InsertUser = "test-seed",
+            InsertDateTime = now,
+            UpdateUser = "test-seed",
+            UpdateDateTime = now
+        });
+        await db.SaveChangesAsync();
+        return (floorPlanTemplateId, windowNumber.Id);
     }
 
     public void Dispose() => _factory.Dispose();

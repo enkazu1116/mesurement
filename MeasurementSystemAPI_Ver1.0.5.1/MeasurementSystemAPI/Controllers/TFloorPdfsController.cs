@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
+using MeasurementSystemAPI.Services;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -23,10 +24,8 @@ namespace MeasurementSystemAPI.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<MFloorPdfsController> _logger;
-        private readonly IWebHostEnvironment _env;
         private readonly IConfiguration _configuration;
-
-        private readonly string pdfDirectory;
+        private readonly ICloudObjectStorage _storage;
 
         private string OperatorName =>
             User?.Identity?.Name
@@ -34,13 +33,12 @@ namespace MeasurementSystemAPI.Controllers
             ?? User?.FindFirst(ClaimTypes.Name)?.Value
             ?? "system";
 
-        public MFloorPdfsController(ApplicationDbContext context, ILogger<MFloorPdfsController> logger, IWebHostEnvironment env, IConfiguration configuration)
+        public MFloorPdfsController(ApplicationDbContext context, ILogger<MFloorPdfsController> logger, IConfiguration configuration, ICloudObjectStorage storage)
         {
             _context = context;
             _logger = logger;
-            _env = env;
             _configuration = configuration;
-            pdfDirectory = _configuration["PdfSettings:Directory"] ?? "D:\\MeasurementSytemPdfs";
+            _storage = storage;
         }
 
         // GET: api/MFloorPdfs/
@@ -94,23 +92,12 @@ namespace MeasurementSystemAPI.Controllers
                 return NotFound($"FloorId={floorId} のデータが見つかりません。");
             }
 
-            // 保存フォルダ (/floor-pdfs)
-            var pdfFolder = Path.Combine(pdfDirectory, "floor-pdfs");
-            if (!Directory.Exists(pdfFolder))
-            {
-                Directory.CreateDirectory(pdfFolder);
-            }
-
             // ファイル名生成（上書きを避けるために時刻付き）
-            var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss_fff");
             var safeFileName = $"floor_{floorId}_{timestamp}.pdf";
-            var filePath = Path.Combine(pdfFolder, safeFileName);
 
-            // 保存
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
+            await using var stream = file.OpenReadStream();
+            await _storage.UploadAsync(_storage.PdfBucket, $"floor-pdfs/{safeFileName}", stream, "application/pdf", HttpContext.RequestAborted);
 
             // DB 更新
             var now = DateTime.Now;
@@ -152,8 +139,7 @@ namespace MeasurementSystemAPI.Controllers
                 return NotFound("この階層にはPDFが登録されていません。");
             }
 
-            var pdfUrl = _configuration["PdfSettings:URL"]!;
-            pdfUrl += $"/{floorPdf.Filename}";
+            var pdfUrl = await _storage.CreateReadUrlAsync(_storage.PdfBucket, $"floor-pdfs/{floorPdf.Filename}");
 
             return Ok(pdfUrl);
         }
@@ -176,17 +162,17 @@ namespace MeasurementSystemAPI.Controllers
                 return NotFound("この階層にはPDFが登録されていません。");
             }
 
-            var pdfFolder = Path.Combine(pdfDirectory, "floor-pdfs");
-            var filePath = Path.Combine(pdfFolder, floorPdf.Filename);
-
-            if (!System.IO.File.Exists(filePath))
+            // ブラウザで開かせる
+            var contentType = "application/pdf";
+            try
+            {
+                var stream = await _storage.DownloadAsync(_storage.PdfBucket, $"floor-pdfs/{floorPdf.Filename}", HttpContext.RequestAborted);
+                return File(stream, contentType, floorPdf.Filename);
+            }
+            catch (Google.GoogleApiException ex) when (ex.HttpStatusCode == System.Net.HttpStatusCode.NotFound)
             {
                 return NotFound("PDFファイルが見つかりませんでした。");
             }
-
-            // ブラウザで開かせる
-            var contentType = "application/pdf";
-            return PhysicalFile(filePath, contentType, floorPdf.Filename);
         }
 
         // PUT: api/MFloors/

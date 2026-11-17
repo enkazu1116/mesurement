@@ -51,26 +51,31 @@ public sealed class AuthApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
      * 誤ったログイン情報では認証できない
      */
     [Theory]
-    [InlineData("authuser", "wrong-password")]
-    [InlineData("unknown-user", "pass1234")]
-    public async Task Authenticate_invalid_credentials_returns_bad_request(string userName, string password)
+    [MemberData(nameof(InvalidCredentialCases))]
+    public async Task Authenticate_invalid_credentials_returns_bad_request(AuthApiCase testCase)
     {
         await _database.ResetAsync();
         await SeedAuthDataAsync();
         using var client = _factory.CreateClient();
         var request = new LoginViewModel
         {
-            UserName = userName,
-            Password = password
+            UserName = testCase.UserName,
+            Password = testCase.Password
         };
 
         // AuthControllerからAPIを呼び出し
         using var response = await client.PostAsJsonAsync("/api/Users/authenticate", request);
 
         // 異常系テストを検証
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("Username or password is incorrect", await response.Content.ReadAsStringAsync());
+        Assert.Equal((HttpStatusCode)testCase.ExpectedStatus, response.StatusCode);
+        if (testCase.ExpectedMessage is not null)
+        {
+            Assert.Contains(testCase.ExpectedMessage, await response.Content.ReadAsStringAsync());
+        }
     }
+
+    public static IEnumerable<object[]> InvalidCredentialCases =>
+        AuthApiCases.InvalidCredentials.Select(testCase => new object[] { testCase });
 
     private async Task SeedAuthDataAsync()
     {

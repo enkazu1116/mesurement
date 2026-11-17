@@ -23,4 +23,28 @@ public static class WindowNumberTemplateApiCases
         new("right-edge-position", 2, 2, 4, 4, 5),
         new("zero-values-use-default-position", 3, 0, 0, 1, 1)
     ];
+
+    /**
+     * 窓番号テンプレート更新・論理削除の入力ケースを保持する
+     */
+    public static readonly WindowNumberTemplateEditApiCase[] EditWindowNumberTemplate =
+    [
+        new("update-position", 1, 2, 4, 2, false, 200),
+        new("soft-delete-template", 1, 1, 1, 1, true, 200),
+        new("ignore-missing-template", 999, 4, 2, 2, false, 200),
+        new("empty-update-list", 0, 0, 0, 0, false, 200)
+    ];
 }
+
+/**
+ * 窓番号テンプレート編集APIで使用するケース
+ */
+public sealed record WindowNumberTemplateEditApiCase(
+    string Id,
+    int WindowNumberTemplateId,
+    int WindowNumber,
+    int EdgeType,
+    int PositionIndex,
+    bool DeleteFlag,
+    int ExpectedStatus
+);
