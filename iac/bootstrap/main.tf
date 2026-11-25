@@ -3,8 +3,8 @@
 /**
 terraform {
   backend "gcs" {
-    bucket = "mesurement-tfstate"
-    prefix = "terraform/state"
+    bucket = "mesurement-system-tfstate"
+    prefix = "bootstrap"
   }
 }
 */

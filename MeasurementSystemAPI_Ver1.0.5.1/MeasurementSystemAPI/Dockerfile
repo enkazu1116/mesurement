@@ -7,14 +7,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /app .
 USER root
-RUN mkdir -p /app/Logs /data/images /data/pdfs && chown -R app:app /app /data
+RUN mkdir -p /app/Logs && chown -R app:app /app
 USER app
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
-    Hosting__Https=false \
-    ImageSettings__Directory=/data/images \
-    ImageSettings__URL=http://measurement-api/images \
-    PdfSettings__Directory=/data/pdfs \
-    PdfSettings__URL=http://measurement-api/pdfs
+    Hosting__Https=false
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "MeasurementSystemAPI.dll"]

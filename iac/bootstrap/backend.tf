@@ -1,14 +1,5 @@
 # CMEK = Cloud KMS で作った顧客管理鍵を GCS に紐づけること。
-# 順序: API有効化 → KeyRing/Key → GCS SA へ鍵権限 → バケット(encryption)
-
-data "google_project" "current" {
-  project_id = var.project_id
-}
-
-locals {
-  # GCS が CMEK でオブジェクトを加復号するために使うサービスエージェント
-  gcs_service_agent = "serviceAccount:service-${data.google_project.current.number}@gs-project-accounts.iam.gserviceaccount.com"
-}
+# 順序: API有効化 → GCS SA 取得/作成 → KeyRing/Key → GCS SA へ鍵権限 → バケット(encryption)
 
 resource "google_project_service" "apis" {
   for_each = toset([
@@ -20,6 +11,14 @@ resource "google_project_service" "apis" {
   project            = var.project_id
   service            = each.value
   disable_on_destroy = false
+}
+
+# プロジェクト番号から手組みすると、初回は SA 未作成で 400 になる。
+# この data source が GCS サービスエージェントを取得（なければ作成）する。
+data "google_storage_project_service_account" "gcs" {
+  project = var.project_id
+
+  depends_on = [google_project_service.apis]
 }
 
 # --- CMEK 用の Cloud KMS ---
@@ -53,13 +52,14 @@ resource "google_kms_crypto_key" "tfstate" {
 resource "google_kms_crypto_key_iam_member" "gcs_encrypter_decrypter" {
   crypto_key_id = google_kms_crypto_key.tfstate.id
   role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
-  member        = local.gcs_service_agent
+  member        = "serviceAccount:${data.google_storage_project_service_account.gcs.email_address}"
 }
 
 # --- tfstate バケット（CMEK） ---
 
 resource "google_storage_bucket" "tfstate" {
-  name     = "measurement-tfstate"
+  # GCS バケット名はグローバル一意。プロジェクト ID を含めて衝突を避ける。
+  name     = "${var.project_id}-tfstate"
   location = var.region
   project  = var.project_id
 
@@ -96,22 +96,7 @@ resource "google_storage_bucket" "tfstate" {
   ]
 }
 
-# --- バケット IAM ---
-
-resource "google_storage_bucket_iam_member" "viewer" {
-  bucket = google_storage_bucket.tfstate.name
-  role   = "roles/storage.objectViewer"
-  member = "group:mesurement-viewers@favoreng.com"
-}
-
-resource "google_storage_bucket_iam_member" "editors" {
-  bucket = google_storage_bucket.tfstate.name
-  role   = "roles/storage.objectUser"
-  member = "group:mesurement-editors@favoreng.com"
-}
-
-resource "google_storage_bucket_iam_member" "admin" {
-  bucket = google_storage_bucket.tfstate.name
-  role   = "roles/storage.objectAdmin"
-  member = "group:mesurement-admins@favoreng.com"
-}
+# バケット IAM（グループ）は後回し。
+# mesurement-*-@favoreng.com が未作成のため、ここで付与すると 400 になる。
+# プロジェクト Owner / 実行ユーザーの権限で tfstate は読み書きできる。
+# グループ作成後に viewer / editor / admin の iam_member を追加すればよい。
