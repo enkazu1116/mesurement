@@ -12,7 +12,9 @@ using NLog.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// OpenTelemetry: トレース / メトリクスを収集。OTLP 先があるときだけ Collector へ送出
 builder.AddMeasurementOpenTelemetry("measurement-api");
+
 
 // Add services to the container.
 

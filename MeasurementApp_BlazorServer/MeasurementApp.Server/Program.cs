@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 // OpenTelemetry: トレース / メトリクスを収集。OTLP 先があるときだけ Collector へ送出
 builder.AddMeasurementOpenTelemetry("measurement-app");
 
+
 builder.Services.AddRazorPages();
 builder.Services.AddServerSideBlazor()
     .AddCircuitOptions(o => o.DetailedErrors = true);
