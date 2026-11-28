@@ -39,4 +39,8 @@
     <Folder Include="ModelsOut\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MeasurementSystemAPI.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -246,10 +246,7 @@ public sealed class FloorPlanTemplateApiTests : IClassFixture<PostgreSqlFixture>
 
     private HttpClient CreateAuthenticatedClient()
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient();
     }
 
     private async Task SeedFloorPlanTemplatesAsync()

@@ -1,24 +1,14 @@
 using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Observability;
+using MeasurementSystemAPI.Security.Iap;
 using MeasurementSystemAPI.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using NLog.Extensions.Logging;
 using NLog.Web;
-using System.Configuration;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,56 +37,34 @@ builder.Services.AddCors(options =>
         });
 });
 
-// appsettings.json の AppSettings に 秘密鍵があるので設定を読み取ります。
-// ※本来は環境変数などから読み取ります。
-
+// AppSettings は互換のため残す（業務認証は IAP）
 var appSettingsSection = builder.Configuration.GetSection("AppSettings");
 builder.Services.Configure<AppSettings>(appSettingsSection);
 
-var appSettings = appSettingsSection.Get<AppSettings>();
-var key = Encoding.ASCII.GetBytes(appSettings.Secret);
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-}).AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = false,
-        ValidateAudience = false,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(key),
-        NameClaimType = ClaimTypes.Name,
-        RoleClaimType = ClaimTypes.Role
-    };
-});
+// IAP JWT（x-goog-iap-jwt-assertion）を唯一の認証方式にする
+builder.Services.AddIapJwtAuthentication(builder.Configuration);
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddSwaggerGen(static options =>
 {
     var securitySchema = new OpenApiSecurityScheme
     {
-        Description = "Using the Authorization header with the Bearer scheme.",
-        Name = "Authorization",
+        Description = "IAP JWT via x-goog-iap-jwt-assertion header.",
+        Name = IapJwtValidator.AssertionHeaderName,
         In = ParameterLocation.Header,
-        Type = SecuritySchemeType.Http,
-        Scheme = "bearer",
+        Type = SecuritySchemeType.ApiKey,
         Reference = new OpenApiReference
         {
             Type = ReferenceType.SecurityScheme,
-            Id = "Bearer"
+            Id = "IapJwt"
         }
     };
 
-    options.AddSecurityDefinition("Bearer", securitySchema);
+    options.AddSecurityDefinition("IapJwt", securitySchema);
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
-        { securitySchema, new[] { "Bearer" } }
+        { securitySchema, Array.Empty<string>() }
     });
 });
 
@@ -146,3 +114,10 @@ app.MapGet("/health", async (ApplicationDbContext db) =>
 });
 
 app.Run();
+
+/**
+ * WebApplicationFactory 用のエントリ公開
+ */
+public partial class Program
+{
+}

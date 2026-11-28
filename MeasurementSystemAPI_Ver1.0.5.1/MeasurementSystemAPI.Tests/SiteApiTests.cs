@@ -216,8 +216,8 @@ public sealed class SiteApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
     private HttpClient CreateAuthenticatedClient(string token)
     {
         var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", token);
+        TestAuthUsers.Ensure(_factory);
+        TestAuthUsers.ApplyIap(client, token);
         return client;
     }
 

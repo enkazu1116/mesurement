@@ -39,9 +39,7 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
     public async Task AddCustomer_uses_shared_cases_and_persists_expected_rows(CustomerApiCase testCase)
     {
         await _database.ResetAsync();
-        using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", TestJwt.ForWorker());
+        using var client = _factory.CreateAuthenticatedClient();
 
         // CustoremControllerからAPIを呼び出し
         var query = new Dictionary<string, string?> {
@@ -116,18 +114,15 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
      * ユーザーIDの形式不正を検証
      */
     [Fact]
-    public async Task GetCustomers_rejects_authenticated_user_without_numeric_user_id()
+    public async Task GetCustomers_rejects_unprovisioned_iap_user()
     {
         await _database.ResetAsync();
         using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", TestJwt.ForWorker("not-a-number"));
+        TestAuthUsers.ApplyIap(client, TestJwt.ForWorker(TestJwt.UnknownLoginId));
 
         using var response = await client.GetAsync("/api/MCustomers");
 
-        // 異常系テストを検証し、期待されるメッセージが含まれていることを確認
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("invalid user id", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     /**
@@ -329,10 +324,7 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
 
     private HttpClient CreateAuthenticatedClient(string? token = null)
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", token ?? TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient(token);
     }
 
     private async Task SeedCustomersAsync(params CustomerSeed[] customers)

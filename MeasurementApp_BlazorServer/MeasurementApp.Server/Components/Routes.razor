@@ -1,8 +1,8 @@
 @using MeasurementApp.Service
-@inject AuthTokenStore AuthTokenStore
-@inject ITokenStore TokenStore
+@inject IapAssertionStore IapStore
+@inject IHttpContextAccessor HttpContextAccessor
 
-@if (!_authRestored)
+@if (!_ready)
 {
     <div></div>
 }
@@ -22,27 +22,18 @@ else
 }
 
 @code {
-    private bool _authRestored;
+    private bool _ready;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnInitialized()
     {
-        if (!firstRender)
+        // Circuit 前の初回 HTTP からも IAP ヘッダを取り込む
+        var http = HttpContextAccessor.HttpContext;
+        if (http is not null
+            && http.Request.Headers.TryGetValue(IapAssertionStore.HeaderName, out var values))
         {
-            return;
+            IapStore.Set(values.ToString());
         }
 
-        var token = await AuthTokenStore.GetTokenAsync();
-
-        if (!string.IsNullOrWhiteSpace(token))
-        {
-            TokenStore.Set(token);
-        }
-        else
-        {
-            TokenStore.Clear();
-        }
-
-        _authRestored = true;
-        await InvokeAsync(StateHasChanged);
+        _ready = true;
     }
 }

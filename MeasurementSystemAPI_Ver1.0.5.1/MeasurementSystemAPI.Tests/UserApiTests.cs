@@ -328,10 +328,7 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
 
     private HttpClient CreateAuthenticatedClient(string? token = null)
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", token ?? TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient(token);
     }
 
     private async Task SeedRolesAsync()
