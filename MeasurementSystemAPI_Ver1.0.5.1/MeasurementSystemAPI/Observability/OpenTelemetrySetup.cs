@@ -1,6 +1,7 @@
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using MeasurementSystemAPI.Services;
 
 namespace MeasurementSystemAPI.Observability;
 
@@ -14,6 +15,8 @@ public static class OpenTelemetrySetup
 
         var endpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
             ?? builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+
+        builder.Services.AddSingleton<ICloudObjectStorage, CloudObjectStorage>();
 
         builder.Services.AddOpenTelemetry()
             .ConfigureResource(resource => resource
