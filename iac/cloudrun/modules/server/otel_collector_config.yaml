@@ -1,0 +1,151 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: localhost:4317
+      http:
+        cors:
+          allowed_origins:
+            - http://*
+            - https://*
+        endpoint: localhost:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 65
+    spike_limit_percentage: 20
+  resourcedetection:
+    detectors: [gcp]
+    timeout: 10s
+  resource/gcp_project_id:
+    attributes:
+      - action: insert
+        key: gcp.project_id
+        value: ${GOOGLE_CLOUD_PROJECT}
+  metricstarttime:
+    strategy: subtract_initial_point
+  transform/collision:
+    metric_statements:
+      - context: datapoint
+        statements:
+          - set(attributes["exported_location"], attributes["location"])
+          - delete_key(attributes, "location")
+          - set(attributes["exported_cluster"], attributes["cluster"])
+          - delete_key(attributes, "cluster")
+          - set(attributes["exported_namespace"], attributes["namespace"])
+          - delete_key(attributes, "namespace")
+          - set(attributes["exported_job"], attributes["job"])
+          - delete_key(attributes, "job")
+          - set(attributes["exported_instance"], attributes["instance"])
+          - delete_key(attributes, "instance")
+          - set(attributes["exported_project_id"], attributes["project_id"])
+          - delete_key(attributes, "project_id")
+  transform/otlp_grpc/preserve_instrumentation_source_version:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(attributes["instrumentation_source"], instrumentation_scope.name) where instrumentation_scope.name != ""
+          - set(attributes["instrumentation_version"], instrumentation_scope.version) where instrumentation_scope.version != ""
+  transform/otlp_grpc/copy_service_resource_labels:
+    error_mode: ignore
+    log_statements:
+      - context: log
+        statements:
+          - set(attributes["service.name"], resource.attributes["service.name"]) where resource.attributes["service.name"] != nil
+          - set(attributes["service.namespace"], resource.attributes["service.namespace"]) where resource.attributes["service.namespace"] != nil
+          - set(attributes["service.instance.id"], resource.attributes["service.instance.id"]) where resource.attributes["service.instance.id"] != nil
+
+exporters:
+  otlp_grpc/logs:
+    endpoint: telemetry.googleapis.com:443
+    balancer_name: pick_first
+    auth:
+      authenticator: googleclientauth
+    sending_queue:
+      enabled: true
+      sizer: bytes
+      queue_size: 20971520
+      block_on_overflow: true
+      num_consumers: 25
+      batch:
+        sizer: items
+        min_size: 512
+        max_size: 8192
+        flush_timeout: 1s
+  otlp_grpc/metrics:
+    endpoint: telemetry.googleapis.com:443
+    balancer_name: pick_first
+    auth:
+      authenticator: googleclientauth
+    sending_queue:
+      enabled: true
+      sizer: bytes
+      queue_size: 20971520
+      block_on_overflow: true
+      num_consumers: 25
+      batch:
+        sizer: items
+        min_size: 200
+        max_size: 200
+        flush_timeout: 1s
+  otlp_grpc/traces:
+    endpoint: telemetry.googleapis.com:443
+    balancer_name: pick_first
+    auth:
+      authenticator: googleclientauth
+    sending_queue:
+      enabled: true
+      sizer: bytes
+      queue_size: 20971520
+      block_on_overflow: true
+      num_consumers: 25
+      batch:
+        sizer: items
+        min_size: 512
+        max_size: 8192
+        flush_timeout: 1s
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+  googleclientauth:
+
+service:
+  extensions: [health_check, googleclientauth]
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors:
+        - resourcedetection
+        - resource/gcp_project_id
+        - transform/otlp_grpc/preserve_instrumentation_source_version
+        - transform/otlp_grpc/copy_service_resource_labels
+        - memory_limiter
+      exporters: [otlp_grpc/logs]
+    metrics/otlp:
+      receivers: [otlp]
+      processors:
+        - resourcedetection
+        - resource/gcp_project_id
+        - transform/collision
+        - metricstarttime
+        - memory_limiter
+      exporters: [otlp_grpc/metrics]
+    traces:
+      receivers: [otlp]
+      processors:
+        - resourcedetection
+        - resource/gcp_project_id
+        - memory_limiter
+      exporters: [otlp_grpc/traces]
+  telemetry:
+    metrics:
+      readers:
+        - periodic:
+            exporter:
+              otlp:
+                protocol: grpc
+                endpoint: http://localhost:4317
+                insecure: true

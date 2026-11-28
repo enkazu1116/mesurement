@@ -1,3 +1,4 @@
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -28,6 +29,7 @@ public static class OpenTelemetrySetup
         // 未設定なら計装は有効でも Exporter を付けず、外部へは送らない（ローカルでも落ちない）
         var endpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
             ?? builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+        var exportOtlp = !string.IsNullOrWhiteSpace(endpoint);
 
         builder.Services.AddSingleton<ICloudObjectStorage, CloudObjectStorage>();
 
@@ -56,7 +58,7 @@ public static class OpenTelemetrySetup
 
                 // エンドポイントがあるときだけ OTLP でトレースを送出
                 // （プロトコルは環境変数 OTEL_EXPORTER_OTLP_PROTOCOL 等で制御）
-                if (!string.IsNullOrWhiteSpace(endpoint))
+                if (exportOtlp)
                 {
                     tracing.AddOtlpExporter();
                 }
@@ -73,9 +75,17 @@ public static class OpenTelemetrySetup
                     .AddRuntimeInstrumentation();
 
                 // エンドポイントがあるときだけ OTLP でメトリクスを送出
-                if (!string.IsNullOrWhiteSpace(endpoint))
+                if (exportOtlp)
                 {
                     metrics.AddOtlpExporter();
+                }
+            })
+            // ----- Logs: ILogger を OTLP 経由で Collector へ -----
+            .WithLogging(logging =>
+            {
+                if (exportOtlp)
+                {
+                    logging.AddOtlpExporter();
                 }
             });
 

@@ -1,21 +1,27 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace MeasurementSystemAPI.Helper
 {
     public static class Log
     {
         /// <summary>
-        /// リクエストのログを記録
+        /// リクエストのログを記録（構造化 Information。OTLP / Cloud Logging に載せる）
         /// </summary>
-        /// <param name="ctrl"></param>
-        /// <param name="log"></param>
         public static void LogCallRequest(ControllerBase ctrl, ILogger log)
         {
-            var ip = ctrl.HttpContext.Connection.RemoteIpAddress;
-            var path = ctrl.HttpContext.Request.Path;
-            var query = ctrl.HttpContext.Request.QueryString;
-            log.LogTrace($"Call:{path}{query}\tclientIp:{ip}");
+            var ip = ctrl.HttpContext.Connection.RemoteIpAddress?.ToString();
+            var path = ctrl.HttpContext.Request.Path.Value;
+            var query = ctrl.HttpContext.Request.QueryString.HasValue
+                ? ctrl.HttpContext.Request.QueryString.Value
+                : string.Empty;
+            var method = ctrl.HttpContext.Request.Method;
+
+            log.LogInformation(
+                "API {Method} {Path}{Query} from {ClientIp}",
+                method,
+                path,
+                query,
+                ip);
         }
     }
 }

@@ -67,3 +67,21 @@ variable "cloud_sql_instances" {
   default     = []
   description = "Cloud SQL Auth Proxy で接続するインスタンス connection_name のリスト"
 }
+
+variable "enable_otel_sidecar" {
+  type        = bool
+  default     = true
+  description = "Google-Built OTel Collector サイドカーを API コンテナと同居させるか"
+}
+
+variable "collector_cpu" {
+  type        = string
+  default     = "1"
+  description = "OTel Collector サイドカーの CPU 上限"
+}
+
+variable "collector_memory" {
+  type        = string
+  default     = "512Mi"
+  description = "OTel Collector サイドカーのメモリ上限"
+}

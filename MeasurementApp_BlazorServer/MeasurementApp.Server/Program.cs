@@ -6,7 +6,15 @@ using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// OpenTelemetry: トレース / メトリクスを収集。OTLP 先があるときだけ Collector へ送出
+// OTLP 送信時は標準プロバイダを外し、OTel Logging に寄せる
+var otlpEndpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
+    ?? builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+{
+    builder.Logging.ClearProviders();
+}
+
+// OpenTelemetry: トレース / メトリクス / ログを収集。OTLP 先があるときだけ Collector へ送出
 builder.AddMeasurementOpenTelemetry("measurement-app");
 
 

@@ -1,3 +1,4 @@
+using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -28,6 +29,7 @@ public static class OpenTelemetrySetup
         // 未設定なら計装は有効でも Exporter を付けず、外部へは送らない（ローカルでも落ちない）
         var endpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
             ?? builder.Configuration["OpenTelemetry:OtlpEndpoint"];
+        var exportOtlp = !string.IsNullOrWhiteSpace(endpoint);
 
         builder.Services.AddOpenTelemetry()
             // Resource = 「誰のテレメトリか」を表す属性（service.name / version / namespace）
@@ -41,17 +43,19 @@ public static class OpenTelemetrySetup
             .WithTracing(tracing =>
             {
                 tracing
-                    // 受信 HTTP（ASP.NET Core / Blazor Hub 含む）を自動計装。/health は除外
+                    // 受信 HTTP（ASP.NET Core / Blazor Hub 含む）を自動計装。/health と静的は除外
                     .AddAspNetCoreInstrumentation(options =>
                     {
                         options.Filter = context =>
-                            !context.Request.Path.StartsWithSegments("/health");
+                            !context.Request.Path.StartsWithSegments("/health")
+                            && !context.Request.Path.StartsWithSegments("/_blazor")
+                            && !context.Request.Path.StartsWithSegments("/_framework");
                     })
-                    // 送信 HttpClient 呼び出しを自動計装（API への Bearer 付き呼び出しなど）
+                    // 送信 HttpClient 呼び出しを自動計装（API への呼び出しなど）
                     .AddHttpClientInstrumentation();
 
                 // エンドポイントがあるときだけ OTLP でトレースを送出
-                if (!string.IsNullOrWhiteSpace(endpoint))
+                if (exportOtlp)
                 {
                     tracing.AddOtlpExporter();
                 }
@@ -68,9 +72,17 @@ public static class OpenTelemetrySetup
                     .AddRuntimeInstrumentation();
 
                 // エンドポイントがあるときだけ OTLP でメトリクスを送出
-                if (!string.IsNullOrWhiteSpace(endpoint))
+                if (exportOtlp)
                 {
                     metrics.AddOtlpExporter();
+                }
+            })
+            // ----- Logs: ILogger を OTLP 経由で Collector へ -----
+            .WithLogging(logging =>
+            {
+                if (exportOtlp)
+                {
+                    logging.AddOtlpExporter();
                 }
             });
 
