@@ -150,10 +150,7 @@ public sealed class FloorPlanApiTests : IClassFixture<PostgreSqlFixture>, IDispo
 
     private HttpClient CreateAuthenticatedClient()
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient();
     }
 
     public void Dispose() => _factory.Dispose();

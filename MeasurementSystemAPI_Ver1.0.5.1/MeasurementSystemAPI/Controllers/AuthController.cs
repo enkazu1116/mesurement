@@ -1,45 +1,36 @@
-﻿using MeasurementSystemAPI.Helper;
-using MeasurementSystemAPI.Models;
-using MeasurementSystemAPI.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Policy;
 
 namespace MeasurementSystemAPI.Controllers
 {
+    /**
+     * 旧パスワード認証エンドポイント。
+     * IAP + Identity Platform 移行後は廃止（410 Gone）。
+     */
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
     {
-        private IUserService _userService;
         private readonly ILogger<UsersController> _logger;
 
-        public UsersController(IUserService userService, ILogger<UsersController> logger)
+        public UsersController(ILogger<UsersController> logger)
         {
-            _userService = userService;
             _logger = logger;
         }
 
+        /**
+         * パスワード認証は廃止。IAP 経由で認証すること。
+         */
         [AllowAnonymous]
         [HttpPost("authenticate")]
-        public async Task<IActionResult> Authenticate([FromBody] LoginViewModel userParam)
-        //public IActionResult Authenticate([FromBody] User userParam)
+        public IActionResult Authenticate()
         {
-            Log.LogCallRequest(this, _logger);
-
-            var user = await _userService.Authenticate(userParam.UserName, userParam.Password);
-
-            if (user == null)
+            _logger.LogWarning("Rejected password authenticate; use IAP + Identity Platform.");
+            return StatusCode(StatusCodes.Status410Gone, new
             {
-                _logger.LogTrace($"Fail:authenticate\tUsername or password is incorrect");
-                return BadRequest(new { message = "Username or password is incorrect" });
-            }
-
-            _logger.LogTrace($"Success:authenticate\tuser:{userParam.UserName}");
-            return Ok(user);
+                message = "Password authentication has been removed. Sign in via IAP / Identity Platform."
+            });
         }
-
     }
 }

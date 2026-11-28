@@ -177,10 +177,7 @@ public sealed class WindowNumberApiTests : IClassFixture<PostgreSqlFixture>, IDi
 
     private HttpClient CreateAuthenticatedClient()
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient();
     }
 
     private async Task<int> SeedFloorPlanAsync()

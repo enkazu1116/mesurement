@@ -206,10 +206,7 @@ public sealed class FloorPdfApiTests : IClassFixture<PostgreSqlFixture>, IDispos
 
     private HttpClient CreateAuthenticatedClient()
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient();
     }
 
     private async Task SeedFloorPdfsAsync()

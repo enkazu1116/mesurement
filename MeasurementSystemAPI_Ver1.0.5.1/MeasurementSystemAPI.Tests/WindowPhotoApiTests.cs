@@ -261,10 +261,7 @@ public sealed class WindowPhotoApiTests : IClassFixture<PostgreSqlFixture>, IDis
 
     private HttpClient CreateAuthenticatedClient()
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", TestJwt.ForWorker());
-        return client;
+        return _factory.CreateAuthenticatedClient();
     }
 
     public void Dispose() => _factory.Dispose();
