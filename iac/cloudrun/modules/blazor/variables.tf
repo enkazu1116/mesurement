@@ -114,6 +114,6 @@ variable "otel_resource_attributes" {
 
 variable "path_base" {
   type        = string
-  default     = "/MeasurementSystem"
-  description = "アプリの PathBase（app_base_url 出力用）"
+  default     = ""
+  description = "アプリの PathBase。カスタムドメイン直下は空。IIS 互換は /MeasurementSystem"
 }

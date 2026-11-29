@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using MeasurementSystemAPI.Security.Iap;
 using Microsoft.IdentityModel.Tokens;
 
 namespace MeasurementSystemAPI.Tests;

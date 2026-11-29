@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Components.Server.Circuits;
 namespace MeasurementApp.Service;
 
 /**
- * Circuit 開始時に HTTP リクエストの IAP JWT を Scoped ストアへ取り込む。
- * （SignalR 接続後も API 呼び出しで転送できるようにする）
+ * Blazorのセッション開始時にHTTPリクエストのIAP JWTをScopedストアで取り込み
+ * SignalR接続後、最初に保存しておき、API呼び出し時にJWTを付与させる。
+ * 認証後のAPI呼び出しでJWTのclaimを利用させることが可能となる。
  */
 public sealed class IapCircuitHandler : CircuitHandler
 {
@@ -17,14 +18,20 @@ public sealed class IapCircuitHandler : CircuitHandler
         _store = store;
     }
 
+    /**
+     * ScopedストアにIAP JWTを保存する
+     */
     public override Task OnCircuitOpenedAsync(Circuit circuit, CancellationToken cancellationToken)
     {
+        // HTTPコンテキストを取得
         var http = _httpContextAccessor.HttpContext;
         if (http is null)
         {
+            // HTTPコンテキストがない場合は何もしない
             return Task.CompletedTask;
         }
 
+        // IAP JWTを取得
         if (http.Request.Headers.TryGetValue(IapAssertionStore.HeaderName, out var values))
         {
             _store.Set(values.ToString());

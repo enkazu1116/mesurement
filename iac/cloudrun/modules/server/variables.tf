@@ -68,6 +68,24 @@ variable "cloud_sql_instances" {
   description = "Cloud SQL Auth Proxy で接続するインスタンス connection_name のリスト"
 }
 
+variable "vpc_network" {
+  type        = string
+  default     = ""
+  description = "Direct VPC egress 用 VPC 名（空なら VPC 未接続）"
+}
+
+variable "vpc_subnetwork" {
+  type        = string
+  default     = ""
+  description = "Direct VPC egress 用サブネット名（空なら VPC 未接続）"
+}
+
+variable "vpc_egress" {
+  type        = string
+  default     = "PRIVATE_RANGES_ONLY"
+  description = "VPC egress（PRIVATE_RANGES_ONLY または ALL_TRAFFIC）"
+}
+
 variable "enable_otel_sidecar" {
   type        = bool
   default     = true

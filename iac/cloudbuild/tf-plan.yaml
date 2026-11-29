@@ -1,0 +1,61 @@
+# PR（main 向け）+ iac/** → terraform plan（既定: dev state）
+# Substitutions（トリガーまたは手動実行で上書き可）:
+#   _ENVIRONMENT     = dev | prod
+#   _TFSTATE_BUCKET  = ${PROJECT_ID}-tfstate
+#   _TF_DIR          = iac/cloudrun
+
+substitutions:
+  _ENVIRONMENT: "dev"
+  _TFSTATE_BUCKET: "${PROJECT_ID}-tfstate"
+  _TF_DIR: "iac/cloudrun"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+availableSecrets:
+  secretManager:
+    - versionName: projects/$PROJECT_ID/secrets/tf-ci-alert-email/versions/latest
+      env: TF_VAR_alert_email
+
+steps:
+  - id: terraform-init
+    name: hashicorp/terraform:1.9
+    dir: ${_TF_DIR}
+    entrypoint: terraform
+    args:
+      - init
+      - -input=false
+      - -backend-config=bucket=${_TFSTATE_BUCKET}
+      - -backend-config=prefix=cloudrun/${_ENVIRONMENT}
+
+  - id: terraform-plan
+    name: hashicorp/terraform:1.9
+    dir: ${_TF_DIR}
+    entrypoint: sh
+    secretEnv: ["TF_VAR_alert_email"]
+    args:
+      - -c
+      - |
+        set -eu
+        terraform plan \
+          -input=false \
+          -var="project_id=$PROJECT_ID" \
+          -var-file="envs/${_ENVIRONMENT}.tfvars" \
+          -out=/workspace/tfplan
+        terraform show -no-color /workspace/tfplan > /workspace/tfplan.txt
+
+  - id: upload-plan
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        PLAN_PREFIX="gs://${_TFSTATE_BUCKET}/plans/${_ENVIRONMENT}/${SHORT_SHA:-manual}"
+        gsutil cp /workspace/tfplan "${PLAN_PREFIX}/tfplan"
+        gsutil cp /workspace/tfplan.txt "${PLAN_PREFIX}/tfplan.txt"
+        echo "Plan saved to ${PLAN_PREFIX}/"
+        echo "----- plan summary -----"
+        head -n 200 /workspace/tfplan.txt
+
+timeout: 1200s

@@ -31,3 +31,14 @@ variable "deletion_protection" {
   default     = false
   description = "削除保護（開発は false 推奨）"
 }
+
+variable "backup_enabled" {
+  type        = bool
+  default     = false
+  description = "自動バックアップを有効にするか（本番は true 推奨）"
+}
+
+variable "private_network_id" {
+  type        = string
+  description = "Cloud SQL Private IP 用 VPC ネットワーク ID（PSA 済み）"
+}

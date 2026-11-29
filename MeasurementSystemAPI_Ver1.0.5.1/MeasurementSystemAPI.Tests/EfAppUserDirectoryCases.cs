@@ -1,4 +1,3 @@
-using MeasurementSystemAPI.Security.Iap;
 
 namespace MeasurementSystemAPI.Tests;
 

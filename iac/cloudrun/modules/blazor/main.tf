@@ -1,10 +1,12 @@
 locals {
   env_vars = merge(
     {
-      GOOGLE_CLOUD_PROJECT     = var.project_id
-      ASPNETCORE_URLS          = "http://+:${var.container_port}"
-      ASPNETCORE_ENVIRONMENT   = var.aspnetcore_environment
-      Hosting__Https           = "false"
+      GOOGLE_CLOUD_PROJECT   = var.project_id
+      ASPNETCORE_URLS        = "http://+:${var.container_port}"
+      ASPNETCORE_ENVIRONMENT = var.aspnetcore_environment
+      Hosting__Https         = "false"
+      # カスタムドメイン直下配信時は path_base=""（Hosting__PathBase 空）
+      Hosting__PathBase        = var.path_base
       Api__BaseUrl             = var.api_base_url
       OTEL_SERVICE_NAME        = var.otel_service_name
       OTEL_RESOURCE_ATTRIBUTES = var.otel_resource_attributes

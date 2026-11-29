@@ -2,6 +2,7 @@
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models.Database;
 using MeasurementSystemAPI.Models.Dto;
+using MeasurementSystemAPI.Security.Passwords;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -145,7 +146,7 @@ namespace MeasurementSystemAPI.Controllers
                 {
                     LoginId = model.LoginId,
                     Name = model.Name,
-                    Password = model.Password,
+                    Password = PasswordHasher.Hash(model.Password),
                     RoleId = role.Id,
                     DeleteFlag = false,
                     InsertUser = OperatorName,
@@ -212,7 +213,7 @@ namespace MeasurementSystemAPI.Controllers
             userTarget.Name = model.Name;
             if (!string.IsNullOrEmpty(model.NewPassword))
             {
-                userTarget.Password = model.NewPassword;
+                userTarget.Password = PasswordHasher.Hash(model.NewPassword);
             }
             userTarget.RoleId = role.Id;
             userTarget.UpdateDateTime = DateTime.Now;

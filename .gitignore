@@ -13,8 +13,18 @@ obj/
 **/*.tfstate
 **/*.tfstate.*
 **/*.tfvars
+**/*.tfvars.json
 **/tfplan
+**/tfplan-*
 !**/terraform.tfvars.example
+!**/envs/*.tfvars.example
+
+# Node
+**/node_modules/
+
+# Local secrets / environment overrides (domain, OAuth, etc.)
+**/.env
+!**/.env.example
 
 # Local API secrets. See appsettings.example.json.
 MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI/appsettings.json

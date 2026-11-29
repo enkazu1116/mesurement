@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "mesurement-system"
+  },
+  "targets": {
+    "mesurement-system": {
+      "hosting": {
+        "authui": [
+          "mesurement-system-authui"
+        ]
+      }
+    }
+  }
+}

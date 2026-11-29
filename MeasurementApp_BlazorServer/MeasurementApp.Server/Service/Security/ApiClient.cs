@@ -3,8 +3,7 @@
 namespace MeasurementApp.Service
 {
     /// <summary>
-    /// Blazor Server向け：IAP JWT を WebAPI へ転送するためのラッパー。
-    /// 旧 Bearer（Users/authenticate 発行 JWT）は使わない。
+    /// Blazor Server：IAP JWT を WebAPI へ転送するためのラッパー。
     /// </summary>
     public sealed class ApiClient
     {

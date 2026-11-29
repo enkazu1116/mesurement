@@ -30,14 +30,14 @@ variable "google_idp_client_secret" {
 
 variable "saml_providers" {
   type = list(object({
-    name              = string
-    display_name      = string
-    idp_entity_id     = string
-    sso_url           = string
-    sp_entity_id      = string
-    callback_uri      = string
-    idp_certificates  = list(string)
-    sign_request      = optional(bool, true)
+    name             = string
+    display_name     = string
+    idp_entity_id    = string
+    sso_url          = string
+    sp_entity_id     = string
+    callback_uri     = string
+    idp_certificates = list(string)
+    sign_request     = optional(bool, true)
   }))
   default     = []
   description = "任意の SAML IdP 設定"
@@ -53,4 +53,10 @@ variable "oidc_providers" {
   }))
   default     = []
   description = "任意の OIDC IdP 設定"
+}
+
+variable "authorized_domains" {
+  type        = list(string)
+  default     = []
+  description = "Identity Platform 認可ドメイン（空なら Terraform で上書きしない）"
 }

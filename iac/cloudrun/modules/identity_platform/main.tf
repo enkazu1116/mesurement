@@ -2,7 +2,6 @@
  * Identity Platform（GCIP）の有効化。
  * Email/Password を標準で有効にし、SAML/OIDC は variables で任意追加。
  */
-
 resource "google_identity_platform_config" "default" {
   project = var.project_id
 
@@ -14,6 +13,9 @@ resource "google_identity_platform_config" "default" {
       password_required = true
     }
   }
+
+  # Firebase Hosting / アプリ独自ドメインを含める（空なら API 既定のまま）
+  authorized_domains = length(var.authorized_domains) > 0 ? var.authorized_domains : null
 }
 
 # Google IdP（会社 Google アカウント等）。有効時のみ。
@@ -33,10 +35,10 @@ resource "google_identity_platform_default_supported_idp_config" "google" {
 resource "google_identity_platform_inbound_saml_config" "saml" {
   for_each = { for p in var.saml_providers : p.name => p }
 
-  project     = var.project_id
-  name        = each.value.name
+  project      = var.project_id
+  name         = each.value.name
   display_name = each.value.display_name
-  enabled     = true
+  enabled      = true
 
   idp_config {
     idp_entity_id = each.value.idp_entity_id
@@ -63,12 +65,12 @@ resource "google_identity_platform_inbound_saml_config" "saml" {
 resource "google_identity_platform_oauth_idp_config" "oidc" {
   for_each = { for p in var.oidc_providers : p.name => p }
 
-  project      = var.project_id
-  name         = each.value.name
-  display_name = each.value.display_name
-  enabled      = true
-  client_id    = each.value.client_id
-  issuer       = each.value.issuer
+  project       = var.project_id
+  name          = each.value.name
+  display_name  = each.value.display_name
+  enabled       = true
+  client_id     = each.value.client_id
+  issuer        = each.value.issuer
   client_secret = each.value.client_secret
 
   depends_on = [google_identity_platform_config.default]

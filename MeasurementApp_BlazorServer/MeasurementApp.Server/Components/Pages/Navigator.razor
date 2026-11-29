@@ -18,8 +18,6 @@
 @inject DialogService DialogService
 @inject NotificationService NotificationService
 @inject IJSRuntime JS
-@inject AuthTokenStore AuthTokenStore
-@inject ITokenStore TokenStore
 
 <div class="navigator-page">
     <div class="navigator-toolbar">
@@ -1247,8 +1245,6 @@
 
     private async Task OnLogoutClickAsync()
     {
-        TokenStore.Clear();
-        await AuthTokenStore.ClearAsync();
         HeaderService.loginModel = new LoginViewModel();
         NavigationManager.NavigateTo("/", forceLoad: true);
     }

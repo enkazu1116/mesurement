@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using MeasurementSystemAPI.Security.Iap;
 using Xunit;
 
 namespace MeasurementSystemAPI.Tests;
@@ -95,6 +94,38 @@ public sealed class IapSecurityE2eTests : IClassFixture<ApiWebApplicationFactory
     {
         var client = _factory.CreateClient();
         var jwt = _factory.CreateValidIapJwt(provider: "google.com");
+        client.DefaultRequestHeaders.TryAddWithoutValidation(
+            IapJwtValidator.AssertionHeaderName,
+            jwt);
+
+        var response = await client.GetAsync("/api/MCustomers");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /**
+     * SAML IdP 経由の gcip でも業務 API に入れる
+     */
+    [Fact]
+    public async Task E2E_valid_saml_iap_jwt_returns_customers()
+    {
+        var client = _factory.CreateClient();
+        var jwt = _factory.CreateValidIapJwt(provider: "saml.corp");
+        client.DefaultRequestHeaders.TryAddWithoutValidation(
+            IapJwtValidator.AssertionHeaderName,
+            jwt);
+
+        var response = await client.GetAsync("/api/MCustomers");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /**
+     * OIDC IdP 経由の gcip でも業務 API に入れる
+     */
+    [Fact]
+    public async Task E2E_valid_oidc_iap_jwt_returns_customers()
+    {
+        var client = _factory.CreateClient();
+        var jwt = _factory.CreateValidIapJwt(provider: "oidc.corp");
         client.DefaultRequestHeaders.TryAddWithoutValidation(
             IapJwtValidator.AssertionHeaderName,
             jwt);

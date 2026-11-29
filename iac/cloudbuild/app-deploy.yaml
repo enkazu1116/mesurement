@@ -1,0 +1,146 @@
+# アプリを Artifact Registry へ push し、Cloud Run サービスを更新する
+# 前提: iac/cloudrun で AR / Cloud Run（ms-<env>-api / ms-<env>-app）作成済み
+#
+# Substitutions:
+#   _ENVIRONMENT = dev | prod
+#   _REGION      = asia-northeast1
+#
+# イメージ:
+#   ${_REGION}-docker.pkg.dev/$PROJECT_ID/ms-${_ENVIRONMENT}-images/mesurement-system:${_ENVIRONMENT}
+#   ${_REGION}-docker.pkg.dev/$PROJECT_ID/ms-${_ENVIRONMENT}-images/mesurement-system-app:${_ENVIRONMENT}
+# 加えて SHORT_SHA タグも付与する。
+
+substitutions:
+  _ENVIRONMENT: "dev"
+  _REGION: "asia-northeast1"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+
+steps:
+  - id: resolve-names
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        ENV="${_ENVIRONMENT}"
+        REGION="${_REGION}"
+        AR_HOST="${REGION}-docker.pkg.dev"
+        REPO="ms-${ENV}-images"
+        API_IMG="${AR_HOST}/${PROJECT_ID}/${REPO}/mesurement-system"
+        APP_IMG="${AR_HOST}/${PROJECT_ID}/${REPO}/mesurement-system-app"
+        SHA="${SHORT_SHA:-manual}"
+        {
+          echo "AR_HOST=${AR_HOST}"
+          echo "REPO=${REPO}"
+          echo "API_IMAGE_ENV=${API_IMG}:${ENV}"
+          echo "API_IMAGE_SHA=${API_IMG}:${SHA}"
+          echo "APP_IMAGE_ENV=${APP_IMG}:${ENV}"
+          echo "APP_IMAGE_SHA=${APP_IMG}:${SHA}"
+          echo "API_SERVICE=ms-${ENV}-api"
+          echo "APP_SERVICE=ms-${ENV}-app"
+          echo "REGION=${REGION}"
+          echo "ENV=${ENV}"
+        } > /workspace/deploy.env
+        cat /workspace/deploy.env
+
+  - id: api-tests
+    name: mcr.microsoft.com/dotnet/sdk:8.0
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        dotnet test \
+          MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/MeasurementSystemAPI.Tests.csproj \
+          --configuration Release \
+          --nologo
+
+  - id: build-api-image
+    name: gcr.io/cloud-builders/docker
+    dir: MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+        docker build --platform=linux/amd64 \
+          -t "${API_IMAGE_ENV}" \
+          -t "${API_IMAGE_SHA}" \
+          .
+
+  - id: build-blazor-image
+    name: gcr.io/cloud-builders/docker
+    dir: MeasurementApp_BlazorServer/MeasurementApp.Server
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+        docker build --platform=linux/amd64 \
+          -t "${APP_IMAGE_ENV}" \
+          -t "${APP_IMAGE_SHA}" \
+          .
+
+  - id: docker-auth
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+        gcloud auth configure-docker "${AR_HOST}" --quiet
+
+  - id: push-images
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+        docker push "${API_IMAGE_ENV}"
+        docker push "${API_IMAGE_SHA}"
+        docker push "${APP_IMAGE_ENV}"
+        docker push "${APP_IMAGE_SHA}"
+
+  - id: deploy-cloud-run
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+
+        echo "Updating Cloud Run ${API_SERVICE} → ${API_IMAGE_ENV}"
+        gcloud run services update "${API_SERVICE}" \
+          --project="${PROJECT_ID}" \
+          --region="${REGION}" \
+          --image="${API_IMAGE_ENV}" \
+          --quiet
+
+        echo "Updating Cloud Run ${APP_SERVICE} → ${APP_IMAGE_ENV}"
+        gcloud run services update "${APP_SERVICE}" \
+          --project="${PROJECT_ID}" \
+          --region="${REGION}" \
+          --image="${APP_IMAGE_ENV}" \
+          --quiet
+
+        echo "Deployed ${ENV}:"
+        echo "  API:  ${API_IMAGE_ENV}"
+        echo "  App:  ${APP_IMAGE_ENV}"
+        echo "  SHA:  ${API_IMAGE_SHA} / ${APP_IMAGE_SHA}"
+
+timeout: 3600s

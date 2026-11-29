@@ -5,54 +5,131 @@
 ## 前提
 
 1. `iac/bootstrap` で tfstate GCS（CMEK）を作成済み
-2. Artifact Registry へイメージを push 済み
-   - API: `…/<project_id>-images/<project_id>:<env>`
-   - Blazor: `…/<project_id>-images/<project_id>-app:<env>`
+2. Artifact Registry へイメージを push 済み（Cloud Run 作成時）
+   - API: `…/ms-<env>-images/mesurement-system:<env>`
+   - Blazor: `…/ms-<env>-images/mesurement-system-app:<env>`
+3. CI 経由の場合は [`iac/cicd`](../cicd) をセットアップ済み（下記「CI フロー」）
 
-## Apply
+## 2 ステージ構成（dev / prod）
+
+同一モジュール群を、**state・tfvars・リソース名**でステージ分離します。同一 GCP プロジェクトでも共存できます。
+
+| 項目 | dev | prod |
+|------|-----|------|
+| state prefix | `cloudrun/dev` | `cloudrun/prod` |
+| tfvars | [`envs/dev.tfvars`](envs/dev.tfvars) | [`envs/prod.tfvars`](envs/prod.tfvars) |
+| backend hcl | [`backends/dev.hcl`](backends/dev.hcl) | [`backends/prod.hcl`](backends/prod.hcl) |
+| 名前プレフィックス | `ms-dev` | `ms-prod` |
+| Cloud Run | `ms-dev-api` / `ms-dev-app` | `ms-prod-api` / `ms-prod-app` |
+| Cloud SQL | `ms-dev-db` | `ms-prod-db` |
+| VPC CIDR | `10.10.0.0/24` | `10.20.0.0/24` |
+| プロジェクト共通（ログ保持・監査） | 管理しない | 管理する |
+
+プロジェクト共通の制約:
+
+- **Identity Platform** は GCP プロジェクトに 1 系統。dev / prod の両方で有効にする場合は **ステージごとに別 `project_id`（別 GCP プロジェクト）** にする。同一プロジェクトの両 state から `enable_identity_platform=true` にすると設定が取り合いになる。
+- 同一プロジェクトに同居させる場合でも、アプリ（Cloud Run / SQL 等）は `ms-<env>-*` で分離できるが、IdP は共有 1 系統になる。
+- `_Default` ログ保持・Cloud Run 監査設定は、同一プロジェクト同居時のみ `manage_*` で **どちらか一方**が管理。プロジェクトを分けるなら両方 `true` でよい。
+
+`project_id` / `alert_email` は `-var` または Secret Manager（CI）で渡します。
+
+### Identity Platform と Terraform state
+
+**state で管理してよい（推奨）**です。Email/Password・認可ドメイン・SAML/OIDC をコード化でき、環境差分も tfvars で追えます。
+
+注意点:
+
+1. `google_identity_platform_config` はプロジェクト singleton。**1 プロジェクト = 1 state 所有者**にする。
+2. IdP を持つスタックを `destroy` すると認証設定も消えるので、本番では削除保護・運用手順を別に持つ。
+3. より厳密に分けるなら `iac/cloudrun` から切り出し、`iac/identity` のような専用 state にする手もある（今は cloudrun スタック内で十分）。
+
+### 既存 state の移行（`prefix=cloudrun` → `cloudrun/dev`）
+
+以前の固定 prefix `cloudrun` を使っている場合、トリガー有効化前に移行します。
 
 ```bash
 cd iac/cloudrun
 
-terraform init -backend-config="bucket=${PROJECT_ID}-tfstate"
+terraform init \
+  -backend-config="bucket=${PROJECT_ID}-tfstate" \
+  -backend-config="prefix=cloudrun" \
+  -reconfigure
+terraform state pull > /tmp/cloudrun-state.json
 
-# 基盤のみ（SA / AR / Cloud SQL / GCS / Monitoring）。イメージ push 前。
-terraform apply \
-  -var="project_id=$PROJECT_ID" \
-  -var='environment=dev' \
-  -var='alert_email=ops@example.com'
-
-# イメージ push 後に Cloud Run を作成
-terraform apply \
-  -var="project_id=$PROJECT_ID" \
-  -var='environment=dev' \
-  -var='alert_email=ops@example.com' \
-  -var='deploy_cloud_run=true' \
-  -var='deploy_cloud_run_web=true'
+terraform init \
+  -backend-config=backends/dev.hcl \
+  -backend-config="bucket=${PROJECT_ID}-tfstate" \
+  -reconfigure
+terraform state push /tmp/cloudrun-state.json
+rm /tmp/cloudrun-state.json
 ```
+
+> リソース名が `ms-<env>-*` に変わったため、旧名のリソースは **置換（destroy/create）** になります。既存環境がある場合は計画的に移行してください。
+
+## 手動 Apply
+
+```bash
+cd iac/cloudrun
+export PROJECT_ID=your-project
+export ALERT_EMAIL=ops@example.com   # .env でも可
+
+# 推奨: ステージ指定ラッパ
+./scripts/tf-env.sh dev init -reconfigure
+./scripts/tf-env.sh dev plan
+./scripts/tf-env.sh dev apply
+
+./scripts/tf-env.sh prod init -reconfigure
+./scripts/tf-env.sh prod plan
+./scripts/tf-env.sh prod apply
+```
+
+イメージ push 後に `envs/<env>.tfvars` の `deploy_cloud_run` / `deploy_cloud_run_web` を `true` にして再 apply します。
 
 Blazor UI は IAP 有効時は output `blazor_https_url`、無効時は `app_base_url`（`https://…run.app/MeasurementSystem`）を開きます。
 
-## 認証（IAP + Identity Platform）
+## CI フロー（Cloud Build）
 
-構成: **Browser → HTTPS LB + IAP（Identity Platform）→ Blazor → API**（IAP JWT 転送）。API / Blazor とも `allUsers` invoker は付与しません。
+トリガー定義: [`iac/cicd`](../cicd)
 
-1. Identity Platform（既定で Email/Password 有効）  
-   `-var='enable_identity_platform=true'`  
+```text
+[インフラ] PR iac/** → plan(dev) → main → apply(dev) → 手動承認 → apply(prod)
+[アプリ]   PR app/** → test+build → main → deploy(dev) → 手動承認 → deploy(prod)
+```
+
+アプリデプロイ（`app-deploy-*`）は Artifact Registry へ push したうえで `ms-<env>-api` / `ms-<env>-app` のイメージを更新します。先に Cloud Run サービスが Terraform で存在している必要があります。
+
+詳細は [`iac/cicd/README.md`](../cicd/README.md)。
+
+## 認証（IAP + Identity Platform + Firebase Hosting ログイン）
+
+構成: **Browser → HTTPS LB → Cloud Armor（WAF）→ IAP →（未認証時）Firebase Hosting 公開ログイン → Identity Platform → IAP → Blazor → API**（IAP JWT 転送）。  
+API / Blazor とも `allUsers` invoker は付与しません。公開ログインだけが IAP の外にあります。
+
+Cloud Armor は `enable_iap_blazor=true` のとき Backend Service に付与されます（OWASP CRS 4.22 + IP レート制限）。dev は `cloud_armor_waf_preview=true`（ログのみ）、prod は遮断。
+
+ドメイン・OAuth など切り替えたい値は **`.env`** に置く（`.env.example` をコピー）。`BLAZOR_DOMAIN` を変えればホスト名を切り替えられる。  
+`scripts/with-env.sh` は `.env` の値を **`-var` で付与**するため、`envs/*.tfvars` より優先される。
+
+```bash
+cp .env.example .env   # BLAZOR_DOMAIN=enkazu97.uk など
+./scripts/with-env.sh terraform plan  -var-file=envs/dev.tfvars
+./scripts/with-env.sh terraform apply -var-file=envs/dev.tfvars
+```
+
+1. Identity Platform（dev / prod とも Email/Password 有効）  
+   各ステージの GCP プロジェクトで `enable_identity_platform=true`。  
    SAML/OIDC は `-var='saml_providers=...'` / `oidc_providers` で追加。
-2. IAP + LB（Blazor のみ）  
-   ```bash
-   terraform apply ... \
-     -var='enable_iap_blazor=true' \
-     -var='blazor_domain=app.example.com' \
-     -var='iap_oauth_client_id=...' \
-     -var='iap_oauth_client_secret=...'
-   ```
-3. DNS を output `blazor_lb_ip` に向け、証明書発行を待つ。
-4. output `iap_jwt_audience` を API へ注入（循環依存回避のため 2 回目 apply）  
-   `-var="iap_jwt_audience_override=$(terraform output -raw iap_jwt_audience)"`
+2. 公開ログイン（Firebase Hosting）  
+   `envs/dev.tfvars`（または `prod.tfvars`）に `enable_firebase_authui` / `firebase_authui_custom_domain` / `gcip_login_page_uri` を書く。  
+   静的 UI はリポジトリの [`authui/`](../../authui/) から `firebase deploy --only hosting`。
+3. IAP + LB（Blazor のみ）  
+   `.env` で `ENABLE_IAP_BLAZOR=true` と OAuth Client を設定してから apply。  
+   Cloudflare 等で `BLAZOR_DOMAIN` の A レコードを後述の LB IP に向ける（証明書発行までは **DNS only / 灰色クラウド**推奨）。
+4. DNS を output `blazor_lb_ip` に向け、証明書発行を待つ。
+5. output `iap_jwt_audience` を `.env` の `IAP_JWT_AUDIENCE_OVERRIDE` に入れて再 apply  
+   （循環依存回避のため 2 回目 apply）
 
-アプリ側: API は `x-goog-iap-jwt-assertion` を検証し `MUsers.LoginId` と email を紐付けます。Blazor はパスワードを収集せず、IAP JWT を API へ転送します。
+アプリ側: API は `x-goog-iap-jwt-assertion` を検証し `MUsers.LoginId` と email を紐付けます。Blazor はパスワードを収集せず、IAP JWT を API へ転送します。公開ログイン UI の詳細は [`authui/README.md`](../../authui/README.md)。
 
 ## Blazor 向け設定（`modules/blazor`）
 
@@ -65,6 +142,21 @@ Blazor UI は IAP 有効時は output `blazor_https_url`、無効時は `app_bas
 | 既定リソース | CPU `2` / メモリ `2Gi` |
 | probe | `/health` |
 
-本番ではコールドスタート回避のため `-var='web_min_instances=1'` を推奨します。
+本番ではコールドスタート回避のため `envs/prod.tfvars` の `web_min_instances=1` を推奨します。
 
 `deploy_cloud_run_web=true` のときは必ず `deploy_cloud_run=true` も指定します（`Api__BaseUrl` に API URL を渡すため）。
+
+## 予算アラート（FinOps）
+
+`billing_account_id` を渡すと、プロジェクト単位の月次予算を作成し、`alert_email` の Monitoring チャネルへ通知します。
+
+```bash
+terraform apply -var-file=envs/dev.tfvars \
+  -var='billing_account_id=XXXXXX-XXXXXX-XXXXXX' \
+  -var='monthly_budget_amount=15000'
+```
+
+- 実利用額: 50% / 90% / 100%
+- 予測額: 100%
+- `billing_account_id` が空のときは予算リソースを作らない
+- apply 実行者に Billing Account の予算作成権限が必要

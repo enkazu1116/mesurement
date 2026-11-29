@@ -1,0 +1,63 @@
+# PR（アプリ変更）→ テスト + イメージビルド（push / Cloud Run 更新なし）
+# Substitutions:
+#   _ENVIRONMENT = dev（タグ検証用。実デプロイはしない）
+#   _REGION      = asia-northeast1
+
+substitutions:
+  _ENVIRONMENT: "dev"
+  _REGION: "asia-northeast1"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: E2_HIGHCPU_8
+
+steps:
+  - id: api-tests
+    name: mcr.microsoft.com/dotnet/sdk:8.0
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        dotnet test \
+          MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/MeasurementSystemAPI.Tests.csproj \
+          --configuration Release \
+          --nologo
+
+  - id: blazor-tests
+    name: mcr.microsoft.com/dotnet/sdk:8.0
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        if [[ -f MeasurementApp_BlazorServer/MeasurementApp.Server.Tests/MeasurementApp.Server.Tests.csproj ]]; then
+          dotnet test \
+            MeasurementApp_BlazorServer/MeasurementApp.Server.Tests/MeasurementApp.Server.Tests.csproj \
+            --configuration Release \
+            --nologo
+        else
+          echo "Blazor tests project not found; skip"
+        fi
+
+  - id: build-api-image
+    name: gcr.io/cloud-builders/docker
+    dir: MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI
+    args:
+      - build
+      - --platform=linux/amd64
+      - -t
+      - mesurement-system:ci
+      - .
+
+  - id: build-blazor-image
+    name: gcr.io/cloud-builders/docker
+    dir: MeasurementApp_BlazorServer/MeasurementApp.Server
+    args:
+      - build
+      - --platform=linux/amd64
+      - -t
+      - mesurement-system-app:ci
+      - .
+
+timeout: 3600s

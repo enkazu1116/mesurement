@@ -1,13 +1,21 @@
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Configuration
 @namespace MeasurementApp.Pages
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject IConfiguration Configuration
+@{
+    var configured = Configuration["Hosting:PathBase"];
+    var baseHref = string.IsNullOrWhiteSpace(configured) || configured == "/"
+        ? "/"
+        : configured.TrimEnd('/') + "/";
+}
 
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <base href="/MeasurementSystem/" />
+    <base href="@baseHref" />
     <link href="css/site.css" rel="stylesheet" />
     <link href="MeasurementApp.Server.styles.css" rel="stylesheet" />
     <component type="typeof(HeadOutlet)" render-mode="ServerPrerendered" />

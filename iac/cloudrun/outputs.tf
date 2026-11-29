@@ -1,3 +1,13 @@
+output "environment" {
+  value       = var.environment
+  description = "ステージ名（dev | prod）"
+}
+
+output "name_prefix" {
+  value       = local.name_prefix
+  description = "リソース名プレフィックス（ms-<env>）"
+}
+
 output "service_url" {
   value       = var.deploy_cloud_run ? module.api[0].service_url : "Not deployed yet"
   description = "URL of the Cloud Run API service"
@@ -43,6 +53,11 @@ output "alert_notification_channel" {
   description = "Monitoring notification channel ID"
 }
 
+output "billing_budget_name" {
+  value       = module.monitoring.billing_budget_name
+  description = "Cloud Billing Budget 名（billing_account_id 未指定時は null）"
+}
+
 output "cloud_sql_connection_name" {
   value       = module.db.connection_name
   description = "Cloud SQL connection name for Auth Proxy"
@@ -56,6 +71,21 @@ output "cloud_sql_database_name" {
 output "db_admin_password_secret_id" {
   value       = module.db.admin_password_secret_id
   description = "Secret Manager secret_id for DB admin password"
+}
+
+output "db_connection_string_secret_id" {
+  value       = module.db.connection_string_secret_id
+  description = "Secret Manager secret_id for API ConnectionStrings__DefaultConnection"
+}
+
+output "vpc_network_name" {
+  value       = module.network.network_name
+  description = "VPC network for Cloud SQL Private IP / Cloud Run Direct VPC"
+}
+
+output "vpc_subnet_name" {
+  value       = module.network.subnet_name
+  description = "Subnet for Cloud Run Direct VPC egress"
 }
 
 output "gcs_image_bucket" {
@@ -81,4 +111,19 @@ output "blazor_https_url" {
 output "iap_jwt_audience" {
   value       = var.enable_iap_blazor && var.deploy_cloud_run_web ? module.iap_blazor[0].iap_audience : "IAP LB not enabled"
   description = "API の IapJwt__Audience に設定する値（iap_jwt_audience_override へ渡す）"
+}
+
+output "cloud_armor_policy_name" {
+  value       = var.enable_iap_blazor && var.deploy_cloud_run_web && var.enable_cloud_armor ? module.iap_blazor[0].cloud_armor_policy_name : null
+  description = "Cloud Armor security policy 名"
+}
+
+output "firebase_authui_url" {
+  value       = var.enable_firebase_authui ? module.firebase_authui[0].login_page_uri_hint : "Firebase authui not enabled"
+  description = "公開ログイン URL（GCIP_LOGIN_PAGE_URI に設定）"
+}
+
+output "firebase_authui_site_id" {
+  value       = var.enable_firebase_authui ? module.firebase_authui[0].site_id : "Firebase authui not enabled"
+  description = "Firebase Hosting site ID"
 }

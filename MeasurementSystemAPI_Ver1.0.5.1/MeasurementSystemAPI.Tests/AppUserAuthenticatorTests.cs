@@ -1,4 +1,3 @@
-using MeasurementSystemAPI.Security.Iap;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 

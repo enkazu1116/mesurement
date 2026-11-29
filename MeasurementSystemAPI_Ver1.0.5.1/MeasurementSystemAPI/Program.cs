@@ -1,7 +1,8 @@
 using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Observability;
-using MeasurementSystemAPI.Security.Iap;
+using MeasurementSystemAPI.Security.Iap.Authentication;
+using MeasurementSystemAPI.Security.Iap.Jwt;
 using MeasurementSystemAPI.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;

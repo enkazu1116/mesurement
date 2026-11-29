@@ -1,5 +1,4 @@
 using MeasurementSystemAPI.Models.Database;
-using MeasurementSystemAPI.Security.Iap;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 

@@ -57,6 +57,18 @@ resource "google_cloud_run_v2_service" "this" {
     # リクエスト単位のレイテンシ等を Cloud Trace に寄せやすくする
     execution_environment = "EXECUTION_ENVIRONMENT_GEN2"
 
+    # Cloud SQL Private IP 到達用 Direct VPC egress
+    dynamic "vpc_access" {
+      for_each = var.vpc_network != "" && var.vpc_subnetwork != "" ? [1] : []
+      content {
+        egress = var.vpc_egress
+        network_interfaces {
+          network    = var.vpc_network
+          subnetwork = var.vpc_subnetwork
+        }
+      }
+    }
+
     containers {
       name       = "api"
       image      = var.image

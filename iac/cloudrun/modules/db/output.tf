@@ -40,3 +40,9 @@ output "unix_socket_path" {
   value       = "/cloudsql/${google_sql_database_instance.mesurement_db_instance.connection_name}"
   description = "Cloud Run 上の Unix socket パス（Postgres host に指定）"
 }
+
+output "connection_string_secret_id" {
+  value       = google_secret_manager_secret.connection_string.secret_id
+  description = "Npgsql 接続文字列（Unix socket）の Secret Manager secret_id"
+  depends_on  = [google_secret_manager_secret_version.connection_string]
+}

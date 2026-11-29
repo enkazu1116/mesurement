@@ -16,12 +16,16 @@ resource "google_sql_database_instance" "mesurement_db_instance" {
     disk_type         = "PD_SSD"
 
     ip_configuration {
-      # Cloud Run の Cloud SQL コネクタ利用時は Authorized networks 不要
-      ipv4_enabled = true
+      # Private IP のみ（Public IP なし）。Cloud Run は Auth Proxy + Direct VPC で到達
+      ipv4_enabled                                  = false
+      private_network                               = var.private_network_id
+      enable_private_path_for_google_cloud_services = true
     }
 
     backup_configuration {
-      enabled = false
+      enabled                        = var.backup_enabled
+      point_in_time_recovery_enabled = var.backup_enabled
+      start_time                     = "17:00"
     }
   }
 }
@@ -86,4 +90,25 @@ resource "google_sql_user" "member_user" {
   name     = "member"
   password = random_password.member.result
   instance = google_sql_database_instance.mesurement_db_instance.name
+}
+
+# Cloud Run / ASP.NET Core: ConnectionStrings__DefaultConnection 用
+# Host は Auth Proxy の Unix socket（/cloudsql/PROJECT:REGION:INSTANCE）
+resource "google_secret_manager_secret" "connection_string" {
+  project   = var.project_id
+  secret_id = "${var.instance_name}-connection-string"
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "connection_string" {
+  secret = google_secret_manager_secret.connection_string.id
+  secret_data = join(";", [
+    "Host=/cloudsql/${google_sql_database_instance.mesurement_db_instance.connection_name}",
+    "Username=${google_sql_user.admin_user.name}",
+    "Password=${random_password.admin.result}",
+    "Database=${google_sql_database.main.name}",
+  ])
 }

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using MeasurementSystemAPI.Security.Iap;
 using MeasurementSystemAPI.Services;
 using Xunit;
 

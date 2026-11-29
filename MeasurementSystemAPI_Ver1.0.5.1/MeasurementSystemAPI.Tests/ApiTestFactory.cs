@@ -1,5 +1,4 @@
 using MeasurementSystemAPI.Controllers;
-using MeasurementSystemAPI.Security.Iap;
 using MeasurementSystemAPI.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

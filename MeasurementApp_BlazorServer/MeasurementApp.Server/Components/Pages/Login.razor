@@ -1,5 +1,6 @@
 @page "/"
 @using MeasurementApp.Components.Layout
+@using Microsoft.AspNetCore.Components
 @layout LoginLayout
 @inject NavigationManager NavigationManager
 @inject HeaderService HeaderService
@@ -20,22 +21,14 @@
             <RadzenAlert Severity="AlertSeverity.Error" Style="margin-bottom:12px;">
                 @errorMessage
             </RadzenAlert>
-        }
-        else if (isBusy)
-        {
-            <p>認証を確認しています…</p>
+            <p class="muted">
+                サインインは Firebase Hosting 上の公開ログイン（Identity Platform）で行います。
+                IAP 経由で再度アクセスしてください。
+            </p>
         }
         else
         {
-            <p>
-                このアプリは Identity Platform / IAP で保護されています。
-                Google Cloud のログイン画面でサインインしてください。
-            </p>
-            <RadzenButton Text="続行"
-                          Icon="login"
-                          ButtonStyle="ButtonStyle.Primary"
-                          Click="HandleContinue"
-                          Style="display:block; margin:30px auto 0;" />
+            <p>アプリへ入室しています…</p>
         }
 
         <div class="foot-note">
@@ -46,43 +39,34 @@
 
 @code {
     private string? errorMessage;
-    private bool isBusy;
 
+    /*
+     * IAP JWT があれば即 Navigator へ。方式選択 UI は Firebase Hosting（authui）側。
+     */
     protected override async Task OnInitializedAsync()
     {
-        // IAP 通過済みならそのままアプリへ
-        await TryEnterAsync();
-    }
-
-    private async Task HandleContinue()
-    {
-        await TryEnterAsync();
-    }
-
-    private async Task TryEnterAsync()
-    {
         errorMessage = null;
-        isBusy = true;
         try
         {
             var loginResult = await loginService.Login();
             if (loginResult is not null && IapStore.HasAssertion)
             {
                 HeaderService.loginModel = loginResult;
+                // .NET 8以降のライフサイクル中遷移で NavigationException が投げられるため、再スローする。
                 NavigationManager.NavigateTo("Navigator", forceLoad: false);
                 return;
             }
 
-            errorMessage = "IAP による認証情報が見つかりません。Identity Platform でサインインしてください。";
+            errorMessage = "IAP による認証情報が見つかりません。";
+        }
+        catch (NavigationException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
             errorMessage = "認証の確認に失敗しました。時間をおいて再度お試しください。";
             Console.Error.WriteLine(ex);
-        }
-        finally
-        {
-            isBusy = false;
         }
     }
 }

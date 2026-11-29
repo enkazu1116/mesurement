@@ -4,6 +4,7 @@ using System.Text;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models;
 using MeasurementSystemAPI.Models.Database;
+using MeasurementSystemAPI.Security.Passwords;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -28,10 +29,9 @@ namespace MeasurementSystemAPI.Services
 
         public async Task<LoginViewModel?> Authenticate(string username, string password)
         {
-            // TODO: 本番はハッシュ照合にする（今は平文照合）
             var user = await _context.MUsers
-                .SingleOrDefaultAsync(x => x.LoginId == username && x.Password == password);
-            if (user == null)
+                .SingleOrDefaultAsync(x => x.LoginId == username && !x.DeleteFlag);
+            if (user is null || !PasswordHasher.Verify(password, user.Password))
             {
                 return null;
             }
