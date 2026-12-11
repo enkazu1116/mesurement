@@ -626,9 +626,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.ToTable("t_window_detail");
 
-            entity.Property(e => e.Id)
-                .HasDefaultValueSql("nextval('t_window_number_id_seq'::regclass)")
-                .HasColumnName("id");
+            // 旧 DB は別テーブル名のシーケンス（t_window_number_id_seq）を流用していたが、
+            // マイグレーションからは他テーブルと同じ identity 列として作成する
+            entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.An).HasColumnName("an");
             entity.Property(e => e.BaggageStatus)
                 .HasColumnType("character varying")
@@ -804,6 +804,12 @@ public partial class ApplicationDbContext : DbContext
                 .HasMaxLength(32)
                 .HasColumnName("update_user");
             entity.Property(e => e.WindowNumberId).HasColumnName("window_number_id");
+
+            // 旧 SQL（Sql/20260427_create_t_window_placement.sql）と同じ制約名・NO ACTION
+            entity.HasOne(d => d.WindowNumber).WithMany(p => p.TWindowPlacements)
+                .HasForeignKey(d => d.WindowNumberId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_window_placement_window_number");
         });
 
         modelBuilder.Entity<TWindowPlacementTemplate>(entity =>
@@ -833,6 +839,11 @@ public partial class ApplicationDbContext : DbContext
                 .HasMaxLength(32)
                 .HasColumnName("update_user");
             entity.Property(e => e.WindowNumberTemplateId).HasColumnName("window_number_template_id");
+
+            entity.HasOne(d => d.WindowNumberTemplate).WithMany(p => p.TWindowPlacementTemplates)
+                .HasForeignKey(d => d.WindowNumberTemplateId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_window_placement_template_window_number_template");
         });
 
         OnModelCreatingPartial(modelBuilder);

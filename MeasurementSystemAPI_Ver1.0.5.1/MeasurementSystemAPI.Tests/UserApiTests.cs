@@ -182,8 +182,8 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
             .SingleAsync(row => row.LoginId == testCase.LoginId);
         Assert.Equal(testCase.Name, user.Name);
         Assert.False(user.DeleteFlag);
-        Assert.Equal("integration-worker", user.InsertUser);
-        Assert.Equal("integration-worker", user.UpdateUser);
+        Assert.Equal("it-worker", user.InsertUser);
+        Assert.Equal("it-worker", user.UpdateUser);
     }
 
     /**

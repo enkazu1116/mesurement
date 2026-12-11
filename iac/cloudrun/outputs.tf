@@ -73,9 +73,9 @@ output "db_admin_password_secret_id" {
   description = "Secret Manager secret_id for DB admin password"
 }
 
-output "db_connection_string_secret_id" {
-  value       = module.db.connection_string_secret_id
-  description = "Secret Manager secret_id for API ConnectionStrings__DefaultConnection"
+output "db_iam_user_names" {
+  value       = module.db.iam_user_names
+  description = "IAM DB ユーザー名（api / migrator）"
 }
 
 output "vpc_network_name" {
@@ -126,4 +126,9 @@ output "firebase_authui_url" {
 output "firebase_authui_site_id" {
   value       = var.enable_firebase_authui ? module.firebase_authui[0].site_id : "Firebase authui not enabled"
   description = "Firebase Hosting site ID"
+}
+
+output "migrate_job_name" {
+  value       = var.deploy_cloud_run ? google_cloud_run_v2_job.migrate[0].name : null
+  description = "スキーマ移行ジョブ名（Cloud Build から実行）"
 }

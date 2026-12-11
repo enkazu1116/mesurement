@@ -1,5 +1,7 @@
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Respawn;
+using Respawn.Graph;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -16,8 +18,9 @@ public sealed class PostgreSqlCollection : ICollectionFixture<PostgreSqlFixture>
 
 /**
  * 統合テストでは、DBコンテナを用意し、そのテストDBを利用してDBを接続したテストを実施する。
- * そのため、Postgresのライフタイムを定義する
- * NuGetからRespawnをインストールした上でのテストとなる。
+ * スキーマは本番と同じ EF Core Migrations（MeasurementSystem.Data/Migrations）で作成するため、
+ * マイグレーション自体もここで毎回検証される。
+ * テストごとのデータ初期化は Respawn で行う（マイグレーション履歴テーブルは残す）。
  */
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {
@@ -33,7 +36,6 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
                 .WithDatabase("postgres")
                 .WithUsername("postgres")
                 .WithPassword("integration-test-only")
-                .WithResourceMapping(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mss_db_20261105.sql")), "/tmp/mss_db.dump")
                 .Build();
         }
     }
@@ -47,13 +49,15 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         if (_postgres is not null)
         {
             await _postgres.StartAsync();
-            var restore = await _postgres.ExecAsync(new[]
-            {
-                "pg_restore", "--schema-only", "--no-owner", "--no-privileges",
-                "-U", "postgres", "-d", "postgres", "/tmp/mss_db.dump"
-            });
-            if (restore.ExitCode != 0)
-                throw new InvalidOperationException($"Could not restore PostgreSQL test schema: {restore.Stderr}");
+        }
+
+        // 本番と同じマイグレーションでスキーマを作る
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(ConnectionString)
+            .Options;
+        await using (var db = new ApplicationDbContext(options))
+        {
+            await db.Database.MigrateAsync();
         }
 
         // コネクションの確立
@@ -62,7 +66,8 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = new[] { "public" }
+            SchemasToInclude = new[] { "public" },
+            TablesToIgnore = new Table[] { "__EFMigrationsHistory" }
         });
 
         await ResetAsync();

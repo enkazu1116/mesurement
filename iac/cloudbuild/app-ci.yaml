@@ -40,14 +40,29 @@ steps:
           echo "Blazor tests project not found; skip"
         fi
 
+  # API / Migrator は Data プロジェクトを共有するため、コンテキストは MeasurementSystemAPI_Ver1.0.5.1/
   - id: build-api-image
     name: gcr.io/cloud-builders/docker
-    dir: MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI
+    dir: MeasurementSystemAPI_Ver1.0.5.1
     args:
       - build
       - --platform=linux/amd64
+      - -f
+      - MeasurementSystemAPI/Dockerfile
       - -t
       - mesurement-system:ci
+      - .
+
+  - id: build-migrator-image
+    name: gcr.io/cloud-builders/docker
+    dir: MeasurementSystemAPI_Ver1.0.5.1
+    args:
+      - build
+      - --platform=linux/amd64
+      - -f
+      - MeasurementSystem.Migrator/Dockerfile
+      - -t
+      - mesurement-system-migrator:ci
       - .
 
   - id: build-blazor-image

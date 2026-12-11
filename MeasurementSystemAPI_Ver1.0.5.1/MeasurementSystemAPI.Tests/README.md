@@ -1,6 +1,6 @@
 # MeasurementSystemAPI integration tests
 
-These tests exercise the API over HTTP against an isolated PostgreSQL 16 container. Docker is required. The fixture restores the schema only from the repository's PostgreSQL custom-format dump; tests do not connect to the configured application database and do not import production rows.
+These tests exercise the API over HTTP against an isolated PostgreSQL 16 container. Docker is required. The fixture builds the schema by applying the EF Core migrations in `MeasurementSystem.Data/Migrations` (the same ones the `ms-<env>-migrate` Cloud Run job applies), so every run also verifies the migrations. Tests do not connect to the configured application database and do not import production rows.
 
 Run from this directory:
 

@@ -91,11 +91,38 @@ resource "google_project_iam_member" "api_trace_agent" {
   member  = "serviceAccount:${google_service_account.mesurement_system_api.email}"
 }
 
-# Cloud SQL Auth Proxy（Cloud Run 組み込みコネクタ）用
+# Cloud SQL IAM データベース認証（パスワードなしで Private IP へ接続）
 resource "google_project_iam_member" "api_cloudsql_client" {
   project = var.project_id
   role    = "roles/cloudsql.client"
   member  = "serviceAccount:${google_service_account.mesurement_system_api.email}"
+}
+
+resource "google_project_iam_member" "api_cloudsql_instance_user" {
+  project = var.project_id
+  role    = "roles/cloudsql.instanceUser"
+  member  = "serviceAccount:${google_service_account.mesurement_system_api.email}"
+}
+
+# スキーマ移行（Cloud Run Jobs: ms-<env>-migrate）用 SA。DDL を持つのはこの SA だけ
+resource "google_service_account" "migrator" {
+  account_id   = local.migrator_sa_account_id
+  display_name = "Mesurement System Migrator (${var.environment})"
+  description  = "Cloud Run Job SA for EF Core migrations (${var.environment})"
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_project_iam_member" "migrator_roles" {
+  for_each = toset([
+    "roles/cloudsql.client",
+    "roles/cloudsql.instanceUser",
+    "roles/logging.logWriter",
+  ])
+
+  project = var.project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.migrator.email}"
 }
 
 # Blazor Server 用ランタイム SA
@@ -150,24 +177,27 @@ resource "google_artifact_registry_repository" "mesurement-system-registry" { # 
 
 locals {
   # 同一 GCP プロジェクト上でも stage 衝突しないよう ms-<env> で揃える
-  name_prefix          = "ms-${var.environment}"
-  api_service_name     = "${local.name_prefix}-api"
-  app_service_name     = "${local.name_prefix}-app"
-  api_sa_account_id    = "${local.name_prefix}-api"
-  app_sa_account_id    = "${local.name_prefix}-app"
-  artifact_registry_id = "${local.name_prefix}-images"
-  db_instance_name     = var.db_instance_name != "" ? var.db_instance_name : "${local.name_prefix}-db"
-  network_name         = "${local.name_prefix}-vpc"
-  subnet_name          = "${local.name_prefix}-subnet"
-  psa_range_name       = "${local.name_prefix}-psa"
+  name_prefix            = "ms-${var.environment}"
+  api_service_name       = "${local.name_prefix}-api"
+  app_service_name       = "${local.name_prefix}-app"
+  api_sa_account_id      = "${local.name_prefix}-api"
+  app_sa_account_id      = "${local.name_prefix}-app"
+  migrator_sa_account_id = "${local.name_prefix}-migrator"
+  migrate_job_name       = "${local.name_prefix}-migrate"
+  artifact_registry_id   = "${local.name_prefix}-images"
+  db_instance_name       = var.db_instance_name != "" ? var.db_instance_name : "${local.name_prefix}-db"
+  network_name           = "${local.name_prefix}-vpc"
+  subnet_name            = "${local.name_prefix}-subnet"
+  psa_range_name         = "${local.name_prefix}-psa"
   subnet_cidr = var.network_subnet_cidr != "" ? var.network_subnet_cidr : (
     var.environment == "prod" ? "10.20.0.0/24" : "10.10.0.0/24"
   )
   gcs_images_name = "${var.project_id}-${local.name_prefix}-images"
   gcs_pdfs_name   = "${var.project_id}-${local.name_prefix}-pdfs"
 
-  api_image = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.mesurement-system-registry.repository_id}/mesurement-system:${var.environment}" # pragma: allowlist secret
-  app_image = replace(local.api_image, ":${var.environment}", "-app:${var.environment}")
+  api_image      = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.mesurement-system-registry.repository_id}/mesurement-system:${var.environment}" # pragma: allowlist secret
+  app_image      = replace(local.api_image, ":${var.environment}", "-app:${var.environment}")
+  migrator_image = replace(local.api_image, ":${var.environment}", "-migrator:${var.environment}")
   # IAP aud は LB 作成後に output を見て iap_jwt_audience_override へ渡す（循環依存回避）
   iap_jwt_audience = var.iap_jwt_audience_override
 
@@ -230,6 +260,12 @@ module "db" {
   backup_enabled      = var.db_backup_enabled
   private_network_id  = module.network.network_id
 
+  # パスワードなしで接続する IAM DB ユーザー（論理名 → SA）
+  iam_service_account_emails = {
+    api      = google_service_account.mesurement_system_api.email
+    migrator = google_service_account.migrator.email
+  }
+
   # PSA（VPC peering）完了後に Private IP インスタンスを作成
   depends_on = [
     google_project_service.apis,
@@ -267,14 +303,6 @@ module "gcs_pdfs" {
   depends_on = [google_project_service.apis]
 }
 
-# Cloud Run ランタイム SA が接続文字列 Secret を読めるようにする
-resource "google_secret_manager_secret_iam_member" "api_db_connection_string" {
-  project   = var.project_id
-  secret_id = module.db.connection_string_secret_id
-  role      = "roles/secretmanager.secretAccessor"
-  member    = "serviceAccount:${google_service_account.mesurement_system_api.email}"
-}
-
 # Cloud Run API（モジュール化）
 # SA / IAM / Artifact Registry はルート側で管理し、email・image を渡す
 # Cloud SQL は Auth Proxy（Unix socket）+ Direct VPC egress で Private IP に接続
@@ -289,7 +317,8 @@ module "api" {
   service_account_email = google_service_account.mesurement_system_api.email
   allow_unauthenticated = false
 
-  cloud_sql_instances = [module.db.connection_name]
+  # Auth Proxy は使わず、Direct VPC egress で Cloud SQL の Private IP へ直接接続する
+  cloud_sql_instances = []
   vpc_network         = module.network.network_name
   vpc_subnetwork      = module.network.subnet_name
 
@@ -299,15 +328,15 @@ module "api" {
       Storage__ImageBucket = module.gcs_images.name
       Storage__PdfBucket   = module.gcs_pdfs.name
       IapJwt__Issuer       = "https://cloud.google.com/iap"
+      # Cloud SQL IAM DB 認証（Private IP 直結・トークンをパスワードとして使用）
+      Database__UseIamAuth = "true"
+      Database__Host       = module.db.private_ip_address
+      Database__Name       = module.db.database_name
+      Database__User       = module.db.iam_user_names["api"]
     },
     local.iap_jwt_audience != "" ? { IapJwt__Audience = local.iap_jwt_audience } : {}
   )
 
-  secret_env_vars = {
-    ConnectionStrings__DefaultConnection = {
-      secret = module.db.connection_string_secret_id
-    }
-  }
 
   depends_on = [
     module.db,
@@ -318,8 +347,8 @@ module "api" {
     google_project_iam_member.api_metric_writer,
     google_project_iam_member.api_trace_agent,
     google_project_iam_member.api_cloudsql_client,
+    google_project_iam_member.api_cloudsql_instance_user,
     google_project_iam_member.cloudrun_network_user,
-    google_secret_manager_secret_iam_member.api_db_connection_string,
   ]
 }
 # Cloud Run Blazor Server（modules/blazor）

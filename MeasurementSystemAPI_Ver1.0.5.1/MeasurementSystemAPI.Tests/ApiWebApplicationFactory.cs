@@ -26,6 +26,7 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
     public const string AdminLoginId = "adminuser";
     public const string AdminEmail = "adminuser@example.com";
     public const int AdminUserId = 1;
+    public const int ManagerRoleId = 2;
 
     public ApiWebApplicationFactory()
     {
@@ -78,11 +79,12 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         db.Database.EnsureCreated();
 
-        if (!db.MRoles.Any())
+        // EnsureCreated でマスタ（HasData: 1=ROLE_WORKER, 2=ROLE_MANAGER）が入る。無い場合だけ補う
+        if (!db.MRoles.Any(r => r.Id == ManagerRoleId))
         {
             db.MRoles.Add(new MRole
             {
-                Id = 1,
+                Id = ManagerRoleId,
                 Name = "ROLE_MANAGER",
                 DeleteFlag = false,
                 InsertUser = "e2e",
@@ -100,7 +102,7 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
                 LoginId = AdminLoginId,
                 Name = "E2E Admin",
                 Password = "unused",
-                RoleId = 1,
+                RoleId = ManagerRoleId,
                 DeleteFlag = false,
                 InsertUser = "e2e",
                 InsertDateTime = DateTime.UtcNow,

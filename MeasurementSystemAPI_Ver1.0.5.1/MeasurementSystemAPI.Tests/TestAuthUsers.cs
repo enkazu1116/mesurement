@@ -17,7 +17,8 @@ internal static class TestAuthUsers
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        // DB 列は timestamp without time zone のため Kind=Unspecified で入れる（Utc だと Npgsql が拒否する）
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         if (!db.MRoles.Any(r => r.Id == WorkerRoleId))
         {
@@ -53,7 +54,7 @@ internal static class TestAuthUsers
             {
                 Id = WorkerUserId,
                 LoginId = TestJwt.WorkerLoginId,
-                Name = "integration-worker",
+                Name = "it-worker",
                 Password = "unused",
                 RoleId = WorkerRoleId,
                 DeleteFlag = false,
@@ -70,7 +71,7 @@ internal static class TestAuthUsers
             {
                 Id = AdminUserId,
                 LoginId = TestJwt.AdminLoginId,
-                Name = "integration-admin",
+                Name = "it-admin",
                 Password = "unused",
                 RoleId = ManagerRoleId,
                 DeleteFlag = false,

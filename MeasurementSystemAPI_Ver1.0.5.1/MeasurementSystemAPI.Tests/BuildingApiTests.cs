@@ -182,7 +182,7 @@ public sealed class BuildingApiTests : IClassFixture<PostgreSqlFixture>, IDispos
             Assert.NotNull(row);
             Assert.Equal(testCase.BuildingNumber, row.BuildingNumber);
             Assert.Equal(testCase.BuildingName, row.BuildingName);
-            Assert.Equal("integration-worker", row.UpdateUser);
+            Assert.Equal("it-worker", row.UpdateUser);
         }
         else if (testCase.TargetId == 999)
         {
@@ -278,7 +278,7 @@ public sealed class BuildingApiTests : IClassFixture<PostgreSqlFixture>, IDispos
         {
             Assert.NotNull(row);
             Assert.True(row.DeleteFlag);
-            Assert.Equal("integration-worker", row.UpdateUser);
+            Assert.Equal("it-worker", row.UpdateUser);
         }
     }
 

@@ -42,3 +42,21 @@ variable "private_network_id" {
   type        = string
   description = "Cloud SQL Private IP 用 VPC ネットワーク ID（PSA 済み）"
 }
+
+variable "transaction_log_retention_days" {
+  type        = number
+  default     = 7
+  description = "PITR 用 WAL の保持日数（1〜7、Enterprise Edition）"
+}
+
+variable "retained_backups" {
+  type        = number
+  default     = 7
+  description = "保持する自動バックアップ世代数"
+}
+
+variable "iam_service_account_emails" {
+  type        = map(string)
+  default     = {}
+  description = "IAM DB ユーザーとして登録する SA（キーは論理名: api / migrator など）"
+}

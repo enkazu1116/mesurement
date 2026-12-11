@@ -31,9 +31,11 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+// Cloud Run では IAM DB 認証（Database:UseIamAuth）、ローカル / テストは接続文字列
+// （DI 解決時に組み立てる。WebApplicationFactory が差し込む設定も反映される）
+builder.Services.AddSingleton(sp => DatabaseConnection.BuildDataSource(sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddDbContext<ApplicationDbContext>(
-    options => options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"))
+    (sp, options) => DatabaseConnection.Configure(options, sp.GetRequiredService<IConfiguration>(), sp)
     );
 
 // CORSポリシーを追加

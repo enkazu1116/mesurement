@@ -8,8 +8,9 @@ namespace MeasurementSystemAPI.Tests;
  */
 internal static class TestJwt
 {
-    public const string WorkerLoginId = "integration-worker";
-    public const string AdminLoginId = "integration-admin";
+    // m_user.login_id は varchar(10)。テスト用 ID もこの長さに収める
+    public const string WorkerLoginId = "it-worker";
+    public const string AdminLoginId = "it-admin";
     public const string UnknownLoginId = "not-provisioned-user";
 
     private static readonly object Gate = new();

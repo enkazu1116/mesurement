@@ -179,7 +179,7 @@ public sealed class FloorPlanTemplateApiTests : IClassFixture<PostgreSqlFixture>
             var template = await db.MFloorPlanTemplates.AsNoTracking()
                 .SingleAsync(row => row.Id == testCase.TargetId);
             Assert.Equal(testCase.Name, template.FloorPlanTemplateName);
-            Assert.Equal("integration-worker", template.UpdateUser);
+            Assert.Equal("it-worker", template.UpdateUser);
             var activeCell = await db.TFloorPlanTemplateDisabledCells.AsNoTracking()
                 .SingleAsync(row => !row.DeleteFlag);
             Assert.Equal(testCase.DisabledRow, activeCell.RowNumber);

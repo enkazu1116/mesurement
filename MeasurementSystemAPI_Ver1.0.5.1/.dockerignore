@@ -1,0 +1,10 @@
+# ビルドコンテキストは MeasurementSystemAPI_Ver1.0.5.1/（API・Data・Migrator を同じコンテキストでビルドする）
+**/bin/
+**/obj/
+**/Logs/
+**/TestResults/
+MeasurementSystemAPI.Tests/
+**/appsettings.json
+**/appsettings.Development.json
+**/appsettings.*.json
+!**/appsettings.example.json

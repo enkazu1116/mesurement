@@ -100,6 +100,38 @@ Blazor UI は IAP 有効時は output `blazor_https_url`、無効時は `app_bas
 
 詳細は [`iac/cicd/README.md`](../cicd/README.md)。
 
+## DB スキーマ管理（EF Core Migrations + Cloud Run Jobs）
+
+スキーマの正本は `MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Data/Migrations` です。pg_dump や手書き SQL は使いません。
+
+```text
+app-deploy: test → build(api/app/migrator) → push → ms-<env>-migrate を実行（--wait）→ api/app を更新
+```
+
+- 移行ジョブ `ms-<env>-migrate`（[`migrate_job.tf`](migrate_job.tf)）は `MeasurementSystem.Migrator` を実行します。
+  1. （初回のみ意味がある）緊急用 `admin` で Migrator ロールに `public` スキーマの USAGE/CREATE を付与
+  2. `Database.MigrateAsync()`
+  3. API の IAM ロールに DML（SELECT/INSERT/UPDATE/DELETE）だけを付与（`ALTER DEFAULT PRIVILEGES` 込み）
+- ジョブが失敗した場合、アプリは更新されません。
+- **マイグレーションは expand/contract で書いてください。** 移行中も旧リビジョンが動いています。列の削除やリネームは「新しい列を追加 → アプリを切り替える → 次のリリースで古い列を削除」の 2 段階に分けます。
+
+マイグレーションの追加（.NET 8 SDK）:
+
+```bash
+cd MeasurementSystemAPI_Ver1.0.5.1
+dotnet ef migrations add <Name> --project MeasurementSystem.Data --startup-project MeasurementSystem.Data
+```
+
+### 接続方式（Cloud SQL IAM データベース認証）
+
+- API と Migrator は、Direct VPC egress で Cloud SQL の Private IP に直接接続します。**パスワードは使いません**。実行 SA の OAuth トークンをパスワードとして渡し、30 分ごとに更新します（`MeasurementSystem.Data/DatabaseConnection.cs`）。
+- DB ユーザーは SA ごとの IAM ユーザーです（`ms-<env>-api@<project>.iam`、`ms-<env>-migrator@<project>.iam`）。DDL を持つのは Migrator だけです。
+- `admin`（パスワードは Secret Manager の `<instance>-admin-password`）は、ブートストラップと緊急時専用です。読めるのは Migrator SA だけです。
+
+### バックアップ / PITR
+
+`db_backup_enabled = true`（prod）で、自動バックアップ（7 世代）と PITR（WAL 7 日保持）が有効になります。復元は Cloud SQL の「クローン（特定時点）」で別インスタンスに作成し、確認してから切り替えてください。
+
 ## 認証（IAP + Identity Platform + Firebase Hosting ログイン）
 
 構成: **Browser → HTTPS LB → Cloud Armor（WAF）→ IAP →（未認証時）Firebase Hosting 公開ログイン → Identity Platform → IAP → Blazor → API**（IAP JWT 転送）。  

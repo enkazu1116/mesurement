@@ -22,10 +22,26 @@ resource "google_sql_database_instance" "mesurement_db_instance" {
       enable_private_path_for_google_cloud_services = true
     }
 
+    # IAM データベース認証（Cloud Run / Migrator の SA がパスワードなしで接続する）
+    database_flags {
+      name  = "cloudsql.iam_authentication"
+      value = "on"
+    }
+
+    # PITR は WAL を保持して任意時点へ復元できるようにする（backup 有効時のみ）
     backup_configuration {
       enabled                        = var.backup_enabled
       point_in_time_recovery_enabled = var.backup_enabled
+      transaction_log_retention_days = var.backup_enabled ? var.transaction_log_retention_days : null
       start_time                     = "17:00"
+
+      dynamic "backup_retention_settings" {
+        for_each = var.backup_enabled ? [1] : []
+        content {
+          retained_backups = var.retained_backups
+          retention_unit   = "COUNT"
+        }
+      }
     }
   }
 }
@@ -36,7 +52,7 @@ resource "google_sql_database" "main" {
   instance = google_sql_database_instance.mesurement_db_instance.name
 }
 
-# --- パスワードは random 生成 → Secret Manager に保存（tf コードに平文を書かない）---
+# --- admin は緊急用（break-glass）。パスワードは random 生成 → Secret Manager に保存 ---
 
 resource "random_password" "admin" {
   length           = 32
@@ -44,11 +60,6 @@ resource "random_password" "admin" {
   override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
-resource "random_password" "member" {
-  length           = 32
-  special          = true
-  override_special = "!#$%&*()-_=+[]{}<>:?"
-}
 
 resource "google_secret_manager_secret" "admin_password" {
   project   = var.project_id
@@ -64,19 +75,7 @@ resource "google_secret_manager_secret_version" "admin_password" {
   secret_data = random_password.admin.result
 }
 
-resource "google_secret_manager_secret" "member_password" {
-  project   = var.project_id
-  secret_id = "${var.instance_name}-member-password"
 
-  replication {
-    auto {}
-  }
-}
-
-resource "google_secret_manager_secret_version" "member_password" {
-  secret      = google_secret_manager_secret.member_password.id
-  secret_data = random_password.member.result
-}
 
 resource "google_sql_user" "admin_user" {
   project  = var.project_id
@@ -85,30 +84,15 @@ resource "google_sql_user" "admin_user" {
   instance = google_sql_database_instance.mesurement_db_instance.name
 }
 
-resource "google_sql_user" "member_user" {
+
+# --- IAM データベースユーザー（パスワードなし）---
+# 名前は SA メールから ".gserviceaccount.com" を除いたもの（Cloud SQL の仕様）。
+# 権限（GRANT）は Terraform ではなく Migrator ジョブが冪等に付与する。
+resource "google_sql_user" "iam_service_accounts" {
+  for_each = var.iam_service_account_emails
+
   project  = var.project_id
-  name     = "member"
-  password = random_password.member.result
+  name     = trimsuffix(each.value, ".gserviceaccount.com")
   instance = google_sql_database_instance.mesurement_db_instance.name
-}
-
-# Cloud Run / ASP.NET Core: ConnectionStrings__DefaultConnection 用
-# Host は Auth Proxy の Unix socket（/cloudsql/PROJECT:REGION:INSTANCE）
-resource "google_secret_manager_secret" "connection_string" {
-  project   = var.project_id
-  secret_id = "${var.instance_name}-connection-string"
-
-  replication {
-    auto {}
-  }
-}
-
-resource "google_secret_manager_secret_version" "connection_string" {
-  secret = google_secret_manager_secret.connection_string.id
-  secret_data = join(";", [
-    "Host=/cloudsql/${google_sql_database_instance.mesurement_db_instance.connection_name}",
-    "Username=${google_sql_user.admin_user.name}",
-    "Password=${random_password.admin.result}",
-    "Database=${google_sql_database.main.name}",
-  ])
+  type     = "CLOUD_IAM_SERVICE_ACCOUNT"
 }

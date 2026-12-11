@@ -5,12 +5,10 @@ on:
     branches: [main, develop, "codex/**"]
     paths:
       - "MeasurementSystemAPI_Ver1.0.5.1/**"
-      - "mss_db_20261105.sql"
       - ".github/workflows/api-integration-tests.yml"
   pull_request:
     paths:
       - "MeasurementSystemAPI_Ver1.0.5.1/**"
-      - "mss_db_20261105.sql"
       - ".github/workflows/api-integration-tests.yml"
 
 jobs:

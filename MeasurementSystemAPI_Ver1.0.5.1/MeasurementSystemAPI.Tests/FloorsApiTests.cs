@@ -228,7 +228,7 @@ public sealed class FloorsApiTests : IClassFixture<PostgreSqlFixture>, IDisposab
         {
             Assert.NotNull(row);
             Assert.True(row.DeleteFlag);
-            Assert.Equal("integration-worker", row.UpdateUser);
+            Assert.Equal("it-worker", row.UpdateUser);
         }
     }
 

@@ -22,6 +22,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../MeasurementSystemAPI/MeasurementSystemAPI.csproj" />
-    <Content Include="../../mss_db_20261105.sql" Link="mss_db_20261105.sql" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../MeasurementSystem.Migrator/MeasurementSystem.Migrator.csproj" />
   </ItemGroup>
 </Project>

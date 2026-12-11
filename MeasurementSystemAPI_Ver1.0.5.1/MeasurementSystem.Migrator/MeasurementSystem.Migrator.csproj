@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cloud Run Jobs で実行するスキーマ移行ツール。
+    1) （任意）admin で Migrator ロールにスキーマ権限を付与（初回ブートストラップ）
+    2) EF Core Migrations を適用
+    3) アプリ用ロールへ DML 権限を冪等に付与
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MeasurementSystem.Data\MeasurementSystem.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MeasurementSystemAPI.Tests" />
+  </ItemGroup>
+
+</Project>
