@@ -8,8 +8,8 @@
 ## ① DB：EF Core Migrations + Cloud Run Jobs + IAM DB 認証 + PITR（ブランチ `feature/db-ef-migrations`）
 
 ### 実施内容
-- `MeasurementSystem.Data`（DbContext / Entity / Migrations / マスタシード）を新設。`ModelsOut/` を削除。
-- `InitialCreate` マイグレーションを生成。マスタ（m_role / m_code / m_sash_manufacturer）は `HasData` でシード。
+- `MeasurementSystem.Data`（DbContext / Entity / Configurations / Migrations / マスタシード）を新設。`ModelsOut/` を削除。Entity と `IEntityTypeConfiguration<T>` は 5 ドメイン（`Identity` / `Sites` / `Templates` / `Measurements` / `Shared`）に整理。
+- テーブル単位の初期マイグレーション（21 ファイル、`CreateMRole` 〜 `CreateTWindowPlacementTemplate`）を生成。マスタ（m_role / m_code / m_sash_manufacturer）は `HasData` でシード。
 - `MeasurementSystem.Migrator`（Cloud Run Job 用）：bootstrap GRANT → MigrateAsync → アプリ用ロールへ DML 付与。
 - テストの DB 作成を dump の restore から `MigrateAsync()` に変更。`mss_db_20261105.sql` と `Sql/20260427_*.sql` を削除。
 - IaC：IAM DB 認証フラグ、IAM DB ユーザー（api / migrator）、PITR（WAL 7 日・7 世代）、`ms-<env>-migrate` ジョブ、migrator SA。
@@ -28,7 +28,7 @@
 | 6 | テスト用ログイン ID（`integration-worker` 18 文字）が `m_user.login_id varchar(10)` に収まらない | `it-worker` / `it-admin` に短縮。**本番スキーマの login_id も 10 文字なので、メールアドレスは入らない** → ②で `email` 列を追加する |
 | 7 | 旧 DB の `t_window_detail.id` が別テーブルのシーケンス `t_window_number_id_seq` を流用していた（マイグレーションが失敗） | 他テーブルと同じ identity 列に変更（新規 DB のみなので影響なし） |
 | 8 | 窓配置 2 テーブルの FK が EF の規約で `ON DELETE CASCADE` になった（旧 SQL は NO ACTION） | 制約名と NO ACTION を明示して旧 SQL に合わせた |
-| 9 | `HasData` で ID を明示投入すると identity の採番位置が進まず、最初の INSERT が ID 重複になる | `InitialCreate` の末尾で `setval` を実行するようにした |
+| 9 | `HasData` で ID を明示投入すると identity の採番位置が進まず、最初の INSERT が ID 重複になる | `CreateMRole` / `CreateMSashManufacturer` マイグレーションの末尾で `setval` を実行するようにした |
 | 10 | `NpgsqlDataSource` をホストごとに作ると、テストで EF の内部サービスプロバイダが 20 個を超えて例外になる | DataSource は IAM 認証時だけ使い、ローカル / テストは接続文字列を渡すようにした |
 | 11 | Migrator のトップレベル `Program` が、`InternalsVisibleTo` 経由でテストから見え、API の `Program` と衝突した | Migrator のエントリポイントを明示クラス（`MigratorEntryPoint`）にした |
 | 12 | マスタシードにより InMemory でもロール 1 = 作業者になり、「ロール 1 = 管理者」を前提にした IAP E2E テストが失敗（今回の変更による退行） | `ApiWebApplicationFactory` の管理者ロールを 2（ROLE_MANAGER）に修正。9 件すべて成功 |
