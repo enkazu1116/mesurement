@@ -33,7 +33,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
                 .WithDatabase("postgres")
                 .WithUsername("postgres")
                 .WithPassword("integration-test-only")
-                .WithResourceMapping(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mss_db_20261105.sql")), "/tmp/mss_db.dump")
+                .WithResourceMapping(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mss_db_20261105.sql")), "/tmp/")
                 .Build();
         }
     }
@@ -50,7 +50,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
             var restore = await _postgres.ExecAsync(new[]
             {
                 "pg_restore", "--schema-only", "--no-owner", "--no-privileges",
-                "-U", "postgres", "-d", "postgres", "/tmp/mss_db.dump"
+                "-U", "postgres", "-d", "postgres", "/tmp/mss_db_20261105.sql"
             });
             if (restore.ExitCode != 0)
                 throw new InvalidOperationException($"Could not restore PostgreSQL test schema: {restore.Stderr}");

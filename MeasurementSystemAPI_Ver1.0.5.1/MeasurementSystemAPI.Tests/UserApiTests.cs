@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using MeasurementSystemAPI;
 using MeasurementSystemAPI.Models.Database;
 using MeasurementSystemAPI.Models.Dto;
+using MeasurementSystemAPI.Security.Passwords;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -39,7 +40,10 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var users = await response.Content.ReadFromJsonAsync<List<UserDto>>();
         Assert.NotNull(users);
-        Assert.Equal(new[] { "worker01", "manager01" }, users.Select(user => user.LoginId));
+        // 認証用に投入したユーザーは検証対象から外す
+        Assert.Equal(
+            new[] { "worker01", "manager01" },
+            users.Select(user => user.LoginId).Where(loginId => !TestAuthUsers.IsAuthLoginId(loginId)));
         Assert.DoesNotContain(users, user => user.LoginId == "deleted01");
     }
 
@@ -131,14 +135,14 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
             request.Content = testCase.Id == "add-user"
                 ? JsonContent.Create(new CreateUserDto
                 {
-                    LoginId = "unauthorized",
+                    LoginId = "unauth",
                     Password = "pass1234",
                     Name = "未認証"
                 })
                 : JsonContent.Create(new EditUserDto
                 {
                     Id = 1,
-                    LoginId = "unauthorized",
+                    LoginId = "unauth",
                     Name = "未認証",
                     Role = "ROLE_WORKER"
                 });
@@ -182,8 +186,8 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
             .SingleAsync(row => row.LoginId == testCase.LoginId);
         Assert.Equal(testCase.Name, user.Name);
         Assert.False(user.DeleteFlag);
-        Assert.Equal("integration-worker", user.InsertUser);
-        Assert.Equal("integration-worker", user.UpdateUser);
+        Assert.Equal(TestAuthUsers.AdminName, user.InsertUser);
+        Assert.Equal(TestAuthUsers.AdminName, user.UpdateUser);
     }
 
     /**
@@ -256,7 +260,11 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
                 Assert.Equal(testCase.LoginId, user.LoginId);
                 Assert.Equal(testCase.Name, user.Name);
                 Assert.Equal(testCase.Role == "ROLE_MANAGER" ? 2 : 1, user.RoleId);
-                Assert.Equal(testCase.NewPassword ?? "pass1234", user.Password);
+                // 新パスワードはハッシュ化して保存される
+                if (testCase.NewPassword is null)
+                    Assert.Equal("pass1234", user.Password);
+                else
+                    Assert.True(PasswordHasher.Verify(testCase.NewPassword, user.Password));
             }
             else if (testCase.Id == "edit-deleted-user")
             {
@@ -287,7 +295,7 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         var request = new EditUserDto
         {
             Id = testCase.UserId,
-            LoginId = "delete-request",
+            LoginId = "delreq",
             Name = "削除対象",
             Role = "ROLE_WORKER"
         };
@@ -397,7 +405,9 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         await using var scope = _factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider
             .GetRequiredService<ApplicationDbContext>();
-        return await db.MUsers.CountAsync();
+        // 認証用に投入したユーザーは数えない
+        return await db.MUsers.CountAsync(user =>
+            user.Id != TestAuthUsers.WorkerUserId && user.Id != TestAuthUsers.AdminUserId);
     }
 
     public void Dispose() => _factory.Dispose();

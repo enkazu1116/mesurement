@@ -41,15 +41,17 @@ public sealed class EfAppUserDirectoryTests
     public async Task FindByIdentity_matches_login_id_case_insensitive()
     {
         await using var db = CreateDb();
+        // 監査時刻は JST（Kind=Unspecified）で保存する
+        var now = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Unspecified);
         db.MRoles.Add(new MRole
         {
             Id = 1,
             Name = "ROLE_WORKER",
             DeleteFlag = false,
             InsertUser = "t",
-            InsertDateTime = DateTime.UtcNow,
+            InsertDateTime = now,
             UpdateUser = "t",
-            UpdateDateTime = DateTime.UtcNow,
+            UpdateDateTime = now,
         });
         db.MUsers.Add(new MUser
         {
@@ -60,9 +62,9 @@ public sealed class EfAppUserDirectoryTests
             RoleId = 1,
             DeleteFlag = false,
             InsertUser = "t",
-            InsertDateTime = DateTime.UtcNow,
+            InsertDateTime = now,
             UpdateUser = "t",
-            UpdateDateTime = DateTime.UtcNow,
+            UpdateDateTime = now,
         });
         await db.SaveChangesAsync();
 
