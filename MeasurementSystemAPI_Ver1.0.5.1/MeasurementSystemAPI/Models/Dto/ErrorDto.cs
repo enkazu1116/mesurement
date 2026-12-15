@@ -13,5 +13,6 @@ namespace MeasurementSystemAPI.Models.Dto
         public const string LoginIdDuplicate = "LOGIN_ID_DUPLICATE";
         public const string RoleNotFound = "ROLE_NOT_FOUND";
         public const string AddUserFailed = "ADD_USER_FAILED";
+        public const string PasswordInvalid = "PASSWORD_INVALID";
     }
 }

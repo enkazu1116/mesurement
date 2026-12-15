@@ -1,0 +1,15 @@
+# ビルドコンテキスト: MeasurementSystemAPI_Ver1.0.5.1/（MeasurementSystemAPI/Dockerfile を参照）
+**/bin/
+**/obj/
+**/Logs/
+**/TestResults/
+**/appsettings.json
+**/appsettings.Development.json
+**/appsettings.*.json
+!**/appsettings.example.json
+
+# イメージに不要なもの
+MeasurementSystemAPI.Tests/
+MeasurementSystem.Domain.Tests/
+*.sln
+製造メモ/

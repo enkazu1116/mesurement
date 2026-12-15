@@ -43,4 +43,8 @@
     <InternalsVisibleTo Include="MeasurementSystemAPI.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../MeasurementSystem.Domain/MeasurementSystem.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

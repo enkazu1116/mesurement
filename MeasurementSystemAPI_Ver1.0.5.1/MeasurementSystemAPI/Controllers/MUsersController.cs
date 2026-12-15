@@ -1,4 +1,5 @@
-﻿using MeasurementSystemAPI;
+﻿using MeasurementSystem.Domain.Identity;
+using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models.Database;
 using MeasurementSystemAPI.Models.Dto;
@@ -105,6 +106,16 @@ namespace MeasurementSystemAPI.Controllers
             {
                 Log.LogCallRequest(this, _logger);
 
+                // 平文は境界で Read-Once 型に変換し、以降は DTO の文字列を使わない
+                if (!PlainPassword.TryForNewPassword(model.Password, out var password, out var passwordError))
+                {
+                    return BadRequest(new ApiErrorResponse
+                    {
+                        Code = ApiErrorCodes.PasswordInvalid,
+                        Message = passwordError
+                    });
+                }
+
                 var exist = _context.MUsers
                     .Any(x => x.LoginId == model.LoginId && x.DeleteFlag == false);
 
@@ -146,7 +157,7 @@ namespace MeasurementSystemAPI.Controllers
                 {
                     LoginId = model.LoginId,
                     Name = model.Name,
-                    Password = PasswordHasher.Hash(model.Password),
+                    Password = PasswordHasher.Hash(password),
                     RoleId = role.Id,
                     DeleteFlag = false,
                     InsertUser = OperatorName,
@@ -209,11 +220,23 @@ namespace MeasurementSystemAPI.Controllers
                 return BadRequest();
             }
 
+            // 新しいパスワードが指定されたときだけ、境界で Read-Once 型に変換する
+            PlainPassword? newPassword = null;
+            if (!string.IsNullOrEmpty(model.NewPassword)
+                && !PlainPassword.TryForNewPassword(model.NewPassword, out newPassword, out var passwordError))
+            {
+                return BadRequest(new ApiErrorResponse
+                {
+                    Code = ApiErrorCodes.PasswordInvalid,
+                    Message = passwordError
+                });
+            }
+
             userTarget.LoginId = model.LoginId;
             userTarget.Name = model.Name;
-            if (!string.IsNullOrEmpty(model.NewPassword))
+            if (newPassword is not null)
             {
-                userTarget.Password = PasswordHasher.Hash(model.NewPassword);
+                userTarget.Password = PasswordHasher.Hash(newPassword);
             }
             userTarget.RoleId = role.Id;
             userTarget.UpdateDateTime = DateTime.Now;

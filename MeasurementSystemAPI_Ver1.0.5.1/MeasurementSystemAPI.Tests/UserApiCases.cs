@@ -24,6 +24,8 @@ public static class UserApiCases
     [
         new("edit-name-and-role", 1, "new-worker", "更新作業者", "ROLE_MANAGER", null, 200),
         new("edit-password", 1, "worker01", "作業者", "ROLE_WORKER", "newpass123", 200),
+        new("edit-password-over-bcrypt-limit", 1, "worker01", "作業者", "ROLE_WORKER", new string('a', 73), 400),
+        new("edit-password-under-min-length", 1, "worker01", "作業者", "ROLE_WORKER", "abc1234", 400),
         new("edit-missing-user", 999, "missing", "未登録", "ROLE_WORKER", null, 404),
         new("edit-deleted-user", 3, "deleted01", "削除済み", "ROLE_WORKER", null, 404),
         new("edit-missing-role", 1, "worker01", "作業者", "UNKNOWN", null, 404),

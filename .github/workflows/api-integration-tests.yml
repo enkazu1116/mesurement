@@ -25,6 +25,11 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Run domain unit tests
+        run: >-
+          dotnet test
+          MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain.Tests/MeasurementSystem.Domain.Tests.csproj
+
       - name: Run PostgreSQL integration tests
         run: >-
           dotnet test

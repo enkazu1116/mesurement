@@ -23,7 +23,8 @@ namespace MeasurementApp.Models.Dto
         public string LoginId { get; set; } = string.Empty;
 
         [Required(ErrorMessage ="パスワードは必須です。")]
-        [MinLength(4), MaxLength(100)]
+        // API 側の PlainPassword.MinNewPasswordLength と揃える
+        [MinLength(8, ErrorMessage = "パスワードは8文字以上で入力してください。"), MaxLength(100)]
         public string Password { get; set; } = string.Empty;
 
         [Required(ErrorMessage ="表示名は必須です。")]
@@ -43,7 +44,8 @@ namespace MeasurementApp.Models.Dto
         [Required, MaxLength(100)]
         public string LoginId { get; set; } = string.Empty;
 
-        [MinLength(6), MaxLength(100)]
+        // API 側の PlainPassword.MinNewPasswordLength と揃える
+        [MinLength(8, ErrorMessage = "パスワードは8文字以上で入力してください。"), MaxLength(100)]
         public string? NewPassword { get; set; }
 
         [MaxLength(100)]

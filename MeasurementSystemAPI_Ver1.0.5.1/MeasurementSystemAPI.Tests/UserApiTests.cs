@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using MeasurementSystem.Domain.Identity;
 using MeasurementSystemAPI;
 using MeasurementSystemAPI.Models.Database;
 using MeasurementSystemAPI.Models.Dto;
+using MeasurementSystemAPI.Security.Passwords;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -212,6 +214,34 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
     }
 
     /**
+     * パスワードが BCrypt の上限（UTF-8 で 72 バイト）を超えるとユーザーを追加しない
+     */
+    [Fact]
+    public async Task AddUser_password_over_bcrypt_limit_returns_bad_request()
+    {
+        await _database.ResetAsync();
+        await SeedUsersAsync();
+        using var client = CreateAuthenticatedClient(TestJwt.ForAdmin());
+        var request = new CreateUserDto
+        {
+            LoginId = "longpass",
+            Password = new string('a', PlainPassword.MaxNewPasswordUtf8Bytes + 1),
+            Name = "長いパスワード",
+            Role = "作業者"
+        };
+
+        // UserControllerからAPIを呼び出し
+        using var response = await client.PostAsJsonAsync("/api/MUsers/add-user", request);
+
+        // 異常系テストを検証
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+        Assert.Equal(ApiErrorCodes.PasswordInvalid, error?.Code);
+        Assert.DoesNotContain(request.Password, error?.Message ?? "");
+        Assert.Equal(3, await CountUsersAsync());
+    }
+
+    /**
      * ユーザー編集ケースごとに更新値・パスワード・エラー時のDB状態を検証する
      */
     [Theory]
@@ -256,7 +286,17 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
                 Assert.Equal(testCase.LoginId, user.LoginId);
                 Assert.Equal(testCase.Name, user.Name);
                 Assert.Equal(testCase.Role == "ROLE_MANAGER" ? 2 : 1, user.RoleId);
-                Assert.Equal(testCase.NewPassword ?? "pass1234", user.Password);
+                if (testCase.NewPassword is null)
+                {
+                    // パスワード未指定なら既存値（シードの平文）のまま
+                    Assert.Equal("pass1234", user.Password);
+                }
+                else
+                {
+                    // 新しいパスワードは BCrypt で保存され、平文では保存されない
+                    Assert.True(PasswordHasher.LooksHashed(user.Password));
+                    Assert.True(PasswordHasher.Verify(PlainPassword.ForVerification(testCase.NewPassword), user.Password));
+                }
             }
             else if (testCase.Id == "edit-deleted-user")
             {

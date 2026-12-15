@@ -1,6 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using MeasurementSystem.Domain.Identity;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models;
 using MeasurementSystemAPI.Models.Database;
@@ -13,7 +14,7 @@ namespace MeasurementSystemAPI.Services
 {
     public interface IUserService
     {
-        Task<LoginViewModel?> Authenticate(string username, string password);
+        Task<LoginViewModel?> Authenticate(string username, PlainPassword password);
     }
 
     public class UserService : IUserService
@@ -27,11 +28,20 @@ namespace MeasurementSystemAPI.Services
             _context = context;
         }
 
-        public async Task<LoginViewModel?> Authenticate(string username, string password)
+        public async Task<LoginViewModel?> Authenticate(string username, PlainPassword password)
         {
+            ArgumentNullException.ThrowIfNull(password);
+
             var user = await _context.MUsers
                 .SingleOrDefaultAsync(x => x.LoginId == username && !x.DeleteFlag);
-            if (user is null || !PasswordHasher.Verify(password, user.Password))
+            if (user is null)
+            {
+                // ユーザーが存在しなくても、受け取った平文は使い切る
+                password.Consume();
+                return null;
+            }
+
+            if (!PasswordHasher.Verify(password, user.Password))
             {
                 return null;
             }
