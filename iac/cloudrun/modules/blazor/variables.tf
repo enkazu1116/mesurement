@@ -117,3 +117,27 @@ variable "path_base" {
   default     = ""
   description = "アプリの PathBase。カスタムドメイン直下は空。IIS 互換は /MeasurementSystem"
 }
+
+variable "enable_otel_sidecar" {
+  type        = bool
+  default     = true
+  description = "Google-Built OTel Collector サイドカーを同居させ、トレース・ログ・メトリクスを Cloud へ送るか"
+}
+
+variable "otel_collector_config" {
+  type        = string
+  default     = ""
+  description = "OTel Collector の設定 YAML（API と共通の modules/server/otel_collector_config.yaml をルートから渡す）"
+}
+
+variable "collector_cpu" {
+  type        = string
+  default     = "1"
+  description = "OTel Collector サイドカーの CPU 上限"
+}
+
+variable "collector_memory" {
+  type        = string
+  default     = "512Mi"
+  description = "OTel Collector サイドカーのメモリ上限"
+}

@@ -1,4 +1,7 @@
 locals {
+  otel_sidecar         = var.enable_otel_sidecar && var.otel_collector_config != ""
+  otel_collector_image = "us-docker.pkg.dev/cloud-ops-agents-artifacts/google-cloud-opentelemetry-collector/otelcol-google:0.165.2-r.1"
+
   env_vars = merge(
     {
       GOOGLE_CLOUD_PROJECT   = var.project_id
@@ -11,8 +14,40 @@ locals {
       OTEL_SERVICE_NAME        = var.otel_service_name
       OTEL_RESOURCE_ATTRIBUTES = var.otel_resource_attributes
     },
+    local.otel_sidecar ? {
+      OTEL_EXPORTER_OTLP_ENDPOINT = "http://localhost:4317"
+      OTEL_EXPORTER_OTLP_PROTOCOL = "grpc"
+    } : {},
     var.env_vars,
   )
+}
+
+# OTel Collector の設定（API と同じ内容）。Secret をボリュームとしてサイドカーに渡す
+resource "google_secret_manager_secret" "otel_collector" {
+  count = local.otel_sidecar ? 1 : 0
+
+  secret_id = "${var.name}-otel-collector-config"
+  project   = var.project_id
+
+  replication {
+    auto {}
+  }
+}
+
+resource "google_secret_manager_secret_version" "otel_collector" {
+  count = local.otel_sidecar ? 1 : 0
+
+  secret      = google_secret_manager_secret.otel_collector[0].id
+  secret_data = var.otel_collector_config
+}
+
+resource "google_secret_manager_secret_iam_member" "otel_collector_accessor" {
+  count = local.otel_sidecar ? 1 : 0
+
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.otel_collector[0].secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${var.service_account_email}"
 }
 
 # Blazor Server 向け Cloud Run（v2）
@@ -39,8 +74,9 @@ resource "google_cloud_run_v2_service" "this" {
     }
 
     containers {
-      name  = "blazor"
-      image = var.image
+      name       = "blazor"
+      image      = var.image
+      depends_on = local.otel_sidecar ? ["collector"] : null
 
       ports {
         container_port = var.container_port
@@ -82,12 +118,79 @@ resource "google_cloud_run_v2_service" "this" {
         period_seconds = 20
       }
     }
+
+    # Google-Built OTel Collector（API と同じ構成）
+    dynamic "containers" {
+      for_each = local.otel_sidecar ? [1] : []
+      content {
+        name  = "collector"
+        image = local.otel_collector_image
+        args  = ["--config=/etc/otelcol-google/config.yaml"]
+
+        resources {
+          cpu_idle = false
+          limits = {
+            cpu    = var.collector_cpu
+            memory = var.collector_memory
+          }
+        }
+
+        env {
+          name  = "GOOGLE_CLOUD_PROJECT"
+          value = var.project_id
+        }
+
+        volume_mounts {
+          name       = "otel-config"
+          mount_path = "/etc/otelcol-google"
+        }
+
+        startup_probe {
+          http_get {
+            path = "/"
+            port = 13133
+          }
+          timeout_seconds   = 30
+          period_seconds    = 10
+          failure_threshold = 12
+        }
+
+        liveness_probe {
+          http_get {
+            path = "/"
+            port = 13133
+          }
+          timeout_seconds = 30
+          period_seconds  = 30
+        }
+      }
+    }
+
+    dynamic "volumes" {
+      for_each = local.otel_sidecar ? [1] : []
+      content {
+        name = "otel-config"
+        secret {
+          secret       = google_secret_manager_secret.otel_collector[0].secret_id
+          default_mode = 292 # 0444
+          items {
+            path    = "config.yaml"
+            version = "latest"
+          }
+        }
+      }
+    }
   }
 
   traffic {
     percent = 100
     type    = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
   }
+
+  depends_on = [
+    google_secret_manager_secret_version.otel_collector,
+    google_secret_manager_secret_iam_member.otel_collector_accessor,
+  ]
 }
 
 resource "google_cloud_run_v2_service_iam_member" "public_access" {

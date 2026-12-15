@@ -375,6 +375,8 @@ module "blazor" {
   max_instances = var.web_max_instances
 
   otel_resource_attributes = "service.namespace=measurement,deployment.environment=${var.environment}"
+  # API と同じ Collector 設定でサイドカーを同居させる（これが無いと Blazor のテレメトリは送られない）
+  otel_collector_config = file("${path.module}/modules/server/otel_collector_config.yaml")
 
   depends_on = [
     module.api,
