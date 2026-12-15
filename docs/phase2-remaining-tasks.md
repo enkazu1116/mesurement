@@ -46,6 +46,23 @@
 - [ ] API の SA に自分自身への `roles/iam.serviceAccountTokenCreator` を付与する（**今の IaC では署名付き URL の発行に必要な権限が不足している**）。バケットの CORS も設定する。
 - [ ] 窓写真：アップロード用バケット → Eventarc → 画像 Worker（SkiaSharp・EXIF 補正）で非同期にリサイズする。`t_window_photo.status` を追加する。
 
+## ⑤ 運用基盤：カナリア・障害検知・問い合わせ追跡（ブランチ `feature/canary-observability`）
+経緯は [phase2-work-notes.md](phase2-work-notes.md) の⑤を参照。
+
+### GCP 上での確認（未実施）
+- [ ] dev の `terraform plan` で、監視の `moved`（`api_* → *["api"]`）が **destroy/create ではなく移動**になっていること。
+- [ ] Blazor の OTel サイドカー追加後、`ms-dev-app` が起動し、Cloud Trace に `measurement-app` のスパンが出ること。
+- [ ] dev で Cloud Build のデプロイを流し、カナリア（10% → 50% → 昇格）が通ること。わざと 500 を返すイメージで自動ロールバックとアラート（Canary Rollback）を確認する。
+- [ ] `gcloud run services update --container=... --no-traffic --tag=canary` がマルチコンテナのサービスで動くこと。
+- [ ] OTLP で送ったログが `resource.type="cloud_run_revision"` で入るか確認する。入らない場合は、ERROR ログのアラートと runbook のクエリを直す。
+- [ ] 外形監視（prod）：Monitoring のサービスエージェント（`service-<番号>@gcp-sa-monitoring-notification`）に invoker を付けられること、/health が 3 リージョンから成功すること。
+- [ ] 画面に問い合わせ番号が出て、Trace Explorer で `ms.inquiry_id` から Blazor → API → SQL がつながって見えること（[runbook](runbooks/inquiry-tracing.md)）。
+
+### ユーザー判断
+- [ ] カナリアの割合・待ち時間・閾値（既定 10%→50%、各 300 秒、5xx 5%、API P95 3 秒）。dev は短くするか。
+- [ ] 通知先をメールのままにするか（Slack 等）。
+- [ ] Blazor の Collector サイドカーの CPU（既定 1 vCPU・常時割当）。prod は min 1 インスタンスなので費用が増える。
+
 ## 将来の改善候補（今回のスコープ外）
 - [ ] 窓詳細の同時編集：項目単位の楽観的排他（PATCH ＋ base 値、`version` 列）。
 - [ ] モジュラーモノリス / ヘキサゴナルアーキテクチャへの移行（`MeasurementSystem.Data` の分離はその第一歩）。

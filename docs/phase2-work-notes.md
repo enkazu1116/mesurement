@@ -60,3 +60,41 @@
 ### 要対応（ユーザー判断）
 - `mss_db_20261105.sql` は作業ツリーから消したが、**git の履歴には残っている**（`m_user` を含む実データ）。履歴から完全に消すには `git filter-repo` と force push が必要。
 - `Program.cs` など Shift-JIS のファイルを UTF-8 に統一するかどうか。
+
+---
+
+## ⑤ 運用基盤：カナリア・障害検知・問い合わせ追跡（ブランチ `feature/canary-observability`）
+
+### 実施内容
+- **カナリアと自動ロールバック**：`iac/cloudbuild/scripts/canary-deploy.sh` と `canary_gate.py`。
+  新リビジョンをトラフィック 0% で作り、10% → 50% と移しながら Cloud Monitoring の指標（5xx 割合・API の P95）で判定する。不合格なら旧リビジョンへ 100% 戻し、`CANARY_ROLLBACK` をログに出してビルドを失敗させる。
+  - `<env>` タグ（Terraform が参照するイメージ）は、昇格に成功したサービスだけ付け替える。
+  - Cloud Run モジュールの `traffic` を `ignore_changes` にした（ロールバック後の apply で失敗したリビジョンへ戻さないため）。
+- **障害検知**：監視を `for_each` にして Blazor にも適用した（ERROR ログ・5xx・起動遅延・起動失敗）。追加したアラートは、カナリアのロールバック、移行ジョブの失敗、API /health の外形監視（prod）、可用性 SLO のバジェット消費（prod）。アラート名には `[dev]` / `[prod]` を付けた。
+- **問い合わせ追跡**：画面に問い合わせ番号（回路ごと）を出し、`X-Inquiry-Id` で API に渡す。Blazor と API のスパン・ログに `ms.inquiry_id` を載せる。API は `enduser.id` / `enduser.role` を付け、`X-Trace-Id` を返す。例外をスパンに記録する。手順は `docs/runbooks/inquiry-tracing.md`。
+
+### 発生した問題と対処
+| # | 問題 | 対処 |
+|---|---|---|
+| 1 | **Blazor の Cloud Run に OTel Collector が無く、テレメトリがどこにも送られていなかった**（`OTEL_EXPORTER_OTLP_ENDPOINT` 未設定のため Exporter が付かない） | Blazor モジュールに API と同じ Collector サイドカーを追加した（設定ファイルは共通） |
+| 2 | デプロイが `services update --image` で即 100% 切り替えだった。Terraform も `LATEST 100%` | カナリアのスクリプトに置き換え、Terraform の traffic を無視するようにした |
+| 3 | dev / prod が同じ GCP プロジェクトにあり、アラートの表示名が両環境で同じだった | 表示名に `[環境名]` を入れた。ロールバックのアラートはサービス名（`ms-<env>-`）で絞る |
+| 4 | API の `Program.cs` は Shift-JIS | 触らずに済むよう、ミドルウェアは `IStartupFilter`（`OpenTelemetrySetup` から登録）で差し込んだ |
+| 5 | `*.tfvars` は `.gitignore` 対象 | prod の `enable_uptime_check` / `enable_slo` はローカルの `envs/prod.tfvars` にだけ書いた。**他の環境ではそれぞれ設定が必要** |
+| 6 | Blazor Server は WebSocket（`/_blazor`）が長時間リクエストとして数えられ、P95 が意味を持たない | Blazor はカナリア判定・アラートとも P95 を使わない（5xx のみ） |
+
+### 判断メモ
+- Cloud Deploy は使わなかった。サービスの定義を Terraform で持っているため、Cloud Deploy の manifest と二重管理になる。Cloud Build のスクリプトなら今の構成のまま足せる。
+- トラフィックが少ないとき（20 件未満）は判定できないので、既定では次の段階へ進める（`_CANARY_ON_LOW_TRAFFIC=promote`）。少ない件数でも 5xx の割合が閾値を超えていればロールバックする。
+- API を先に昇格するため、Blazor のカナリアが失敗すると「新 API ＋ 旧 Blazor」になる。API は後方互換を保つ前提（マイグレーションと同じ expand/contract）。
+- 外形監視と SLO は、トラフィックの少ない dev では誤報が多いので既定で無効（prod だけ有効）。外形監視は 5 分ごとに API と DB を起こす。
+
+### テスト結果
+- `canary_gate.py`：Monitoring API の応答を模したデータで 7 ケース（正常・5xx 多・遅い・低トラフィック・低トラフィックで 5xx・データなし・P95 判定なし）を確認。
+- API テスト（SDK コンテナ + Testcontainers）：237 件中 229 件成功。追加した `InquiryTracingTests` 8 件はすべて成功。失敗 8 件は①に記載の既知のもの。
+- Blazor のビルド成功。`terraform validate` 成功、`terraform fmt` の差分なし（`iac/cloudrun`）。
+
+### 未検証（GCP 上で確認が必要）
+- 残タスク⑤の「GCP 上での確認」を参照（moved の動き、マルチコンテナでの `--container` 指定、OTLP ログのリソース種別、外形監視のサービスエージェント）。
+- `cloud-sdk:slim` イメージに `python3` があること（判定スクリプトで使用）。
+
