@@ -138,6 +138,24 @@ variable "alert_startup_latency_ms" {
   description = "コンテナ起動レイテンシ P95 のアラート閾値（ミリ秒）"
 }
 
+variable "enable_uptime_check" {
+  type        = bool
+  default     = false
+  description = "API /health の外形監視（Uptime check）を作るか"
+}
+
+variable "enable_slo" {
+  type        = bool
+  default     = false
+  description = "API 可用性 SLO とエラーバジェット消費アラートを作るか（低トラフィックの dev では誤報が多い）"
+}
+
+variable "slo_availability_goal" {
+  type        = number
+  default     = 0.995
+  description = "API 可用性 SLO の目標（5xx 以外の割合）"
+}
+
 variable "billing_account_id" {
   type        = string
   default     = ""

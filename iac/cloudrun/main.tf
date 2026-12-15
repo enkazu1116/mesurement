@@ -435,7 +435,14 @@ module "monitoring" {
   source = "./modules/monitoring"
 
   project_id               = var.project_id
+  region                   = var.region
   service_name             = local.api_service_name
+  app_service_name         = var.deploy_cloud_run_web ? local.app_service_name : ""
+  migrate_job_name         = var.deploy_cloud_run ? local.migrate_job_name : ""
+  api_service_url          = var.deploy_cloud_run ? module.api[0].service_url : ""
+  enable_uptime_check      = var.enable_uptime_check
+  enable_slo               = var.enable_slo
+  slo_availability_goal    = var.slo_availability_goal
   environment              = var.environment
   alert_email              = var.alert_email
   alert_latency_p95_ms     = var.alert_latency_p95_ms
