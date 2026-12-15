@@ -11,13 +11,26 @@
 #   ${_REGION}-docker.pkg.dev/$PROJECT_ID/ms-${_ENVIRONMENT}-images/mesurement-system-migrator:${_ENVIRONMENT}
 # 加えて SHORT_SHA タグも付与する。Cloud Run / Job の更新には SHA タグを使う（同じコミットを再現できるように）。
 #
-# 順序: テスト → build → push → スキーマ移行（Cloud Run Job ms-<env>-migrate）→ Cloud Run 更新
+# 順序: テスト → build → push（SHA タグのみ）→ スキーマ移行（Cloud Run Job ms-<env>-migrate）
+#       → API カナリア → Blazor カナリア（scripts/canary-deploy.sh）
 # 移行に失敗したらアプリは更新しない。旧リビジョンが動いたまま移行が走るため、
 # マイグレーションは expand/contract（後方互換）で書くこと（iac/cloudrun/README.md）。
+#
+# カナリア: 新リビジョンをトラフィック 0% で作り、_CANARY_STEPS の割合ずつ移して
+# Cloud Monitoring の指標（5xx 割合・P95）で判定する。不合格なら旧リビジョンへ 100% 戻してビルドを失敗させる。
+# <env> タグ（Terraform が参照するイメージ）は昇格に成功したサービスだけ付け替える。
+# ロールバック後に terraform apply しても、失敗したイメージが使われないようにするため。
+# API を先に昇格するので、Blazor のカナリアが失敗すると「新 API ＋ 旧 Blazor」になる。API は後方互換を保つこと。
 
 substitutions:
   _ENVIRONMENT: "dev"
   _REGION: "asia-northeast1"
+  _CANARY_STEPS: "10,50"
+  _CANARY_WAIT_SECONDS: "300"
+  _CANARY_MAX_5XX_RATIO: "0.05"
+  _CANARY_API_MAX_P95_MS: "3000"
+  _CANARY_MIN_REQUESTS: "20"
+  _CANARY_ON_LOW_TRAFFIC: "promote"
 
 options:
   logging: CLOUD_LOGGING_ONLY
@@ -136,11 +149,9 @@ steps:
         set -eu
         # shellcheck disable=SC1091
         source /workspace/deploy.env
-        docker push "${API_IMAGE_ENV}"
+        # <env> タグは成功後に付け替える（tag-migrator-image / canary-* ステップ）
         docker push "${API_IMAGE_SHA}"
-        docker push "${APP_IMAGE_ENV}"
         docker push "${APP_IMAGE_SHA}"
-        docker push "${MIGRATOR_IMAGE_ENV}"
         docker push "${MIGRATOR_IMAGE_SHA}"
 
   # スキーマ移行。--wait でジョブの完了を待ち、失敗したらビルド全体を失敗させる
@@ -168,7 +179,8 @@ steps:
           --wait \
           --quiet
 
-  - id: deploy-cloud-run
+  # 移行が成功したので migrator の <env> タグを進める
+  - id: tag-migrator-image
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: bash
     args:
@@ -177,24 +189,54 @@ steps:
         set -eu
         # shellcheck disable=SC1091
         source /workspace/deploy.env
+        gcloud artifacts docker tags add "${MIGRATOR_IMAGE_SHA}" "${MIGRATOR_IMAGE_ENV}" --quiet
 
-        echo "Updating Cloud Run ${API_SERVICE} → ${API_IMAGE_SHA}"
-        gcloud run services update "${API_SERVICE}" \
-          --project="${PROJECT_ID}" \
-          --region="${REGION}" \
-          --image="${API_IMAGE_SHA}" \
-          --quiet
+  - id: canary-api
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    env:
+      - CANARY_STEPS=${_CANARY_STEPS}
+      - CANARY_WAIT_SECONDS=${_CANARY_WAIT_SECONDS}
+      - CANARY_MAX_5XX_RATIO=${_CANARY_MAX_5XX_RATIO}
+      - CANARY_MAX_P95_MS=${_CANARY_API_MAX_P95_MS}
+      - CANARY_MIN_REQUESTS=${_CANARY_MIN_REQUESTS}
+      - CANARY_ON_LOW_TRAFFIC=${_CANARY_ON_LOW_TRAFFIC}
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+        export PROJECT_ID="${PROJECT_ID}"
+        export REGION
+        bash iac/cloudbuild/scripts/canary-deploy.sh "${API_SERVICE}" api "${API_IMAGE_SHA}"
+        gcloud artifacts docker tags add "${API_IMAGE_SHA}" "${API_IMAGE_ENV}" --quiet
 
-        echo "Updating Cloud Run ${APP_SERVICE} → ${APP_IMAGE_SHA}"
-        gcloud run services update "${APP_SERVICE}" \
-          --project="${PROJECT_ID}" \
-          --region="${REGION}" \
-          --image="${APP_IMAGE_SHA}" \
-          --quiet
+  # Blazor Server は WebSocket（/_blazor）が長時間リクエストとして計上されるため P95 は判定しない
+  - id: canary-app
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    env:
+      - CANARY_STEPS=${_CANARY_STEPS}
+      - CANARY_WAIT_SECONDS=${_CANARY_WAIT_SECONDS}
+      - CANARY_MAX_5XX_RATIO=${_CANARY_MAX_5XX_RATIO}
+      - CANARY_MAX_P95_MS=0
+      - CANARY_MIN_REQUESTS=${_CANARY_MIN_REQUESTS}
+      - CANARY_ON_LOW_TRAFFIC=${_CANARY_ON_LOW_TRAFFIC}
+    args:
+      - -c
+      - |
+        set -eu
+        # shellcheck disable=SC1091
+        source /workspace/deploy.env
+        export PROJECT_ID="${PROJECT_ID}"
+        export REGION
+        bash iac/cloudbuild/scripts/canary-deploy.sh "${APP_SERVICE}" blazor "${APP_IMAGE_SHA}"
+        gcloud artifacts docker tags add "${APP_IMAGE_SHA}" "${APP_IMAGE_ENV}" --quiet
 
         echo "Deployed ${ENV}:"
-        echo "  API:  ${API_IMAGE_ENV}"
-        echo "  App:  ${APP_IMAGE_ENV}"
-        echo "  SHA:  ${API_IMAGE_SHA} / ${APP_IMAGE_SHA}"
+        echo "  API:  ${API_IMAGE_SHA}"
+        echo "  App:  ${APP_IMAGE_SHA}"
 
+# カナリア待機（既定 300 秒 × 2 段階 × 2 サービス）を含むため余裕を持たせる
 timeout: 3600s

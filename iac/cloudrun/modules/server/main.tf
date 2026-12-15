@@ -195,6 +195,12 @@ resource "google_cloud_run_v2_service" "this" {
     type    = "TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST"
   }
 
+  # トラフィック配分は Cloud Build のカナリア（iac/cloudbuild/scripts/canary-deploy.sh）が管理する。
+  # ロールバックで旧リビジョンに固定した後、apply で LATEST（失敗したリビジョン）へ戻さないよう無視する。
+  lifecycle {
+    ignore_changes = [traffic]
+  }
+
   depends_on = [
     google_secret_manager_secret_version.otel_collector,
     google_secret_manager_secret_iam_member.otel_collector_accessor,

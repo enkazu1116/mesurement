@@ -4,6 +4,7 @@ locals {
     "MeasurementSystemAPI_Ver1.0.5.1/**",
     "MeasurementApp_BlazorServer/**",
     "iac/cloudbuild/app-*.yaml",
+    "iac/cloudbuild/scripts/**",
   ]
 }
 
