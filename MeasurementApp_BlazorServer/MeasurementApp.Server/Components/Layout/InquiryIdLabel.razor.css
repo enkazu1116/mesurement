@@ -1,0 +1,7 @@
+.inquiry-id {
+    display: block;
+    color: #757575;
+    font-size: 65%;
+    white-space: nowrap;
+    user-select: all;
+}

@@ -9,6 +9,9 @@
     <main>
         <RadzenLayout Style="width: 100%; min-height: 100vh; grid-template-columns: 1fr; grid-template-areas: 'rz-body' 'rz-footer';">
             <RadzenBody Style="margin-left: 0; width:100%; max-height:100vh; overflow-x:hidden;">
+                <div style="text-align: right; padding: 2px 8px 0 0;">
+                    <InquiryIdLabel />
+                </div>
                 <CascadingValue Value="@(EventCallback.Factory.Create<string>(this, (string title) => _pageTitle = title))" Name="PageName">
                     <CascadingValue Value="@(EventCallback.Factory.Create<bool>(this, (bool disp) => _footerDisp = disp))" Name="FooterDisp">
                         @Body

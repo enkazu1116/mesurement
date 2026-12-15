@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Headers;
+using MeasurementApp.Observability;
 
 namespace MeasurementApp.Service
 {
@@ -11,28 +12,34 @@ namespace MeasurementApp.Service
         private readonly IapAssertionStore _iap;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly GoogleIdTokenProvider _idTokens;
+        private readonly InquiryContext _inquiry;
 
         public ApiClient(
             HttpClient http,
             IapAssertionStore iap,
             IHttpContextAccessor httpContextAccessor,
-            GoogleIdTokenProvider idTokens)
+            GoogleIdTokenProvider idTokens,
+            InquiryContext inquiry)
         {
             _http = http;
             _iap = iap;
             _httpContextAccessor = httpContextAccessor;
             _idTokens = idTokens;
+            _inquiry = inquiry;
         }
 
         public HttpClient Http => _http;
 
         /**
-         * 送信直前に Cloud Run invoker 用 ID トークンと IAP アサーションを付与する
+         * 送信直前に Cloud Run invoker 用 ID トークンと IAP アサーションを付与する。
+         * あわせて問い合わせ番号（X-Inquiry-Id）を付け、API 側のトレース・ログと結び付ける。
          */
         public void ApplyBearer()
         {
             _http.DefaultRequestHeaders.Authorization = null;
             _http.DefaultRequestHeaders.Remove(IapAssertionStore.HeaderName);
+            _http.DefaultRequestHeaders.Remove(InquiryContext.HeaderName);
+            _http.DefaultRequestHeaders.TryAddWithoutValidation(InquiryContext.HeaderName, _inquiry.Id);
 
             var googleToken = _idTokens.GetIdToken();
             if (!string.IsNullOrWhiteSpace(googleToken))

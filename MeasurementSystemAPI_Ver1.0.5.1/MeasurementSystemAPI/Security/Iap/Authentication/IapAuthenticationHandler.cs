@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using MeasurementSystemAPI.Security.Iap.Jwt;
@@ -66,6 +67,11 @@ public sealed class IapAuthenticationHandler : AuthenticationHandler<Authenticat
         {
             claims.Add(new Claim(ClaimTypes.Email, auth.Identity.Email));
         }
+
+        // 問い合わせ対応用に、内部ユーザー ID とロールをリクエストのスパンに載せる
+        // （メールアドレスや表示名などの個人情報は載せない）
+        Activity.Current?.SetTag("enduser.id", auth.User.UserId.ToString());
+        Activity.Current?.SetTag("enduser.role", auth.User.Role);
 
         // ClaimsIdentityを作成し、ClaimsPrincipalを作成
         var identity = new ClaimsIdentity(claims, SchemeName);

@@ -46,11 +46,16 @@ if (string.IsNullOrWhiteSpace(baseUrl))
 // API呼び出し先URLを設定し、PDFプロキシコントローラーで使用する
 PdfProxyController.RestUrl = $"{baseUrl.TrimEnd('/')}/{{0}}";
 
+// 問い合わせ番号（回路＝タブ単位）。画面に表示し、API 呼び出しのヘッダーとトレースに載せる
+builder.Services.AddScoped<InquiryContext>();
+
 // IAP認証サービスをBuilderに追加
 builder.Services.AddScoped<IapAssertionStore>();
 builder.Services.AddSingleton<GoogleIdTokenProvider>();
 builder.Services.AddScoped<ApiClient>();
 builder.Services.AddScoped<CircuitHandler, IapCircuitHandler>();
+// 画面操作中のログに問い合わせ番号（ms.inquiry_id）のスコープを付ける
+builder.Services.AddScoped<CircuitHandler, InquiryCircuitHandler>();
 
 // HTTPクライアントを追加
 builder.Services.AddHttpClient("Api", client =>

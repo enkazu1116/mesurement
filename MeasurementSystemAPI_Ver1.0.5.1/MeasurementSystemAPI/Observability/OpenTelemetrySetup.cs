@@ -33,6 +33,9 @@ public static class OpenTelemetrySetup
 
         builder.Services.AddSingleton<ICloudObjectStorage, CloudObjectStorage>();
 
+        // 問い合わせ番号（X-Inquiry-Id）をスパン・ログに載せ、応答に X-Trace-Id を返す
+        builder.Services.AddInquiryTracing();
+
         builder.Services.AddOpenTelemetry()
             // Resource = 「誰のテレメトリか」を表す属性（service.name / version / namespace）
             .ConfigureResource(resource => resource
@@ -48,11 +51,13 @@ public static class OpenTelemetrySetup
                     // 受信 HTTP（ASP.NET Core）を自動計装。/health はノイズになるので除外
                     .AddAspNetCoreInstrumentation(options =>
                     {
+                        // 未処理例外をスパンのイベントとして記録する（問い合わせ時に原因を辿るため）
+                        options.RecordException = true;
                         options.Filter = context =>
                             !context.Request.Path.StartsWithSegments("/health");
                     })
                     // 送信 HttpClient 呼び出しを自動計装（下流 API への伝播）
-                    .AddHttpClientInstrumentation()
+                    .AddHttpClientInstrumentation(options => options.RecordException = true)
                     // EF Core の DB クエリをスパン化（API のみ。SQL の遅延調査用）
                     .AddEntityFrameworkCoreInstrumentation();
 
@@ -81,12 +86,17 @@ public static class OpenTelemetrySetup
                 }
             })
             // ----- Logs: ILogger を OTLP 経由で Collector へ -----
+            // IncludeScopes: InquiryTracing が張るスコープ（ms.inquiry_id）をログ属性に含める
             .WithLogging(logging =>
             {
                 if (exportOtlp)
                 {
                     logging.AddOtlpExporter();
                 }
+            }, options =>
+            {
+                options.IncludeScopes = true;
+                options.IncludeFormattedMessage = true;
             });
 
         return builder;

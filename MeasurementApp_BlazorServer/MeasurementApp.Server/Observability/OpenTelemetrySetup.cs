@@ -46,13 +46,25 @@ public static class OpenTelemetrySetup
                     // 受信 HTTP（ASP.NET Core / Blazor Hub 含む）を自動計装。/health と静的は除外
                     .AddAspNetCoreInstrumentation(options =>
                     {
+                        options.RecordException = true;
                         options.Filter = context =>
                             !context.Request.Path.StartsWithSegments("/health")
                             && !context.Request.Path.StartsWithSegments("/_blazor")
                             && !context.Request.Path.StartsWithSegments("/_framework");
                     })
                     // 送信 HttpClient 呼び出しを自動計装（API への呼び出しなど）
-                    .AddHttpClientInstrumentation();
+                    // 問い合わせ番号（X-Inquiry-Id）をスパン属性 ms.inquiry_id に写し、Cloud Trace で検索できるようにする
+                    .AddHttpClientInstrumentation(options =>
+                    {
+                        options.RecordException = true;
+                        options.EnrichWithHttpRequestMessage = (activity, request) =>
+                        {
+                            if (request.Headers.TryGetValues(InquiryContext.HeaderName, out var values))
+                            {
+                                activity.SetTag(InquiryContext.AttributeName, values.FirstOrDefault());
+                            }
+                        };
+                    });
 
                 // エンドポイントがあるときだけ OTLP でトレースを送出
                 if (exportOtlp)
@@ -78,12 +90,17 @@ public static class OpenTelemetrySetup
                 }
             })
             // ----- Logs: ILogger を OTLP 経由で Collector へ -----
+            // IncludeScopes: InquiryCircuitHandler が張るスコープ（ms.inquiry_id）をログ属性に含める
             .WithLogging(logging =>
             {
                 if (exportOtlp)
                 {
                     logging.AddOtlpExporter();
                 }
+            }, options =>
+            {
+                options.IncludeScopes = true;
+                options.IncludeFormattedMessage = true;
             });
 
         return builder;

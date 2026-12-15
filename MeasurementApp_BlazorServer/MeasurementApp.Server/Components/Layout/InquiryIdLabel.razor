@@ -1,0 +1,5 @@
+@using MeasurementApp.Observability
+@inject InquiryContext Inquiry
+
+@* 問い合わせ番号。不具合の問い合わせ時に、この番号と発生時刻を伝えてもらう *@
+<span class="inquiry-id" title="不具合のお問い合わせ時にこの番号をお伝えください">問い合わせ番号: @Inquiry.Id</span>
