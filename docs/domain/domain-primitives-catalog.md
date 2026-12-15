@@ -6,6 +6,7 @@
 - 対象: `MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI`（API）と `MeasurementApp_BlazorServer/MeasurementApp.Server`（Blazor）
 - 根拠: `Models/Database/*.cs`、各 Controller、`RowDefinitions.cs`、入力ダイアログ、DB ダンプ `mss_db_20261105.sql` の列定義
 - 状態: 設計案。§5 の手順 1〜2（土台と `PlainPassword`）は実装済み。§6 の回答（2026-12-15）を反映した
+- 決定の記録: [docs/adr/](../adr/README.md)（次回作業はここの「現在地」から始める）
 - 「要確認」はまだ仕様が決まっていない項目
 
 ---
@@ -377,7 +378,7 @@ public sealed class PlainPassword
 | 4-8 | 権限名の未知の値を黙って `ROLE_WORKER` にする | `MUsersController.AddUser` | E-2 |
 | 4-9 | 編集 API の結合テスト `edit-password` が、新しいパスワードを平文のまま保存していることを期待している（API はハッシュ化して保存する）→ **ハッシュ照合で確かめる形に修正済み** | `UserApiTests.cs` | RO-1 |
 | 4-10 | 結合テストのフィクスチャがダンプを `/tmp/mss_db.dump/` ディレクトリの中に置いてしまい、`pg_restore` が全テストで失敗していた（main の CI も 2026-12-14 から失敗）。`WithResourceMapping(string, string)` が第 2 引数をディレクトリとして扱うため → **コピー先を `/tmp/` に修正済み** | `PostgreSqlFixture.cs` | （テスト基盤） |
-| 4-11 | 4-10 を直した後も、結合テストのシードで 2 つの問題が残っていて、未修正: ① `DateTime.UtcNow`（Kind=UTC）を `timestamp without time zone` 列に書いて Npgsql 8 に拒否される ② テスト用ログイン ID（`integration-worker` など）が `login_id varchar(10)` に収まらない。そのため `PlainPassword` 導入後のユーザー API 結合テストはまだ通せていない（単体テストと `PasswordHasherTests` は成功） | `ApiWebApplicationFactory.cs`、`TestAuthUsers.cs` ほか | I-1, E-1 |
+| 4-11 | 4-10 を直した後も、結合テストのシードで 2 つの問題が残っていて、未修正: ① `DateTime.UtcNow`（Kind=UTC）を `timestamp without time zone` 列に書いて Npgsql 8 に拒否される ② テスト用ログイン ID（`integration-worker` など）が `login_id varchar(10)` に収まらない。→ **修正済み**（コミット `2a889c6`、[ADR-0005](../adr/0005-integration-test-infrastructure.md)）。シードは JST の `Kind=Unspecified`、テスト用ログイン ID は英数字 10 文字以内にした | `ApiWebApplicationFactory.cs`、`TestAuthUsers.cs` ほか | I-1, E-1 |
 
 ---
 
