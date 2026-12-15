@@ -240,7 +240,7 @@ public sealed class RoomApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         {
             Assert.NotNull(row);
             Assert.True(row.DeleteFlag);
-            Assert.Equal("integration-worker", row.UpdateUser);
+            Assert.Equal(TestAuthUsers.WorkerName, row.UpdateUser);
         }
     }
 

@@ -82,8 +82,8 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
             Assert.Equal(testCase.CustomerCode, inserted.Code);
             Assert.Equal(testCase.CustomerName, inserted.Name);
             Assert.False(inserted.DeleteFlag);
-            Assert.Equal("integration-worker", inserted.InsertUser);
-            Assert.Equal("integration-worker", inserted.UpdateUser);
+            Assert.Equal(TestAuthUsers.WorkerName, inserted.InsertUser);
+            Assert.Equal(TestAuthUsers.WorkerName, inserted.UpdateUser);
         }
         else
         {
@@ -182,7 +182,7 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
                 // 正常系テスト
                 Assert.Equal(testCase.CustomerCode, row.Code);
                 Assert.Equal(testCase.CustomerName, row.Name);
-                Assert.Equal("integration-worker", row.UpdateUser);
+                Assert.Equal(TestAuthUsers.WorkerName, row.UpdateUser);
                 Assert.False(row.DeleteFlag);
             }
             else
@@ -228,7 +228,7 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
             {
                 // 正常系テスト
                 Assert.True(row.DeleteFlag);
-                Assert.Equal("integration-worker", row.UpdateUser);
+                Assert.Equal(TestAuthUsers.WorkerName, row.UpdateUser);
             }
             else
             {
@@ -310,7 +310,7 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
     {
         await _database.ResetAsync();
         await SeedWorkerAssignmentsAsync();
-        using var client = CreateAuthenticatedClient();
+        using var client = CreateAuthenticatedClient(TestJwt.ForWorker("worker"));
 
         // CustoremControllerからAPIを呼び出し
         using var response = await client.GetAsync("/api/MCustomers");

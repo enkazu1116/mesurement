@@ -13,11 +13,19 @@ internal static class TestAuthUsers
     public const int WorkerUserId = 9001;
     public const int AdminUserId = 9002;
 
+    // 監査列（insert_user / update_user）には認証ユーザーの表示名（m_user.name）が入る
+    public const string WorkerName = "integration-worker";
+    public const string AdminName = "integration-admin";
+
+    public static bool IsAuthRoleId(int roleId) => roleId is WorkerRoleId or ManagerRoleId;
+    public static bool IsAuthLoginId(string loginId) =>
+        loginId == TestJwt.WorkerLoginId || loginId == TestJwt.AdminLoginId;
+
     public static void Ensure(ApiTestFactory factory)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var now = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Unspecified);
 
         if (!db.MRoles.Any(r => r.Id == WorkerRoleId))
         {
@@ -53,7 +61,7 @@ internal static class TestAuthUsers
             {
                 Id = WorkerUserId,
                 LoginId = TestJwt.WorkerLoginId,
-                Name = "integration-worker",
+                Name = WorkerName,
                 Password = "unused",
                 RoleId = WorkerRoleId,
                 DeleteFlag = false,
@@ -70,7 +78,7 @@ internal static class TestAuthUsers
             {
                 Id = AdminUserId,
                 LoginId = TestJwt.AdminLoginId,
-                Name = "integration-admin",
+                Name = AdminName,
                 Password = "unused",
                 RoleId = ManagerRoleId,
                 DeleteFlag = false,

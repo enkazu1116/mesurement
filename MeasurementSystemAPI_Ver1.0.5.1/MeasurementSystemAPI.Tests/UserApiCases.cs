@@ -12,7 +12,7 @@ public static class UserApiCases
      */
     public static readonly CreateUserDto[] AddUser =
     [
-        new() { LoginId = "new-worker", Password = "pass1234", Name = "作業者", Role = "作業者" },
+        new() { LoginId = "newworker", Password = "pass1234", Name = "作業者", Role = "作業者" },
         new() { LoginId = "newmgr", Password = "pass1234", Name = "管理者", Role = "管理者" },
         new() { LoginId = "newdefault", Password = "pass1234", Name = "既定ロール", Role = null }
     ];
@@ -22,7 +22,7 @@ public static class UserApiCases
      */
     public static readonly EditUserApiCase[] EditUser =
     [
-        new("edit-name-and-role", 1, "new-worker", "更新作業者", "ROLE_MANAGER", null, 200),
+        new("edit-name-and-role", 1, "newworker", "更新作業者", "ROLE_MANAGER", null, 200),
         new("edit-password", 1, "worker01", "作業者", "ROLE_WORKER", "newpass123", 200),
         new("edit-password-over-bcrypt-limit", 1, "worker01", "作業者", "ROLE_WORKER", new string('a', 73), 400),
         new("edit-password-under-min-length", 1, "worker01", "作業者", "ROLE_WORKER", "abc1234", 400),
@@ -30,7 +30,7 @@ public static class UserApiCases
         new("edit-deleted-user", 3, "deleted01", "削除済み", "ROLE_WORKER", null, 404),
         new("edit-missing-role", 1, "worker01", "作業者", "UNKNOWN", null, 404),
         new("edit-empty-name", 1, "worker01", "", "ROLE_WORKER", null, 400),
-        new("edit-login-id-over-column-limit", 1, "long-login-id", "作業者", "ROLE_WORKER", null, 500)
+        new("edit-login-id-over-column-limit", 1, "longloginid1", "作業者", "ROLE_WORKER", null, 500)
     ];
 
     /**
