@@ -1,0 +1,210 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+
+<section class="navigator-panel navigator-left @(IsCollapsed ? "collapsed" : "")">
+    <button type="button"
+            class="navigator-left-toggle"
+            @onclick="@(() => OnToggleCollapsed.InvokeAsync())"
+            title="@(IsCollapsed ? "顧客/現場を開く" : "顧客/現場を閉じる")">
+        @(IsCollapsed ? "▶" : "◀")
+    </button>
+    @if (IsCollapsed)
+    {
+        <div class="navigator-left-collapsed-label">顧客/現場</div>
+    }
+
+    <div class="navigator-left-content">
+        <div class="panel-header sticky-header">
+            <div class="panel-title-group">
+                <div class="panel-title customer-site">顧客 / 現場</div>
+                <div class="header-add-actions">
+                    <div class="panel-count">顧客 @Customers.Count 件</div>
+                    <RadzenButton Icon="add" Text="顧客追加" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                                  Click="@(() => OnAddCustomer.InvokeAsync())" />
+                </div>
+            </div>
+            <div class="left-panel-tools">
+                <div class="navigator-search-row">
+                    <RadzenTextBox class="navigator-search-input"
+                                   Value="@CustomerSearchText"
+                                   placeholder="顧客検索"
+                                   Change="@(async v => await HandleCustomerSearchChangeAsync(v))" />
+
+                    <RadzenTextBox class="navigator-search-input"
+                                   Value="@SiteSearchText"
+                                   placeholder="現場検索"
+                                   Change="@(async v => await HandleSiteSearchChangeAsync(v))" />
+
+                    <RadzenButton class="navigator-clear-btn"
+                                  Icon="close" Text="" ButtonStyle="ButtonStyle.Light"
+                                  Size="ButtonSize.Small"
+                                  Click="@(() => OnClearSearch.InvokeAsync())"
+                                  Style="max-width: 30px;"
+                                  Disabled="@(!HasSearchText)" />
+                </div>
+                <div class="left-filter-group">
+                    <div class="left-filter-open-action-buttons">
+                        <RadzenButton Icon="unfold_more" Text="すべて展開"
+                                      ButtonStyle="ButtonStyle.Primary"
+                                      Size="ButtonSize.ExtraSmall"
+                                      Variant="Variant.Outlined"
+                                      Click="@(() => OnExpandAll.InvokeAsync())" />
+                        <RadzenButton Icon="unfold_less" Text="折りたたみ"
+                                      ButtonStyle="ButtonStyle.Primary"
+                                      Size="ButtonSize.ExtraSmall"
+                                      Variant="Variant.Outlined"
+                                      Click="@(() => OnCollapseAll.InvokeAsync())" />
+                    </div>
+                    <div class="left-filter-check-buttons">
+                        <label class="navigator-check">
+                            <RadzenCheckBox TValue="bool" Value="@ShowInProgress"
+                                            Change="@(async v => await HandleShowInProgressChangeAsync(v))" />
+                            <span>進行中</span>
+                        </label>
+                        <label class="navigator-check">
+                            <RadzenCheckBox TValue="bool" Value="@ShowCompleted"
+                                            Change="@(async v => await HandleShowCompletedChangeAsync(v))" />
+                            <span>完工</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-body-scroll">
+            @if (Customers.Count == 0)
+            {
+                <div class="empty-message">該当する顧客・現場がありません。</div>
+            }
+            else
+            {
+                @foreach (var customer in Customers)
+                {
+                    var expanded = ExpandedCustomerIds.Contains(customer.Id);
+                    var isSelectedCustomer = SelectedCustomerId == customer.Id;
+                    var visibleSites = VisibleSitesResolver?.Invoke(customer.Id) ?? Array.Empty<SiteViewModel>();
+                    var customerProgress = CustomerProgressResolver?.Invoke(customer.Id, visibleSites) ?? new MeasurementProgress();
+
+                    <div class="customer-block">
+                        <button type="button"
+                                class="customer-row @(isSelectedCustomer ? "selected" : "")"
+                                @onclick="() => OnToggleCustomer.InvokeAsync(customer)">
+                            <span class="customer-arrow">@(expanded ? "▼" : "▶")</span>
+                            <span class="customer-code">@customer.Code</span>
+                            <span class="customer-name">@customer.Name</span>
+                            <span>
+                                <span class="measure-badge @(customerProgress.IsComplete ? "complete" : "incomplete")">
+                                    @customerProgress.SiteSummaryLabel
+                                </span>
+                                <RadzenButton Icon="edit" Text="" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                                              Click="@(() => OnEditCustomer.InvokeAsync())" />
+                                <RadzenButton Icon="add" Text="現場" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                                              Click="@(() => OnAddSite.InvokeAsync(customer))" />
+                            </span>
+                        </button>
+
+                        @if (expanded)
+                        {
+                            @if (visibleSites.Count == 0)
+                            {
+                                <div class="site-empty">現場はありません。</div>
+                            }
+                            else
+                            {
+                                @foreach (var site in visibleSites)
+                                {
+                                    var isSelectedSite = SelectedSiteId == site.Id;
+                                    var siteProgress = SiteProgressResolver?.Invoke(site.Id) ?? new MeasurementProgress();
+                                    <button type="button"
+                                            class="site-row @(isSelectedSite ? "selected" : "")"
+                                            @onclick="() => OnSelectSite.InvokeAsync((customer, site))">
+                                        <div class="site-main-row">
+                                            <div class="site-title-line">
+                                                <span class="site-code">@site.Code</span>
+                                                <span class="site-name">@site.Name</span>
+                                            </div>
+                                            <span>
+                                                <span class="measure-badge @(siteProgress.IsComplete ? "complete" : "incomplete")">@siteProgress.RoomSummaryLabel</span>
+                                                <RadzenButton Icon="edit" Text="" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                                                              Click="@(() => OnEditSite.InvokeAsync())" />
+                                            </span>
+                                        </div>
+                                        <div class="site-meta-row">
+                                            <span class="site-assigned-users">
+                                                <RadzenButton Icon="group" Text="作業者割当" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.ExtraSmall"
+                                                              Click="@(() => OnAssignUsers.InvokeAsync(site))" />
+                                                @(AssignedUsersLabelResolver?.Invoke(site.Id) ?? "")
+                                            </span>
+                                        </div>
+                                    </button>
+                                }
+                            }
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public bool IsCollapsed { get; set; }
+    [Parameter] public IReadOnlyList<CustomerViewModel> Customers { get; set; } = Array.Empty<CustomerViewModel>();
+    [Parameter] public IReadOnlySet<int> ExpandedCustomerIds { get; set; } = new HashSet<int>();
+    [Parameter] public int? SelectedCustomerId { get; set; }
+    [Parameter] public int? SelectedSiteId { get; set; }
+
+    [Parameter] public string CustomerSearchText { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> CustomerSearchTextChanged { get; set; }
+    [Parameter] public string SiteSearchText { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> SiteSearchTextChanged { get; set; }
+    [Parameter] public bool HasSearchText { get; set; }
+
+    [Parameter] public bool ShowInProgress { get; set; } = true;
+    [Parameter] public EventCallback<bool> ShowInProgressChanged { get; set; }
+    [Parameter] public bool ShowCompleted { get; set; }
+    [Parameter] public EventCallback<bool> ShowCompletedChanged { get; set; }
+
+    [Parameter] public Func<int, IReadOnlyList<SiteViewModel>>? VisibleSitesResolver { get; set; }
+    [Parameter] public Func<int, IReadOnlyList<SiteViewModel>, MeasurementProgress>? CustomerProgressResolver { get; set; }
+    [Parameter] public Func<int, MeasurementProgress>? SiteProgressResolver { get; set; }
+    [Parameter] public Func<int, string>? AssignedUsersLabelResolver { get; set; }
+
+    [Parameter] public EventCallback OnToggleCollapsed { get; set; }
+    [Parameter] public EventCallback OnApplySearch { get; set; }
+    [Parameter] public EventCallback OnClearSearch { get; set; }
+    [Parameter] public EventCallback OnExpandAll { get; set; }
+    [Parameter] public EventCallback OnCollapseAll { get; set; }
+    [Parameter] public EventCallback OnAddCustomer { get; set; }
+    [Parameter] public EventCallback OnEditCustomer { get; set; }
+    [Parameter] public EventCallback<CustomerViewModel> OnToggleCustomer { get; set; }
+    [Parameter] public EventCallback<CustomerViewModel> OnAddSite { get; set; }
+    [Parameter] public EventCallback OnEditSite { get; set; }
+    [Parameter] public EventCallback<(CustomerViewModel Customer, SiteViewModel Site)> OnSelectSite { get; set; }
+    [Parameter] public EventCallback<SiteViewModel> OnAssignUsers { get; set; }
+
+    private async Task HandleCustomerSearchChangeAsync(string value)
+    {
+        await CustomerSearchTextChanged.InvokeAsync(value);
+        await OnApplySearch.InvokeAsync();
+    }
+
+    private async Task HandleSiteSearchChangeAsync(string value)
+    {
+        await SiteSearchTextChanged.InvokeAsync(value);
+        await OnApplySearch.InvokeAsync();
+    }
+
+    private async Task HandleShowInProgressChangeAsync(bool value)
+    {
+        await ShowInProgressChanged.InvokeAsync(value);
+        await OnApplySearch.InvokeAsync();
+    }
+
+    private async Task HandleShowCompletedChangeAsync(bool value)
+    {
+        await ShowCompletedChanged.InvokeAsync(value);
+        await OnApplySearch.InvokeAsync();
+    }
+}

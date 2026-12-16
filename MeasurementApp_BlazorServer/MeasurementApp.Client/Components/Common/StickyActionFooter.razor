@@ -1,0 +1,26 @@
+@using Radzen
+@using Radzen.Blazor
+
+<div class="footer-sticky">
+    <RadzenButton Text="@SaveText"
+                  Icon="save"
+                  ButtonStyle="ButtonStyle.Success"
+                  Size="ButtonSize.Small"
+                  Disabled="@SaveDisabled"
+                  Click="@(() => OnSave.InvokeAsync())" />
+
+    <RadzenButton Text="@CancelText"
+                  Icon="close"
+                  ButtonStyle="ButtonStyle.Light"
+                  Size="ButtonSize.Small"
+                  Click="@(() => OnCancel.InvokeAsync())"
+                  class="ms-2" />
+</div>
+
+@code {
+    [Parameter] public string SaveText { get; set; } = "保存";
+    [Parameter] public string CancelText { get; set; } = "キャンセル";
+    [Parameter] public bool SaveDisabled { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

@@ -1,0 +1,78 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+
+<div class="my_row @(IsActive ? "is-active-row" : null)" id="@Row.RowId">
+    <div class="row_title @(IsActive ? "is-active" : "no-active")">
+        @Row.Label
+    </div>
+
+    <div @onfocusin="@(() => OnFocusIn.InvokeAsync())">
+        @if (Row.HasHelp)
+        {
+            <RadzenButton class="help-button"
+                          Icon="help"
+                          Click="@(() => OnHelp.InvokeAsync())"
+                          Size="ButtonSize.ExtraSmall" />
+        }
+
+        @switch (Row.Kind)
+        {
+            case FieldKind.Text:
+                <RadzenTextBox class="row_value row_input"
+                               Name="@InputName"
+                               Style="@InputStyle"
+                               Value="@TextValue"
+                               ValueChanged="@(v => OnTextChanged.InvokeAsync(v))"
+                               Change="@(() => OnChanged.InvokeAsync())"
+                               @onblur="@(() => OnBlur.InvokeAsync())" />
+                break;
+
+            case FieldKind.Number:
+                <RadzenNumeric TValue="decimal?" class="row_value row_input"
+                               Name="@InputName"
+                               ShowUpDown="false"
+                               Style="@InputStyle"
+                               Value="@NumericValue"
+                               ValueChanged="@(v => OnNumericChanged.InvokeAsync(v))"
+                               Change="@(() => OnChanged.InvokeAsync())"
+                               @onfocusout="@(() => OnBlur.InvokeAsync())" />
+                break;
+
+            case FieldKind.TextArea:
+                <RadzenTextArea class="row_value row_input"
+                                Name="@InputName"
+                                Style="@InputStyle"
+                                Value="@TextValue"
+                                ValueChanged="@(v => OnTextChanged.InvokeAsync(v))"
+                                Change="@(() => OnChanged.InvokeAsync())"
+                                @onblur="@(() => OnBlur.InvokeAsync())" />
+                break;
+        }
+
+        @if (Row.Picker != PickerType.None)
+        {
+            <RadzenButton Size="ButtonSize.ExtraSmall"
+                          Icon="search"
+                          Text="選択…"
+                          Click="@(() => OnOpenPicker.InvokeAsync())" />
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RowDef Row { get; set; } = default!;
+    [Parameter] public string InputName { get; set; } = string.Empty;
+    [Parameter] public string InputStyle { get; set; } = string.Empty;
+    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public string? TextValue { get; set; }
+    [Parameter] public decimal? NumericValue { get; set; }
+
+    [Parameter] public EventCallback<string> OnTextChanged { get; set; }
+    [Parameter] public EventCallback<decimal?> OnNumericChanged { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback OnFocusIn { get; set; }
+    [Parameter] public EventCallback OnBlur { get; set; }
+    [Parameter] public EventCallback OnHelp { get; set; }
+    [Parameter] public EventCallback OnOpenPicker { get; set; }
+}

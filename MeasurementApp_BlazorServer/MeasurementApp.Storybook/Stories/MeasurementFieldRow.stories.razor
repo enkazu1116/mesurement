@@ -1,0 +1,69 @@
+@attribute [Stories("WindowMeasurement/MeasurementFieldRow")]
+
+<Stories TComponent="MeasurementFieldRow">
+
+    <Story Name="NumericWithHelp">
+        <Arguments>
+            <Arg For="_ => _.Row" Value="@NumericRow" />
+            <Arg For="_ => _.InputName" Value='"wrap_gw"' />
+            <Arg For="_ => _.NumericValue" Value="@((decimal?)1650m)" />
+            <Arg For="_ => _.IsActive" Value="true" />
+        </Arguments>
+        <Template>
+            <MeasurementFieldRow @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="TextWithPicker">
+        <Arguments>
+            <Arg For="_ => _.Row" Value="@PickerRow" />
+            <Arg For="_ => _.InputName" Value='"wrap_maker"' />
+            <Arg For="_ => _.TextValue" Value='"YKK AP"' />
+            <Arg For="_ => _.IsActive" Value="false" />
+        </Arguments>
+        <Template>
+            <MeasurementFieldRow @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="TextAreaNote">
+        <Arguments>
+            <Arg For="_ => _.Row" Value="@NoteRow" />
+            <Arg For="_ => _.InputName" Value='"wrap_note"' />
+            <Arg For="_ => _.TextValue" Value='"網戸干渉に注意"' />
+            <Arg For="_ => _.IsActive" Value="false" />
+        </Arguments>
+        <Template>
+            <MeasurementFieldRow @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly RowDef NumericRow = new()
+    {
+        RowId = "row_gw",
+        Label = "GW（外枠幅）",
+        Property = "Gw",
+        Kind = FieldKind.Number,
+        HasHelp = true
+    };
+
+    private static readonly RowDef PickerRow = new()
+    {
+        RowId = "row_maker",
+        Label = "メーカー",
+        Property = "Manufacturer",
+        Kind = FieldKind.Text,
+        Picker = PickerType.Manufacturer
+    };
+
+    private static readonly RowDef NoteRow = new()
+    {
+        RowId = "row_note",
+        Label = "備考",
+        Property = "Note",
+        Kind = FieldKind.TextArea
+    };
+}

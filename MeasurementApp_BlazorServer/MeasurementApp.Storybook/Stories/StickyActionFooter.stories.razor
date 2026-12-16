@@ -1,0 +1,27 @@
+@attribute [Stories("Common/StickyActionFooter")]
+
+<Stories TComponent="StickyActionFooter">
+
+    <Story Name="Default">
+        <Arguments>
+            <Arg For="_ => _.SaveText" Value='"保存"' />
+            <Arg For="_ => _.CancelText" Value='"キャンセル"' />
+            <Arg For="_ => _.SaveDisabled" Value="false" />
+        </Arguments>
+        <Template>
+            <StickyActionFooter @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="SaveDisabled">
+        <Arguments>
+            <Arg For="_ => _.SaveText" Value='"保存中…"' />
+            <Arg For="_ => _.CancelText" Value='"閉じる"' />
+            <Arg For="_ => _.SaveDisabled" Value="true" />
+        </Arguments>
+        <Template>
+            <StickyActionFooter @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>
