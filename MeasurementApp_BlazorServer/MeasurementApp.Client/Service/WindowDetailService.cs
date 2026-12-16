@@ -19,19 +19,7 @@ namespace MeasurementApp.Service
         public long XPage;
         public long XPerPage;
         public long XTotal;
-        public HttpClientHandler GetInsecureHandler()
-        {
-            HttpClientHandler handler = new HttpClientHandler();
-            handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) =>
-            {
-                if (cert.Issuer.Equals("CN=localhost"))
-                    return true;
-                return errors == System.Net.Security.SslPolicyErrors.None;
-            };
-            return handler;
-        }
-
-        /// <summary>
+/// <summary>
         /// 取得
         /// </summary>
         /// <param name="windowId"></param>

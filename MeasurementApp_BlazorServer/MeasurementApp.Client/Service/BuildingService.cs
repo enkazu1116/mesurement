@@ -15,20 +15,7 @@ namespace MeasurementApp.Service
     {
         private readonly ApiClient _api;
         public BuildingService(ApiClient api) => _api = api;
-
-        public HttpClientHandler GetInsecureHandler()
-        {
-            HttpClientHandler handler = new HttpClientHandler();
-            handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) =>
-            {
-                if (cert.Issuer.Equals("CN=localhost"))
-                    return true;
-                return errors == System.Net.Security.SslPolicyErrors.None;
-            };
-            return handler;
-        }
-
-        public async Task<List<BuildingViewModel>?> GetBuildings(int siteId)
+public async Task<List<BuildingViewModel>?> GetBuildings(int siteId)
         {
             List<BuildingViewModel>? retList = null;
 
