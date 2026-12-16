@@ -1,0 +1,49 @@
+@attribute [Stories("Common/BusinessMetricsCard")]
+@using MeasurementApp.Components.Common
+@using MeasurementApp.Features.Metrics
+
+<Stories TComponent="BusinessMetricsCard">
+
+    <Story Name="ImprovedPerformance">
+        <Template>
+            <div style="max-width: 860px;">
+                <BusinessMetricsCard Summary="@_improvedSummary" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="InitialEmpty">
+        <Template>
+            <div style="max-width: 860px;">
+                <BusinessMetricsCard Summary="@_emptySummary" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly BusinessMetricsSummaryDto _improvedSummary = new(
+        TotalWindowsSaved: 48,
+        AverageDurationSeconds: 102.5,
+        BaselineDurationSeconds: 180.0,
+        TimeReductionPercent: 43.1,
+        AutoCalcAppliedCount: 64,
+        AutoCalcAdoptionPercent: 81.3,
+        OfflineDraftsSaved: 5,
+        OfflineDraftsSynced: 5,
+        ValidationWarningsCaught: 7,
+        UpdatedAtUtc: new DateTimeOffset(2026, 12, 16, 10, 30, 0, TimeSpan.Zero));
+
+    private static readonly BusinessMetricsSummaryDto _emptySummary = new(
+        TotalWindowsSaved: 0,
+        AverageDurationSeconds: 0.0,
+        BaselineDurationSeconds: 180.0,
+        TimeReductionPercent: 0.0,
+        AutoCalcAppliedCount: 0,
+        AutoCalcAdoptionPercent: 0.0,
+        OfflineDraftsSaved: 0,
+        OfflineDraftsSynced: 0,
+        ValidationWarningsCaught: 0,
+        UpdatedAtUtc: new DateTimeOffset(2026, 12, 16, 10, 30, 0, TimeSpan.Zero));
+}

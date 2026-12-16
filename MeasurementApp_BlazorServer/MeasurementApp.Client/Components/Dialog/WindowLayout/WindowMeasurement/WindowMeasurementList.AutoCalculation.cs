@@ -1,29 +1,31 @@
 using MeasurementApp.Components.Dialog._Common;
 using MeasurementApp.Models;
+using MeasurementSystem.Domain.Measurement;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Radzen;
 
 namespace MeasurementApp.Components.Dialog.WindowLayout.WindowMeasurement;
 
+/// <summary>
+/// 自動計算の UI アダプタ。
+/// 計算式・整合性判定はすべて独立した計測ドメイン (<see cref="HeightMeasurementCalculator"/>) へ委譲する。
+/// </summary>
 public partial class WindowMeasurementList
 {
     #region 自動計算関連処理
-    // 計算に使うID
-    private static readonly string[] NH_IDS = { "NH1", "NH2", "NH3" };
-    private static readonly string[] GH_IDS = { "GH1", "GH2", "GH3" };
+    private static readonly string[] NH_IDS = ["NH1", "NH2", "NH3"];
+    private static readonly string[] GH_IDS = ["GH1", "GH2", "GH3"];
     private const string NC1_ID = "NC1";
     private const string NC2_ID = "NC2";
     private const string GC1_ID = "GC1";
     private const string GC2_ID = "GC2";
-    private static readonly string[] H_IDS = { "H1", "H2", "H3" };
+    private static readonly string[] H_IDS = ["H1", "H2", "H3"];
 
-    bool _calcCompleteH = false;
-    bool _calcCompleteNH = false;
-    bool _calcCompleteGH = false;
-
-    // 二重起動防止フラグ
-    private bool _calcPromptBusy = false;
+    private bool _calcCompleteH;
+    private bool _calcCompleteNH;
+    private bool _calcCompleteGH;
+    private bool _calcPromptBusy;
 
     private RowDef? FindRowById(string id)
         => rows.FirstOrDefault(r => string.Equals(ExtractMeasureId(r.Label), id, StringComparison.OrdinalIgnoreCase));
@@ -31,132 +33,103 @@ public partial class WindowMeasurementList
     private double? GetValueById(string id)
     {
         var row = FindRowById(id);
-        return GetValue(row);
+        return row is null ? null : GetValue(row);
     }
 
-    private async Task SetValueByIdAsync(string id, double? value)
+    private Task SetValueByIdAsync(string id, double? value)
     {
         var row = FindRowById(id);
-        if (row == null) return;
+        if (row is not null)
+        {
+            SetValue(row, value);
+        }
 
-        SetValue(row, value);
+        return Task.CompletedTask;
+    }
+
+    private bool TryGetTriplet(string[] ids, out DimensionTriplet? triplet)
+    {
+        var values = ids.Select(GetValueById).ToArray();
+        if (values.Length == 3 &&
+            values[0].HasValue && values[1].HasValue && values[2].HasValue &&
+            Millimeters.TryCreate(values[0]!.Value, out var m1, out _) &&
+            Millimeters.TryCreate(values[1]!.Value, out var m2, out _) &&
+            Millimeters.TryCreate(values[2]!.Value, out var m3, out _))
+        {
+            triplet = DimensionTriplet.Create(m1!, m2!, m3!);
+            return true;
+        }
+
+        triplet = null;
+        return false;
+    }
+
+    private bool TryGetClearance(string topId, string bottomId, out FrameClearance? clearance)
+    {
+        var top = GetValueById(topId);
+        var bottom = GetValueById(bottomId);
+        if (top.HasValue && bottom.HasValue &&
+            Millimeters.TryCreate(top.Value, out _, out _) &&
+            Millimeters.TryCreate(bottom.Value, out _, out _))
+        {
+            clearance = FrameClearance.Create(top.Value, bottom.Value);
+            return true;
+        }
+
+        clearance = null;
+        return false;
+    }
+
+    private async Task ApplyTripletAsync(string[] ids, DimensionTriplet triplet)
+    {
+        var values = triplet.ToValues();
+        for (var i = 0; i < ids.Length && i < values.Count; i++)
+        {
+            await SetValueByIdAsync(ids[i], values[i]);
+        }
     }
 
     /// <summary>
     /// 内部高さから枠高さを計算
     /// </summary>
-    /// <returns></returns>
     private async Task TryPromptComputeHfromNH()
     {
-        if (_calcPromptBusy) return;
+        if (_calcPromptBusy)
+        {
+            return;
+        }
 
-        // 入力が揃っているかチェック
-        var nhVals = NH_IDS.Select(GetValueById).ToArray();      // NH1..3
-        var nc1 = GetValueById(NC1_ID);
-        var nc2 = GetValueById(NC2_ID);
+        if (!TryGetTriplet(NH_IDS, out var nh) || !TryGetClearance(NC1_ID, NC2_ID, out var nc))
+        {
+            return;
+        }
 
-        bool hasAll =
-            nhVals.All(v => v.HasValue) &&
-            nc1.HasValue && nc2.HasValue;
-
-        if (!hasAll) return;
-
-        // 既にH1〜H3が埋まっていても上書きするかはダイアログで確認するのでOK
         _calcPromptBusy = true;
-
         try
         {
-            var msg =
+            const string msg =
                 "内部高(NH1～3) と 内部チリ(NC1,2) をもとに<br>" +
                 "枠高(H1～3) を計算しますか？";
 
             var ok = await DialogService.Confirm(
                 b => b.AddMarkupContent(0, msg),
                 "枠高(H1～3)の自動計算",
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
+                new ConfirmOptions { OkButtonText = "OK", CancelButtonText = "キャンセル" });
 
             if (ok == true)
             {
                 _calcCompleteH = true;
-
-                var h1 = nhVals[0]!.Value - nc1!.Value - nc2!.Value;
-                var h2 = nhVals[1]!.Value - nc1!.Value - nc2!.Value;
-                var h3 = nhVals[2]!.Value - nc1!.Value - nc2!.Value;
-
-                await SetValueByIdAsync("H1", h1);
-                await SetValueByIdAsync("H2", h2);
-                await SetValueByIdAsync("H3", h3);
-
+                var computed = HeightMeasurementCalculator.ComputeFrameHeightFromInterior(nh!, nc!);
+                await ApplyTripletAsync(H_IDS, computed);
                 StateHasChanged();
 
-                // 仕上げに H1 行へスクロールしたい場合（任意）
-                if (_scrollMod != null)
+                if (_scrollMod is not null)
                 {
                     var row = FindRowById(H_IDS[0]);
-                    await _scrollMod.InvokeVoidAsync("ScrollId", "item-list", row.RowId);
-                    //await OnFocusRequestFromBoard(new MeasureBoard.MeasureResult("front", H_IDS[0], null));
-                }
-            }
-        }
-        finally
-        {
-            _calcPromptBusy = false;
-        }
-    }
-
-    /// <summary>
-    /// 外部高さから枠高さを計算
-    /// </summary>
-    /// <returns></returns>
-    private async Task TryPromptComputeHfromGH()
-    {
-        if (_calcPromptBusy) return;
-
-        // 入力が揃っているかチェック
-        var ghVals = GH_IDS.Select(GetValueById).ToArray();
-        var gc1 = GetValueById(GC1_ID);
-        var gc2 = GetValueById(GC2_ID);
-
-        bool hasAll =
-            ghVals.All(v => v.HasValue) &&
-            gc1.HasValue && gc2.HasValue;
-
-        if (!hasAll) return;
-
-        // 既にH1〜H3が埋まっていても上書きするかはダイアログで確認するのでOK
-        _calcPromptBusy = true;
-
-        try
-        {
-            var msg =
-                "外部高(GH1～3) と 外部チリ(GC1,2) をもとに<br>" +
-                "枠高(H1～H3) を計算しますか？";
-
-            var ok = await DialogService.Confirm(
-                b => b.AddMarkupContent(0, msg),
-                "H1～H3の自動計算",
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
-
-            if (ok == true)
-            {
-                _calcCompleteH = true;
-
-                var h1 = ghVals[0]!.Value - gc1!.Value - gc2!.Value;
-                var h2 = ghVals[1]!.Value - gc1!.Value - gc2!.Value;
-                var h3 = ghVals[2]!.Value - gc1!.Value - gc2!.Value;
-
-                await SetValueByIdAsync("H1", h1);
-                await SetValueByIdAsync("H2", h2);
-                await SetValueByIdAsync("H3", h3);
-
-                StateHasChanged();
-
-                // 仕上げに H1 行へスクロールしたい場合（任意）
-                if (_scrollMod != null)
-                {
-                    var row = FindRowById(H_IDS[0]);
-                    await _scrollMod.InvokeVoidAsync("ScrollId", "item-list", row.RowId);
-                    //await OnFocusRequestFromBoard(new MeasureBoard.MeasureResult("front", H_IDS[0], null));
+                    if (row is not null)
+                    {
+                        await _scrollMod.InvokeVoidAsync("ScrollId", "item-list", row.RowId);
+                    }
                 }
             }
         }
@@ -169,55 +142,40 @@ public partial class WindowMeasurementList
     /// <summary>
     /// 内部チリ変更時、内部高さ/枠高さを計算
     /// </summary>
-    /// <returns></returns>
     private async Task TryPromptComputeHfromNC()
     {
-        if (_calcPromptBusy) return;
+        if (_calcPromptBusy || !TryGetClearance(NC1_ID, NC2_ID, out var nc))
+        {
+            return;
+        }
 
-        // 入力が揃っているかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var nhVals = NH_IDS.Select(GetValueById).ToArray();
-        var nc1 = GetValueById(NC1_ID);
-        var nc2 = GetValueById(NC2_ID);
-
-        // H、NHのいずれかが確定 かつ NC1,2 が確定していれば計算可能
-        bool hasAll =
-            (hVals.All(v => v.HasValue) ||
-             nhVals.All(v => v.HasValue)
-            ) &&
-            nc1.HasValue && nc2.HasValue;
-
-        if (!hasAll) return;
+        var hasH = TryGetTriplet(H_IDS, out var h);
+        var hasNh = TryGetTriplet(NH_IDS, out var nh);
+        if (!hasH && !hasNh)
+        {
+            return;
+        }
 
         _calcPromptBusy = true;
-
         try
         {
             string msg = "内部チリ(NC1,2)が変更されました。<br>";
-            string title = "";
-            if (_calcCompleteH && _calcCompleteNH)
-            {   // H確定 & NH確定
-                // 再計算
-                msg += ("枠高(H1～3) と 内部チリ(NC1,2) をもとに<br>" +
-                        "内部高(NH1～3) を再計算しますか？");
-                title = "内部高(NH1～3) の再計算";
+            string title;
+            bool computeNh;
+
+            if (_calcCompleteH && hasH)
+            {
+                computeNh = true;
+                msg += _calcCompleteNH
+                    ? "枠高(H1～3) と 内部チリ(NC1,2) をもとに<br>内部高(NH1～3) を再計算しますか？"
+                    : "枠高(H1～3) と 内部チリ(NC1,2) をもとに<br>内部高(NH1～3) を計算しますか？";
+                title = _calcCompleteNH ? "内部高(NH1～3) の再計算" : "内部高(NH1～3) の計算";
             }
-            else if (_calcCompleteH && !_calcCompleteNH)
-            {   // H確定 & NH未確定
-                msg += ("枠高(H1～3) と 内部チリ(NC1,2) をもとに<br>" +
-                        "内部高(NH1～3) を計算しますか？");
-                title = "内部高(NH1～3) の計算";
-            }
-            else if (!_calcCompleteH && _calcCompleteNH)
-            {   // H未確定 & NH確定
-                msg += ("内部高(NH1～3) と 内部チリ(NC1,2) をもとに<br>" +
-                        "枠高(H1～3) を計算しますか？");
+            else if (_calcCompleteNH && hasNh)
+            {
+                computeNh = false;
+                msg += "内部高(NH1～3) と 内部チリ(NC1,2) をもとに<br>枠高(H1～3) を計算しますか？";
                 title = "枠高(H1～3) の計算";
-            }
-            else if (!_calcCompleteH && !_calcCompleteNH)
-            {   // H未確定 & NH未確定
-                // 計算不可
-                return;
             }
             else
             {
@@ -227,36 +185,27 @@ public partial class WindowMeasurementList
             var ok = await DialogService.Confirm(
                 b => b.AddMarkupContent(0, msg),
                 title,
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
+                new ConfirmOptions { OkButtonText = "OK", CancelButtonText = "キャンセル" });
 
             if (ok == true)
             {
-                if ((_calcCompleteH && _calcCompleteNH) ||
-                    (_calcCompleteH && !_calcCompleteNH))
-                {   // H確定 & NH確定 or H確定 & NH未確定
-                    // NH1～3を計算
+                if (computeNh)
+                {
                     _calcCompleteNH = true;
-                    var nh1 = hVals[0]!.Value + nc1!.Value + nc2!.Value;
-                    var nh2 = hVals[1]!.Value + nc1!.Value + nc2!.Value;
-                    var nh3 = hVals[2]!.Value + nc1!.Value + nc2!.Value;
-                    await SetValueByIdAsync("NH1", nh1);
-                    await SetValueByIdAsync("NH2", nh2);
-                    await SetValueByIdAsync("NH3", nh3);
-
-                    await _boardRef!.UpdateDoneFromForm("side", "NH1", true);
+                    await ApplyTripletAsync(NH_IDS, HeightMeasurementCalculator.ComputeInteriorHeightFromFrame(h!, nc!));
+                    if (_boardRef is not null)
+                    {
+                        await _boardRef.UpdateDoneFromForm("side", "NH1", true);
+                    }
                 }
-                else if (!_calcCompleteH && _calcCompleteNH)
-                {   // H未確定 & NH確定
-                    // H1～3を計算
+                else
+                {
                     _calcCompleteH = true;
-                    var h1 = nhVals[0]!.Value - nc1!.Value - nc2!.Value;
-                    var h2 = nhVals[1]!.Value - nc1!.Value - nc2!.Value;
-                    var h3 = nhVals[2]!.Value - nc1!.Value - nc2!.Value;
-                    await SetValueByIdAsync("H1", h1);
-                    await SetValueByIdAsync("H2", h2);
-                    await SetValueByIdAsync("H3", h3);
-
-                    await _boardRef!.UpdateDoneFromForm("side", "H1", true);
+                    await ApplyTripletAsync(H_IDS, HeightMeasurementCalculator.ComputeFrameHeightFromInterior(nh!, nc!));
+                    if (_boardRef is not null)
+                    {
+                        await _boardRef.UpdateDoneFromForm("side", "H1", true);
+                    }
                 }
 
                 StateHasChanged();
@@ -271,56 +220,40 @@ public partial class WindowMeasurementList
     /// <summary>
     /// 外部チリ変更時、外部高さ/枠高さを計算
     /// </summary>
-    /// <returns></returns>
     private async Task TryPromptComputeHfromGC()
     {
-        if (_calcPromptBusy) return;
+        if (_calcPromptBusy || !TryGetClearance(GC1_ID, GC2_ID, out var gc))
+        {
+            return;
+        }
 
-        // 入力が揃っているかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var ghVals = GH_IDS.Select(GetValueById).ToArray();
-        var gc1 = GetValueById(GC1_ID);
-        var gc2 = GetValueById(GC2_ID);
+        var hasH = TryGetTriplet(H_IDS, out var h);
+        var hasGh = TryGetTriplet(GH_IDS, out var gh);
+        if (!hasH && !hasGh)
+        {
+            return;
+        }
 
-        // H、NHのいずれかが確定 かつ NC1,2 が確定していれば計算可能
-        bool hasAll =
-            (hVals.All(v => v.HasValue) ||
-             ghVals.All(v => v.HasValue)
-            ) &&
-            gc1.HasValue && gc2.HasValue;
-
-        if (!hasAll) return;
-
-        // 既にH1〜H3が埋まっていても上書きするかはダイアログで確認するのでOK
         _calcPromptBusy = true;
-
         try
         {
             string msg = "外部チリ(GC1,2)が変更されました。<br>";
-            string title = "";
-            if (_calcCompleteH && _calcCompleteGH)
-            {   // H確定 & GH確定
-                // 再計算
-                msg += ("枠高(H1～3) と 外部チリ(GC1,2) をもとに<br>" +
-                        "外部高(GH1～3) を再計算しますか？");
-                title = "外部高(GH1～3) の再計算";
+            string title;
+            bool computeGh;
+
+            if (_calcCompleteH && hasH)
+            {
+                computeGh = true;
+                msg += _calcCompleteGH
+                    ? "枠高(H1～3) と 外部チリ(GC1,2) をもとに<br>外部高(GH1～3) を再計算しますか？"
+                    : "枠高(H1～3) と 外部チリ(GC1,2) をもとに<br>外部高(GH1～3) を計算しますか？";
+                title = _calcCompleteGH ? "外部高(GH1～3) の再計算" : "外部高(GH1～3) の計算";
             }
-            else if (_calcCompleteH && !_calcCompleteGH)
-            {   // H確定 & GH未確定
-                msg += ("枠高(H1～3) と 外部チリ(GC1,2) をもとに<br>" +
-                        "外部高(GH1～3) を計算しますか？");
-                title = "外部高(GH1～3) の計算";
-            }
-            else if (!_calcCompleteH && _calcCompleteGH)
-            {   // H未確定 & GH確定
-                msg += ("外部高(GH1～3) と 外部チリ(GC1,2) をもとに<br>" +
-                        "枠高(H1～3) を計算しますか？");
+            else if (_calcCompleteGH && hasGh)
+            {
+                computeGh = false;
+                msg += "外部高(GH1～3) と 外部チリ(GC1,2) をもとに<br>枠高(H1～3) を計算しますか？";
                 title = "枠高(H1～3) の計算";
-            }
-            else if (!_calcCompleteH && !_calcCompleteGH)
-            {   // H未確定 & GH未確定
-                // 計算不可
-                return;
             }
             else
             {
@@ -330,36 +263,27 @@ public partial class WindowMeasurementList
             var ok = await DialogService.Confirm(
                 b => b.AddMarkupContent(0, msg),
                 title,
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
+                new ConfirmOptions { OkButtonText = "OK", CancelButtonText = "キャンセル" });
 
             if (ok == true)
             {
-                if ((_calcCompleteH && _calcCompleteNH) ||
-                    (_calcCompleteH && !_calcCompleteNH))
-                {   // H確定 & GH確定 or H確定 & NH未確定
-                    // NH1～3を計算
-                    _calcCompleteNH = true;
-                    var gh1 = hVals[0]!.Value + gc1!.Value + gc2!.Value;
-                    var gh2 = hVals[1]!.Value + gc1!.Value + gc2!.Value;
-                    var gh3 = hVals[2]!.Value + gc1!.Value + gc2!.Value;
-                    await SetValueByIdAsync("GH1", gh1);
-                    await SetValueByIdAsync("GH2", gh2);
-                    await SetValueByIdAsync("GH3", gh3);
-
-                    await _boardRef!.UpdateDoneFromForm("side", "GH1", true);
+                if (computeGh)
+                {
+                    _calcCompleteGH = true;
+                    await ApplyTripletAsync(GH_IDS, HeightMeasurementCalculator.ComputeExteriorHeightFromFrame(h!, gc!));
+                    if (_boardRef is not null)
+                    {
+                        await _boardRef.UpdateDoneFromForm("side", "GH1", true);
+                    }
                 }
-                else if (!_calcCompleteH && _calcCompleteNH)
-                {   // H未確定 & NH確定
-                    // H1～3を計算
+                else
+                {
                     _calcCompleteH = true;
-                    var h1 = ghVals[0]!.Value - gc1!.Value - gc2!.Value;
-                    var h2 = ghVals[1]!.Value - gc1!.Value - gc2!.Value;
-                    var h3 = ghVals[2]!.Value - gc1!.Value - gc2!.Value;
-                    await SetValueByIdAsync("H1", h1);
-                    await SetValueByIdAsync("H2", h2);
-                    await SetValueByIdAsync("H3", h3);
-
-                    await _boardRef!.UpdateDoneFromForm("side", "H1", true);
+                    await ApplyTripletAsync(H_IDS, HeightMeasurementCalculator.ComputeFrameHeightFromExterior(gh!, gc!));
+                    if (_boardRef is not null)
+                    {
+                        await _boardRef.UpdateDoneFromForm("side", "H1", true);
+                    }
                 }
 
                 StateHasChanged();
@@ -374,52 +298,37 @@ public partial class WindowMeasurementList
     /// <summary>
     /// 枠高(H1～3)から内部高(NH1～3)を計算
     /// </summary>
-    /// <returns></returns>
     private async Task TryPromptComputeNHfromH()
     {
-        if (_calcPromptBusy) return;
-
-        // 入力が揃っているかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var nc1 = GetValueById(NC1_ID);
-        var nc2 = GetValueById(NC2_ID);
-
-        bool hasAll =
-            hVals.All(v => v.HasValue) &&
-            nc1.HasValue && nc2.HasValue;
-
-        if (!hasAll) return;
+        if (_calcPromptBusy || !TryGetTriplet(H_IDS, out var h) || !TryGetClearance(NC1_ID, NC2_ID, out var nc))
+        {
+            return;
+        }
 
         _calcPromptBusy = true;
-
         try
         {
-            var msg =
+            const string msg =
                 "枠高(H1～3) と 内部チリ(NC1、NC2) をもとに<br>" +
                 "内部高(NH1～3) を計算しますか？";
 
             var ok = await DialogService.Confirm(
                 b => b.AddMarkupContent(0, msg),
                 "内部高(NH1～3) の計算",
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
+                new ConfirmOptions { OkButtonText = "OK", CancelButtonText = "キャンセル" });
 
             if (ok == true)
             {
                 _calcCompleteNH = true;
-
-                var nh1 = hVals[0]!.Value + nc1!.Value + nc2!.Value;
-                var nh2 = hVals[1]!.Value + nc1!.Value + nc2!.Value;
-                var nh3 = hVals[2]!.Value + nc1!.Value + nc2!.Value;
-
-                await SetValueByIdAsync("NH1", nh1);
-                await SetValueByIdAsync("NH2", nh2);
-                await SetValueByIdAsync("NH3", nh3);
-
+                await ApplyTripletAsync(NH_IDS, HeightMeasurementCalculator.ComputeInteriorHeightFromFrame(h!, nc!));
                 StateHasChanged();
 
-                await _boardRef!.UpdateDoneFromForm("side", "NH1", true);
-                await _boardRef!.UpdateDoneFromForm("side", "NH2", true);
-                await _boardRef!.UpdateDoneFromForm("side", "NH3", true);
+                if (_boardRef is not null)
+                {
+                    await _boardRef.UpdateDoneFromForm("side", "NH1", true);
+                    await _boardRef.UpdateDoneFromForm("side", "NH2", true);
+                    await _boardRef.UpdateDoneFromForm("side", "NH3", true);
+                }
             }
         }
         finally
@@ -431,53 +340,37 @@ public partial class WindowMeasurementList
     /// <summary>
     /// 枠高(H1～3)から外部高(GH1～3)を計算
     /// </summary>
-    /// <returns></returns>
     private async Task TryPromptComputeGHfromH()
     {
-        if (_calcPromptBusy) return;
+        if (_calcPromptBusy || !TryGetTriplet(H_IDS, out var h) || !TryGetClearance(GC1_ID, GC2_ID, out var gc))
+        {
+            return;
+        }
 
-        // 入力が揃っているかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var gc1 = GetValueById(GC1_ID);
-        var gc2 = GetValueById(GC2_ID);
-
-        bool hasAll =
-            hVals.All(v => v.HasValue) &&
-            gc1.HasValue && gc2.HasValue;
-
-        if (!hasAll) return;
-
-        // 既にH1〜H3が埋まっていても上書きするかはダイアログで確認するのでOK
         _calcPromptBusy = true;
-
         try
         {
-            var msg =
+            const string msg =
                 "枠高(H1～3) と 外部チリ(GC1,2) をもとに<br>" +
                 "外部高(GH1～3) を計算しますか？";
 
             var ok = await DialogService.Confirm(
                 b => b.AddMarkupContent(0, msg),
                 "外部高(GH1～3) の計算",
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
+                new ConfirmOptions { OkButtonText = "OK", CancelButtonText = "キャンセル" });
 
             if (ok == true)
             {
-                _calcCompleteNH = true;
-
-                var gh1 = hVals[0]!.Value + gc1!.Value + gc2!.Value;
-                var gh2 = hVals[1]!.Value + gc1!.Value + gc2!.Value;
-                var gh3 = hVals[2]!.Value + gc1!.Value + gc2!.Value;
-
-                await SetValueByIdAsync("GH1", gh1);
-                await SetValueByIdAsync("GH2", gh2);
-                await SetValueByIdAsync("GH3", gh3);
-
+                _calcCompleteGH = true;
+                await ApplyTripletAsync(GH_IDS, HeightMeasurementCalculator.ComputeExteriorHeightFromFrame(h!, gc!));
                 StateHasChanged();
 
-                await _boardRef!.UpdateDoneFromForm("side", "GH1", true);
-                await _boardRef!.UpdateDoneFromForm("side", "GH2", true);
-                await _boardRef!.UpdateDoneFromForm("side", "GH3", true);
+                if (_boardRef is not null)
+                {
+                    await _boardRef.UpdateDoneFromForm("side", "GH1", true);
+                    await _boardRef.UpdateDoneFromForm("side", "GH2", true);
+                    await _boardRef.UpdateDoneFromForm("side", "GH3", true);
+                }
             }
         }
         finally
@@ -486,145 +379,88 @@ public partial class WindowMeasurementList
         }
     }
 
-
     /// <summary>
-    /// 内部高(NH1～3)から内部チリ(NC1,2)を計算
+    /// 内部高(NH1～3)から内部チリ(NC1,2)を逆算
     /// </summary>
-    /// <returns></returns>
     private async Task TryPromptComputeNCfromNH()
     {
-        if (_calcPromptBusy) return;
+        if (_calcPromptBusy || !TryGetTriplet(H_IDS, out var h) || !TryGetTriplet(NH_IDS, out var nh))
+        {
+            return;
+        }
 
-        // 入力が揃っているかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var nhVals = NH_IDS.Select(GetValueById).ToArray();
         var nc1 = GetValueById(NC1_ID);
         var nc2 = GetValueById(NC2_ID);
 
-        // 枠高(H1～3) と 内部高(NH1～3) と NC1、NC2のいずれかがあれば片方のチリが計算可能
-        bool hasAll =
-            hVals.All(v => v.HasValue) &&
-            nhVals.All(v => v.HasValue) &&
-            (nc1.HasValue || nc2.HasValue);
+        var computeNc2 = nc1.HasValue && nc1.Value >= 0 && (!nc2.HasValue || nc2.Value == 0);
+        var computeNc1 = (!nc1.HasValue || nc1.Value == 0) && nc2.HasValue && nc2.Value >= 0;
 
-        if (!hasAll) return;
+        if (!computeNc2 && !computeNc1)
+        {
+            return;
+        }
 
         _calcPromptBusy = true;
-
         try
         {
-            string msg = "";
-            string title = "";
-            if ((nc1.HasValue && nc1 >= 0) &&
-                (!nc2.HasValue || nc2 == 0))
-            {   // NC1確定 & NC2未確定
-                msg += ("内部高(NH1～3) - 枠高(H1～3) - 内部チリ上(NC1)<br>" +
-                        "で 内部チリ下(NC2) を計算しますか？");
-                title = "内部チリ下(NC2) の計算";
-            }
-            else if ((!nc1.HasValue && nc1 == 0) &&
-                     (nc2.HasValue || nc2 >= 0))
-            {   // NC1未確定 & NC2確定
-                msg += ("内部高(NH1～3) - 枠高(H1～3) - 内部チリ上(NC2)<br>" +
-                        "で 内部チリ下(NC1) を計算しますか？");
-                title = "内部チリ上(NC1) の計算";
-            }
-            else
-            {
-                return;
-            }
+            var targetId = computeNc2 ? NC2_ID : NC1_ID;
+            var knownId = computeNc2 ? NC1_ID : NC2_ID;
+            var knownVal = computeNc2 ? nc1!.Value : nc2!.Value;
+
+            var msg = computeNc2
+                ? "内部高(NH1～3) - 枠高(H1～3) - 内部チリ上(NC1)<br>で 内部チリ下(NC2) を計算しますか？"
+                : "内部高(NH1～3) - 枠高(H1～3) - 内部チリ下(NC2)<br>で 内部チリ上(NC1) を計算しますか？";
+            var title = computeNc2 ? "内部チリ下(NC2) の計算" : "内部チリ上(NC1) の計算";
 
             var ok = await DialogService.Confirm(
                 b => b.AddMarkupContent(0, msg),
                 title,
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
+                new ConfirmOptions { OkButtonText = "OK", CancelButtonText = "キャンセル" });
 
-            if (ok == true)
+            if (ok != true)
             {
-                if ((nc1.HasValue && nc1 >= 0) &&
-                    (!nc2.HasValue || nc2 == 0))
-                {   // NC1確定 & NC2未確定
-                    // NC2を計算
-                    var nc2_1 = nhVals[0]!.Value - hVals[0]!.Value - nc1!.Value;
-                    var nc2_2 = nhVals[1]!.Value - hVals[1]!.Value - nc1!.Value;
-                    var nc2_3 = nhVals[2]!.Value - hVals[2]!.Value - nc1!.Value;
-
-                    // 内部高(NH1～3) - 枠高(H1～3) - 内部チリ上(NC1) で求められる値は
-                    // 3つとも同じ値であるべき
-                    if (nc2_1 != nc2_2 || nc2_1 != nc2_3)
-                    {
-                        msg = ($@"NH1[{nhVals[0]}] - H1[{hVals[0]}] - NC1[{nc1!.Value}] = <span style=""color:red"">{nc2_1}</span><br>" +
-                               @$"NH2[{nhVals[1]}] - H2[{hVals[1]}] - NC1[{nc1!.Value}] = <span style=""color:red"">{nc2_2}</span><br>" +
-                               @$"NH3[{nhVals[2]}] - H2[{hVals[2]}] - NC1[{nc1!.Value}] = <span style=""color:red"">{nc2_3}</span><br>" +
-                               "3ヶ所の高さから求めた値が異なるため<br>" +
-                               "高さの値を修正するか、<br>内部チリ下(NC2) に<br>実測値を入力してください。"
-                        );
-                        title = "計算結果エラー";
-
-                        await DialogService.OpenAsync<AlertDialog>(
-                            title,
-                            new Dictionary<string, object>
-                            {
-                                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, msg))
-                            },
-                            new DialogOptions { Icon = "", Width = "400px", Height = "auto", CloseDialogOnOverlayClick = false });
-
-                        await _boardRef!.UpdateAlertFromForm("side", NC2_ID, true);
-                        return;
-                    }
-
-                    await SetValueByIdAsync("NC2", nc2);
-                    await _boardRef!.UpdateDoneFromForm("side", "NC2", true);
-                }
-                else if ((!nc1.HasValue && nc1 == 0) &&
-                         (nc2.HasValue || nc2 >= 0))
-                {   // NC1未確定 & NC2確定
-                    // NC1を計算
-                    nc1 = nhVals[0]!.Value - hVals[0]!.Value - nc2!.Value;
-                    await SetValueByIdAsync("NC1", nc1);
-                    await _boardRef!.UpdateDoneFromForm("side", "NC1", true);
-                }
-
-                StateHasChanged();
+                return;
             }
+
+            var result = HeightMeasurementCalculator.ComputeMissingClearance(nh!, h!, Millimeters.Create(knownVal));
+            if (!result.IsConsistent || !result.ComputedValue.HasValue)
+            {
+                var nhVals = nh!.ToValues();
+                var hVals = h!.ToValues();
+                var c = result.PointCandidates;
+                var errMsg =
+                    $@"NH1[{nhVals[0]}] - H1[{hVals[0]}] - {knownId}[{knownVal}] = <span style=""color:red"">{c[0]}</span><br>" +
+                    $@"NH2[{nhVals[1]}] - H2[{hVals[1]}] - {knownId}[{knownVal}] = <span style=""color:red"">{c[1]}</span><br>" +
+                    $@"NH3[{nhVals[2]}] - H3[{hVals[2]}] - {knownId}[{knownVal}] = <span style=""color:red"">{c[2]}</span><br>" +
+                    $"3ヶ所の高さから求めた値が異なるため<br>高さの値を修正するか、<br>{targetId} に実測値を入力してください。";
+
+                await DialogService.OpenAsync<AlertDialog>(
+                    "計算結果エラー",
+                    new Dictionary<string, object>
+                    {
+                        ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, errMsg)),
+                    },
+                    new DialogOptions { Icon = "", Width = "400px", Height = "auto", CloseDialogOnOverlayClick = false });
+
+                if (_boardRef is not null)
+                {
+                    await _boardRef.UpdateAlertFromForm("side", targetId, true);
+                }
+
+                return;
+            }
+
+            await SetValueByIdAsync(targetId, result.ComputedValue.Value);
+            if (_boardRef is not null)
+            {
+                await _boardRef.UpdateDoneFromForm("side", targetId, true);
+            }
+
+            StateHasChanged();
         }
         finally
         {
             _calcPromptBusy = false;
-        }
-    }
-
-    // 入力値の検証
-    private async void ValidateInputValues()
-    {
-        // 枠高(H1～3) 、内部高(NH1～3)、内部チリ(NC1,2) の関係性が正しいかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var nhVals = NH_IDS.Select(GetValueById).ToArray();
-        var nc1 = GetValueById(NC1_ID);
-        var nc2 = GetValueById(NC2_ID);
-
-        bool hasAll =
-            hVals.All(v => v.HasValue) &&
-            nhVals.All(v => v.HasValue) &&
-            nc1.HasValue &&
-            nc2.HasValue;
-
-        if (!hasAll) return;
-
-        // H1 + NC1 + NC2 = NH1
-        // H2 + NC1 + NC2 = NH2
-        // H3 + NC1 + NC2 = NH3
-        var calcNH1 = hVals[0]!.Value + nc1 + nc2;
-        var calcNH2 = hVals[1]!.Value + nc1 + nc2;
-        var calcNH3 = hVals[2]!.Value + nc1 + nc2;
-
-        var mismatchNH1 = (calcNH1 != nhVals[0]!.Value);
-        var mismatchNH2 = (calcNH1 != nhVals[1]!.Value);
-        var mismatchNH3 = (calcNH1 != nhVals[2]!.Value);
-
-        if (mismatchNH1 || mismatchNH2 || mismatchNH3)
-        {   // 不一致あり
-            await _boardRef!.UpdateAlertFromForm("side", NH_IDS[0], true);
         }
     }
     #endregion

@@ -20,10 +20,7 @@ public partial class WindowLayoutDialog
     private readonly int canvasX = 30;
     private readonly int canvasY = 30;
     private readonly int wallWidth = 260;
-    private readonly int wallHeight = 260;
     private readonly int entranceR = 20;
-    private readonly int maxWindows = 5;
-    private readonly int innerLineCount = 4;
     private readonly int horizontalWindowWidth = 35;
     private readonly int horizontalWindowHeight = 10;
     private readonly int verticalWindowWidth = 10;
@@ -39,7 +36,6 @@ public partial class WindowLayoutDialog
 
     private bool bProcessing = false;
     private int? selectedWindowId;
-    private bool changed = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -119,27 +115,13 @@ public partial class WindowLayoutDialog
             BuildLargeDialogOptions("1080px", "88vh"));
     }
 
-    private string GetStatusText(WindowNumberViewModel window)
-        => window.CompleteFlag ? "完了" : "未完了";
-
-    private string GetStatusBadgeClass(WindowNumberViewModel window)
-        => window.CompleteFlag ? "status-badge status-complete"
-                               : "status-badge status-incomplete";
-
-    private string GetCompleteActionText(WindowNumberViewModel window)
-        => window.CompleteFlag ? "未完に戻す" : "完了にする";
-
-    private string GetCompleteActionIcon(WindowNumberViewModel window)
-        => window.CompleteFlag ? "undo" : "check_circle";
-
-    private ButtonStyle GetCompleteActionButtonStyle(WindowNumberViewModel window)
-        => window.CompleteFlag ? ButtonStyle.Danger : ButtonStyle.Success;
-
-    private string GetCompleteActionButtonClass(WindowNumberViewModel window)
-        => window.CompleteFlag ? string.Empty : "complete-action-accent";
-
     private void OnRowRender(RowRenderEventArgs<WindowNumberViewModel> args)
     {
+        if (args.Data is null)
+        {
+            return;
+        }
+
         var classes = new List<string>();
 
         classes.Add(args.Data.CompleteFlag ? "row-complete" : "row-incomplete");

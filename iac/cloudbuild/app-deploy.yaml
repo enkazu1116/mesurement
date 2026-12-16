@@ -80,9 +80,9 @@ steps:
           -t "${API_IMAGE_SHA}" \
           .
 
+  # コンテキストはリポジトリルート（MeasurementSystem.Domain を含めるため）
   - id: build-blazor-image
     name: gcr.io/cloud-builders/docker
-    dir: MeasurementApp_BlazorServer
     entrypoint: bash
     args:
       - -c
@@ -91,7 +91,7 @@ steps:
         # shellcheck disable=SC1091
         source /workspace/deploy.env
         docker build --platform=linux/amd64 \
-          -f MeasurementApp.Server/Dockerfile \
+          -f MeasurementApp_BlazorServer/MeasurementApp.Server/Dockerfile \
           -t "${APP_IMAGE_ENV}" \
           -t "${APP_IMAGE_SHA}" \
           .

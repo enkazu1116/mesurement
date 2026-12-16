@@ -21,6 +21,7 @@
 | [0003](0003-plain-password.md) | 平文パスワードを Read-Once 型 `PlainPassword` で扱う | 採用 | 2026-12-15 |
 | [0004](0004-domain-rules-2026-12-15.md) | 業務ルールの決定（寸法・ログイン ID・階・監査時刻・入力の自由度など） | 採用 | 2026-12-15 |
 | [0005](0005-integration-test-infrastructure.md) | API 結合テスト基盤の前提とローカルでの実行方法 | 採用 | 2026-12-15 |
+| [0006](0006-measurement-domain-independence-and-subdomains.md) | 計測ドメインの独立とサブドメイン整理 | 採用 | 2026-12-16 |
 
 ## 書き方
 

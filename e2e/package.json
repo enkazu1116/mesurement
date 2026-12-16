@@ -1,0 +1,14 @@
+{
+  "name": "measurement-e2e-vrt",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test --project=e2e",
+    "test:vrt": "playwright test --project=vrt",
+    "test:vrt:update": "playwright test --project=vrt --update-snapshots",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0"
+  }
+}

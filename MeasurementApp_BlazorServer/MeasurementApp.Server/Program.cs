@@ -42,6 +42,7 @@ if (string.IsNullOrWhiteSpace(baseUrl))
 
 // BFF 側のバックエンド WebAPI 呼び出し用クライアントおよび GCP ID トークンプロバイダ
 builder.Services.AddSingleton<GoogleIdTokenProvider>();
+builder.Services.AddSingleton<BusinessMetricsRecorder>();
 builder.Services.AddHttpClient("Api", client =>
 {
     client.BaseAddress = new Uri(baseUrl, UriKind.Absolute);

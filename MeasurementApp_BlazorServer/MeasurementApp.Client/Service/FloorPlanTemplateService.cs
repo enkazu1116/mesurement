@@ -124,7 +124,7 @@ public async Task<List<FloorPlanViewModel>?> GetFloorPlanTemplates()
         }
 
 
-        public async Task<HttpResponseMessage> DeleteFloorPlanTemplate(int id)
+        public async Task<HttpResponseMessage?> DeleteFloorPlanTemplate(int id)
         {
             HttpResponseMessage? response = null;
 

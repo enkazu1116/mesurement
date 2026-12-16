@@ -1,0 +1,109 @@
+@if (!IsOnline || PendingDraftCount > 0)
+{
+    <div class="offline-draft-banner @(IsOnline ? "banner-pending" : "banner-offline")" role="status" data-testid="offline-draft-banner">
+        <div class="offline-draft-banner-text">
+            @if (!IsOnline)
+            {
+                <span class="offline-badge">オフライン</span>
+                <span>通信が切断されています。入力内容は端末に自動下書き保存されます。</span>
+            }
+            else
+            {
+                <span class="pending-badge">未同期の下書き @PendingDraftCount 件</span>
+                <span>オンライン復帰済みです。端末に保存された採寸データを同期できます。</span>
+            }
+        </div>
+        @if (IsOnline && PendingDraftCount > 0 && OnSyncRequested.HasDelegate)
+        {
+            <button type="button"
+                    class="offline-sync-btn"
+                    disabled="@IsSyncing"
+                    data-testid="offline-sync-btn"
+                    @onclick="HandleSyncClick">
+                @(IsSyncing ? "同期中..." : "今すぐ同期")
+            </button>
+        }
+    </div>
+}
+
+<style>
+    .offline-draft-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 0.875rem;
+        margin-bottom: 8px;
+    }
+
+    .banner-offline {
+        background: #fff3cd;
+        border: 1px solid #ffecb5;
+        color: #664d03;
+    }
+
+    .banner-pending {
+        background: #e7f1ff;
+        border: 1px solid #b6d4fe;
+        color: #084298;
+    }
+
+    .offline-draft-banner-text {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .offline-badge,
+    .pending-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+
+    .offline-badge {
+        background: #ffc107;
+        color: #212529;
+    }
+
+    .pending-badge {
+        background: #0d6efd;
+        color: #ffffff;
+    }
+
+    .offline-sync-btn {
+        background: #0d6efd;
+        color: #ffffff;
+        border: none;
+        border-radius: 4px;
+        padding: 6px 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .offline-sync-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+</style>
+
+@code {
+    [Parameter] public bool IsOnline { get; set; } = true;
+    [Parameter] public int PendingDraftCount { get; set; }
+    [Parameter] public bool IsSyncing { get; set; }
+    [Parameter] public EventCallback OnSyncRequested { get; set; }
+
+    private async Task HandleSyncClick()
+    {
+        if (OnSyncRequested.HasDelegate)
+        {
+            await OnSyncRequested.InvokeAsync();
+        }
+    }
+}

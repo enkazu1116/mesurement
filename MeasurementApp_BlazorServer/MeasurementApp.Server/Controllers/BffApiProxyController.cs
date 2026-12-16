@@ -30,6 +30,17 @@ public sealed class BffApiProxyController : ControllerBase
     [HttpDelete("{**path}")]
     public async Task ProxyAsync(string? path, CancellationToken ct)
     {
+        if (!string.IsNullOrEmpty(path) &&
+            (path.Contains("..", StringComparison.Ordinal) ||
+             path.Contains("://", StringComparison.Ordinal) ||
+             path.StartsWith('/') ||
+             path.StartsWith('\\')))
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            await Response.WriteAsJsonAsync(new { error = "Invalid proxy path." }, ct);
+            return;
+        }
+
         var client = _httpClientFactory.CreateClient("Api");
         var targetUri = string.IsNullOrEmpty(path) ? string.Empty : path;
         if (Request.QueryString.HasValue)

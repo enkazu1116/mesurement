@@ -1,0 +1,36 @@
+@page "/metrics"
+@layout MeasurementApp.Components.Layout.MainLayout
+@using MeasurementApp.Components.Common
+@using MeasurementApp.Features.Metrics
+@inject BusinessMetricsClient MetricsClient
+
+<div style="max-width: 980px; margin: 20px auto; padding: 0 16px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:1.25rem;">計測業務メトリクス ダッシュボード</h2>
+        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="ReloadAsync">再読み込み</button>
+    </div>
+
+    @if (_summary is null)
+    {
+        <p>メトリクスを読み込み中です...</p>
+    }
+    else
+    {
+        <BusinessMetricsCard Summary="@_summary" />
+    }
+</div>
+
+@code {
+    private BusinessMetricsSummaryDto? _summary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _summary = await MetricsClient.GetSummaryAsync()
+            ?? new BusinessMetricsSummaryDto(0, 0, 180, 0, 0, 0, 0, 0, 0, DateTimeOffset.UtcNow);
+    }
+}

@@ -595,9 +595,6 @@ public partial class Navigator : IDisposable
         }
     }
 
-    private static bool IsRoomComplete(RoomViewModel room)
-        => room.WindowNum > 0 && room.CompleteNum >= room.WindowNum;
-
     private string GetCustomerLabel()
         => selectedCustomer is null ? "" : $"{selectedCustomer.Code} {selectedCustomer.Name}";
 
@@ -703,34 +700,7 @@ public partial class Navigator : IDisposable
 
         var result = await DialogService.OpenAsync<AssignUsersDialog>(
             "作業者割当て",
-            new Dictionary<string, object?> { ["TargetSite"] = site },
-            new DialogOptions
-            {
-                Width = "900px",
-                Height = "80vh",
-                Resizable = true,
-                Draggable = true,
-                CloseDialogOnEsc = true,
-                CloseDialogOnOverlayClick = false
-            });
-
-        if (result is bool changed && changed)
-        {
-            await LoadAllAsync();
-            await ApplySearchAsync();
-        }
-    }
-
-    private async Task OpenAssignUsersDialogAsync()
-    {
-        if (selectedSite is null)
-        {
-            return;
-        }
-
-        var result = await DialogService.OpenAsync<AssignUsersDialog>(
-            "作業者割当て",
-            new Dictionary<string, object?> { ["TargetSite"] = selectedSite },
+            new Dictionary<string, object> { ["TargetSite"] = site },
             new DialogOptions
             {
                 Width = "900px",
@@ -752,7 +722,7 @@ public partial class Navigator : IDisposable
     {
         var result = await DialogService.OpenAsync<CustomerAddDialog>(
             "顧客追加",
-            new Dictionary<string, object?> { ["Source"] = new CustomerViewModel() },
+            new Dictionary<string, object> { ["Source"] = new CustomerViewModel() },
             new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result is CustomerViewModel model)
@@ -770,7 +740,7 @@ public partial class Navigator : IDisposable
         if (selectedCustomer is null) return;
         var result = await DialogService.OpenAsync<CustomerEditDialog>(
             "顧客編集",
-            new Dictionary<string, object?> { ["Model"] = selectedCustomer },
+            new Dictionary<string, object> { ["Model"] = selectedCustomer },
             new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result != null)
@@ -787,7 +757,7 @@ public partial class Navigator : IDisposable
 
         var result = await DialogService.OpenAsync<SiteAddDialog>(
             $"[{targetCustomer.Name}] の現場を追加",
-            new Dictionary<string, object?> { ["Source"] = new SiteViewModel() },
+            new Dictionary<string, object> { ["Source"] = new SiteViewModel() },
             new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result is SiteViewModel model)
@@ -805,7 +775,7 @@ public partial class Navigator : IDisposable
         if (selectedSite is null) return;
         var result = await DialogService.OpenAsync<SiteEditDialog>(
             "現場編集",
-            new Dictionary<string, object?> { ["Model"] = selectedSite },
+            new Dictionary<string, object> { ["Model"] = selectedSite },
             new DialogOptions { Width = "560px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result != null)
@@ -820,7 +790,7 @@ public partial class Navigator : IDisposable
         var nextNo = buildings.Count == 0 ? 1 : buildings.Max(x => x.BuildingNumber) + 1;
         var result = await DialogService.OpenAsync<BuildingAddDialog>(
             "棟追加",
-            new Dictionary<string, object?> { ["Source"] = new BuildingViewModel { BuildingNumber = nextNo } },
+            new Dictionary<string, object> { ["Source"] = new BuildingViewModel { BuildingNumber = nextNo } },
             new DialogOptions { Width = "560px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result == null)
@@ -843,7 +813,7 @@ public partial class Navigator : IDisposable
         if (selectedBuilding is null) return;
         var result = await DialogService.OpenAsync<BuildingEditDialog>(
             "棟編集",
-            new Dictionary<string, object?> { ["Model"] = selectedBuilding },
+            new Dictionary<string, object> { ["Model"] = selectedBuilding },
             new DialogOptions { Width = "560px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result != null)
@@ -891,6 +861,7 @@ public partial class Navigator : IDisposable
 
     private async Task OpenFloorAddAsync()
     {
+        if (selectedBuilding is null) return;
         int newNumber = GetNextFloorNumber();
 
         /* 階層追加は確認なし（一度にまとめて追加する可能性があるので）
@@ -945,7 +916,7 @@ public partial class Navigator : IDisposable
         var result = await DialogService.OpenAsync<FloorEditDialog>
     (
     "階編集",
-    new Dictionary<string, object?>
+    new Dictionary<string, object>
     { ["Model"] = selectedFloor },
         new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
@@ -957,7 +928,7 @@ public partial class Navigator : IDisposable
 
     private async Task OpenFloorCopyAsync()
     {
-        if (selectedFloor is null) return;
+        if (selectedBuilding is null || selectedFloor is null) return;
         var result = await DialogService.OpenAsync<FloorCopyDialog>
             (
             "階複写",
@@ -1013,7 +984,7 @@ public partial class Navigator : IDisposable
         var result = await DialogService.OpenAsync<RoomMasterDialog>
             (
             "部屋管理",
-            new Dictionary<string, object?>
+            new Dictionary<string, object>
             { ["Building"] = selectedBuilding, ["Floor"] = selectedFloor },
                 new DialogOptions { Width = "50vw", Height = "95vh", Resizable = true, Draggable = true, CloseDialogOnOverlayClick = false });
 

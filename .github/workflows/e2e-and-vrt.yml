@@ -1,0 +1,76 @@
+name: Playwright E2E & Visual Regression Testing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'MeasurementApp_BlazorServer/**'
+      - 'MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain/**'
+      - 'e2e/**'
+      - '.github/workflows/e2e-and-vrt.yml'
+  workflow_dispatch:
+
+jobs:
+  e2e-and-vrt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: e2e/package.json
+
+      - name: Install Playwright & Chromium
+        working-directory: e2e
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Publish MeasurementApp.Server (WASM + BFF) & Storybook
+        run: |
+          dotnet publish MeasurementApp_BlazorServer/MeasurementApp.Server/MeasurementApp.Server.csproj -c Release -o /tmp/e2e-app --nologo
+          dotnet publish MeasurementApp_BlazorServer/MeasurementApp.Storybook/MeasurementApp.Storybook.csproj -c Release -o /tmp/e2e-storybook --nologo
+
+      - name: Run Playwright E2E & VRT
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:5095
+          STORYBOOK_URL: http://127.0.0.1:5096
+        run: |
+          ASPNETCORE_URLS=http://127.0.0.1:5095 ASPNETCORE_ENVIRONMENT=Development Api__BaseUrl=http://127.0.0.1:5999 \
+            dotnet /tmp/e2e-app/MeasurementApp.Server.dll > /tmp/e2e-app.log 2>&1 &
+          APP_PID=$!
+
+          python3 -m http.server 5096 --directory /tmp/e2e-storybook/wwwroot > /tmp/e2e-storybook.log 2>&1 &
+          SB_PID=$!
+
+          trap "kill $APP_PID $SB_PID 2>/dev/null || true" EXIT
+
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:5095/health >/dev/null && curl -sf http://127.0.0.1:5096/ >/dev/null; then
+              break
+            fi
+            sleep 0.5
+          done
+
+          npm run test:e2e
+          npx playwright test --project=vrt --update-snapshots
+
+      - name: Upload Playwright report & snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-vrt-report
+          path: |
+            e2e/playwright-report
+            e2e/tests/*-snapshots
+          retention-days: 14

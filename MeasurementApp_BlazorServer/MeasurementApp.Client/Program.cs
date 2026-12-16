@@ -35,5 +35,8 @@ builder.Services.AddScoped<WindowNumberService>();
 builder.Services.AddScoped<WindowNumberTemplateService>();
 builder.Services.AddScoped<WindowDetailService>();
 builder.Services.AddScoped<WindowPhotoService>();
+builder.Services.AddScoped<MeasurementApp.Features.OfflineDraft.IOfflineDraftStorage, MeasurementApp.Features.OfflineDraft.BrowserOfflineDraftStorage>();
+builder.Services.AddScoped<MeasurementApp.Features.OfflineDraft.OfflineDraftService>();
+builder.Services.AddScoped<MeasurementApp.Features.Metrics.BusinessMetricsClient>();
 
 await builder.Build().RunAsync();

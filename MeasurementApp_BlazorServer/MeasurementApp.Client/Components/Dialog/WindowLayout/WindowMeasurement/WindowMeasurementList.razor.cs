@@ -30,26 +30,16 @@ public partial class WindowMeasurementList
     [Parameter]
     public int windowId { get; set; }
 
-    enum MeasDeviceType
-    {
-        Laser = 0,
-        Caliper
-    };
-
     private List<RowDef> rows = new();
 
     private bool isChange = false;
-    private bool isExpandSheet = false;
 
     public int floorNumber;
     public int roomNumber;
 
     WindowDetailDto? windowDetail = new WindowDetailDto();
 
-    private string searchText = string.Empty;
-
     bool bProcessing = false;
-    bool bOnFucus = false;
     bool bDispLegend = false;
     bool bOnCloseLegend = true;
     bool kbOpen;
@@ -63,19 +53,6 @@ public partial class WindowMeasurementList
 
     private IJSObjectReference? _scrollMod;
     private IJSObjectReference? _sheetMod;
-
-    // ドロップダウン用データ
-    List<string> ManufacturerItems = new()
-    {
-        "三協",
-        "YKK",
-        "LIXIL"
-    };
-
-    private string _sheetButtonLabel = "最大化";
-    private static double _expandSheetMin = 0.25;
-    private static double _expandSheetMax = 0.78;
-    private List<double>? _snaps; // シート画面高比率
 
 
     protected static string? BuildInputStyle(string? width)
@@ -148,7 +125,7 @@ public partial class WindowMeasurementList
     protected override void OnParametersSet()
     {
         // items が変更されるたびに反映したい場合はここで生成
-        rows = RowDefinitions.Create(windowDetail);
+        rows = RowDefinitions.Create(windowDetail ?? new WindowDetailDto());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -315,98 +292,8 @@ public partial class WindowMeasurementList
         item.Value = value;
     }
 
-    // 二方向バインドのヘルパ（数値/テキスト）
-    private double? BindNumber(RowDef row)
-    {
-        return GetValue(row);
-    }
-    private void BindNumber(RowDef row, double? v)
-    {
-        SetValue(row, v);
-    }
-    private string? BindText(RowDef row)
-    {
-        var p = typeof(WindowDetailDto).GetProperty(row.Property);
-        return p?.GetValue(windowDetail) as string;
-    }
-    private void BindText(RowDef row, string? v)
-    {
-        var p = typeof(WindowDetailDto).GetProperty(row.Property);
-        p?.SetValue(windowDetail, v);
-    }
-
     private static string ExtractMeasureId(string label)
         => WindowDetailFieldAccessor.ExtractMeasureId(label);
-
-    /// <summary>
-    /// 測定器入力
-    /// </summary>
-    /// <param name="propertyName"></param>
-    /// <param name="currentValue"></param>
-    /// <returns></returns>
-    async Task MeasDeviceInput(string propertyName, double? currentValue, MeasDeviceType deviceType)
-    {
-        double? retValue = null;
-        double dialogValue = 0.0;
-
-        if (currentValue != null)
-        {
-            if (deviceType == MeasDeviceType.Laser)
-            {   // レーザ測定器の場合メートル単位にしてダイアログに渡す
-                dialogValue = (double)currentValue / 1000;
-            }
-            else
-            {
-                dialogValue = (double)currentValue;
-            }
-        }
-
-        retValue = await InputDialog(propertyName, dialogValue);
-
-        if (retValue != null)
-        {
-            if (deviceType == MeasDeviceType.Laser)
-            {
-                // レーザー距離計はm単位なので、mm単位に変換
-                retValue *= 1000;
-            }
-        }
-        else
-        {
-            return;
-        }
-
-        // プロパティ名でViewModelに値を動的に設定
-        var prop = typeof(WindowDetailDto).GetProperty(propertyName);
-        prop?.SetValue(windowDetail, retValue);
-    }
-
-    /// <summary>
-    /// 入力用ダイアログ表示
-    /// </summary>
-    /// <param name="propertyName"></param>
-    /// <param name="currentValue"></param>
-    /// <returns></returns>
-    async Task<double?> InputDialog(string propertyName, double? currentValue)
-    {
-        var parameters = new Dictionary<string, object>
-    {
-    { "CurrentValue", currentValue }
-    };
-
-        var result = await DialogService.OpenAsync<NumberInputDialog>(
-        "数値入力",
-        parameters,
-        new DialogOptions() { Width = "400px", Height = "200px" }
-        );
-
-        if (result == null)
-        {
-            return null;
-        }
-
-        return (double)result;
-    }
 
     private void OnChange()
     {
@@ -523,18 +410,6 @@ public partial class WindowMeasurementList
 
     }
 
-    void OnItemTitleClick(string name, string id)
-    {
-        legendSvgName = name;
-        bDispLegend = true;
-    }
-
-    void OnCloseLegend()
-    {
-        bOnCloseLegend = true;
-        bDispLegend = false;
-    }
-
     // 登録ボタン押下
     private async void OnClickSave()
     {
@@ -549,6 +424,7 @@ public partial class WindowMeasurementList
             StateHasChanged();
 
             await WindowDetailService.EditWindowDetail(windowDetail);
+            await OfflineDraftService.RemoveDraftAsync(windowId);
 
             isChange = false;
 
@@ -601,13 +477,52 @@ public partial class WindowMeasurementList
         }
         catch (Exception ex)
         {
-
+            var savedOffline = await OfflineDraftService.SaveDraftAsync(windowId, windowDetail);
+            var suffix = savedOffline
+                ? "\n入力内容は端末にオフライン下書きとして保存しました。"
+                : string.Empty;
+            await DialogService.Alert($"保存に失敗しました。\n{ex.Message}{suffix}", "エラー");
         }
         finally
         {
             bProcessing = false;
             StateHasChanged();
             DialogService.Close(true);
+        }
+    }
+
+    private bool _isSyncingDrafts;
+
+    private async Task OnSyncPendingDraftsAsync()
+    {
+        if (_isSyncingDrafts)
+        {
+            return;
+        }
+
+        _isSyncingDrafts = true;
+        StateHasChanged();
+        try
+        {
+            var summary = await OfflineDraftService.SyncAllPendingDraftsAsync(async dto =>
+            {
+                await WindowDetailService.EditWindowDetail(dto);
+                return true;
+            });
+
+            if (summary.FailedCount == 0 && summary.SyncedCount > 0)
+            {
+                await DialogService.Alert($"未同期の下書き {summary.SyncedCount} 件をサーバーへ同期しました。", "同期完了");
+            }
+            else if (summary.FailedCount > 0)
+            {
+                await DialogService.Alert($"同期成功: {summary.SyncedCount} 件 / 失敗: {summary.FailedCount} 件", "一部同期失敗");
+            }
+        }
+        finally
+        {
+            _isSyncingDrafts = false;
+            StateHasChanged();
         }
     }
 
@@ -695,48 +610,6 @@ public partial class WindowMeasurementList
         StateHasChanged();
         // 他の入力をタップしたときにOnFocusがすぐ走ってしまうため少しWaitを設ける
         await Task.Delay(100);
-    }
-
-    // シート最大化
-    async Task ExpandSheet()
-    {
-        if (_sheetMod != null)
-        {
-            await _sheetMod.InvokeVoidAsync("snapDockSheet", "dockSheet", _expandSheetMax);
-            isExpandSheet = true;
-        }
-    }
-
-    // シート最小化
-    async Task CollapseSheet()
-    {
-        if (_sheetMod != null)
-        {
-            await _sheetMod.InvokeVoidAsync("snapDockSheet", "dockSheet", _expandSheetMin);
-        }
-    }
-
-    async Task ToggleSheet()
-    {
-        if (_sheetMod is null) return;
-
-        // 現在の開度を取得 (0〜1)
-        double frac = await _sheetMod.InvokeAsync<double>("getDockSheetState", "dockSheet");
-
-        if (frac >= _expandSheetMax)
-        {
-            // 現在ほぼ最大 → 最小化へ
-            await CollapseSheet();
-            _sheetButtonLabel = "最大化";
-        }
-        else
-        {
-            // 現在ほぼ最小 → 最大化へ
-            await ExpandSheet();
-            _sheetButtonLabel = "最小化";
-        }
-
-        StateHasChanged();
     }
 
     // MeasureBoard からの図変更通知を受ける

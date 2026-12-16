@@ -13,6 +13,13 @@
 @inject WindowNumberService WindowNumberService
 @inject DialogService DialogService
 @inject IJSRuntime JS
+@inject MeasurementApp.Features.OfflineDraft.OfflineDraftService OfflineDraftService
+
+<MeasurementApp.Components.Common.OfflineDraftBanner
+    IsOnline="@OfflineDraftService.IsOnline"
+    PendingDraftCount="@OfflineDraftService.PendingCount"
+    IsSyncing="@_isSyncingDrafts"
+    OnSyncRequested="@OnSyncPendingDraftsAsync" />
 
 <div class="wml-frame">
     <div class="wm-split">

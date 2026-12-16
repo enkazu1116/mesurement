@@ -21,8 +21,10 @@ harness-reports/
 !**/terraform.tfvars.example
 !**/envs/*.tfvars.example
 
-# Node
+# Node / Playwright
 **/node_modules/
+e2e/playwright-report/
+e2e/test-results/
 
 # Local secrets / environment overrides (domain, OAuth, etc.)
 **/.env

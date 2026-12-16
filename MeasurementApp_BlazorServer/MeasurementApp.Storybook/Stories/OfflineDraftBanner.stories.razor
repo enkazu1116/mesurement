@@ -1,0 +1,45 @@
+@attribute [Stories("Common/OfflineDraftBanner")]
+@using MeasurementApp.Components.Common
+
+<Stories TComponent="OfflineDraftBanner">
+
+    <Story Name="OfflineMode">
+        <Arguments>
+            <Arg For="_ => _.IsOnline" Value="false" />
+            <Arg For="_ => _.PendingDraftCount" Value="1" />
+            <Arg For="_ => _.IsSyncing" Value="false" />
+        </Arguments>
+        <Template>
+            <div style="max-width: 760px;">
+                <OfflineDraftBanner @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="PendingDraftsReadyToSync">
+        <Arguments>
+            <Arg For="_ => _.IsOnline" Value="true" />
+            <Arg For="_ => _.PendingDraftCount" Value="3" />
+            <Arg For="_ => _.IsSyncing" Value="false" />
+        </Arguments>
+        <Template>
+            <div style="max-width: 760px;">
+                <OfflineDraftBanner @attributes="context.Args" OnSyncRequested="() => Task.CompletedTask" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="SyncingDrafts">
+        <Arguments>
+            <Arg For="_ => _.IsOnline" Value="true" />
+            <Arg For="_ => _.PendingDraftCount" Value="3" />
+            <Arg For="_ => _.IsSyncing" Value="true" />
+        </Arguments>
+        <Template>
+            <div style="max-width: 760px;">
+                <OfflineDraftBanner @attributes="context.Args" OnSyncRequested="() => Task.CompletedTask" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
