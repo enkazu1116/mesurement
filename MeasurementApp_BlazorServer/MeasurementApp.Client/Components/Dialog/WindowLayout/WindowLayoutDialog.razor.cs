@@ -1,5 +1,6 @@
 using MeasurementApp.Components.Dialog.WindowLayout.WindowMeasurement;
 using MeasurementApp.Components.Pages;
+using MeasurementApp.Features.WindowLayout;
 using MeasurementApp.Models;
 using MeasurementApp.Models.Dto;
 using MeasurementApp.Service;
@@ -267,113 +268,24 @@ public partial class WindowLayoutDialog
     };
 
     private const int gridCount = 5;
-    private int cellSize => wallWidth / gridCount;
-    private static bool IsHorizontalEdge(int edgeType) => edgeType == 1 || edgeType == 3;
-    private int CellX(int col) => canvasX + (col - 1) * cellSize;
-    private int CellY(int row) => canvasY + (row - 1) * cellSize;
+    private WindowLayoutSvgGeometry Geometry => new(
+        gridCount, canvasX, canvasY, wallWidth,
+        horizontalWindowWidth, horizontalWindowHeight,
+        verticalWindowWidth, verticalWindowHeight, entranceR);
 
-    private bool HasDisabledCells()
-        => floorPlans?.DisabledCells?.Any(x => !x.DeleteFlag) == true;
-
-    private bool IsDisabledCell(int row, int col)
-        => floorPlans?.DisabledCells?.Any(x => x.RowNumber == row && x.ColNumber == col && !x.DeleteFlag) == true;
-
-    private bool IsActiveCell(int row, int col)
-        => row >= 1 && row <= gridCount && col >= 1 && col <= gridCount && !IsDisabledCell(row, col);
-
-    private IEnumerable<(int Row, int Col)> GetActiveCells()
-    {
-        for (var row = 1; row <= gridCount; row++)
-        {
-            for (var col = 1; col <= gridCount; col++)
-            {
-                if (IsActiveCell(row, col))
-                {
-                    yield return (row, col);
-                }
-            }
-        }
-    }
-
-    private IEnumerable<(int Row, int Col, int EdgeType)> GetExteriorEdges()
-    {
-        foreach (var cell in GetActiveCells())
-        {
-            if (!IsActiveCell(cell.Row - 1, cell.Col)) yield return (cell.Row, cell.Col, 1);
-            if (!IsActiveCell(cell.Row, cell.Col + 1)) yield return (cell.Row, cell.Col, 2);
-            if (!IsActiveCell(cell.Row + 1, cell.Col)) yield return (cell.Row, cell.Col, 3);
-            if (!IsActiveCell(cell.Row, cell.Col - 1)) yield return (cell.Row, cell.Col, 4);
-        }
-    }
+    private int cellSize => Geometry.CellSize;
+    private static bool IsHorizontalEdge(int edgeType) => WindowLayoutSvgGeometry.IsHorizontalEdge(edgeType);
+    private int CellX(int col) => Geometry.CellX(col);
+    private int CellY(int row) => Geometry.CellY(row);
+    private bool HasDisabledCells() => floorPlans?.DisabledCells?.Any(x => !x.DeleteFlag) == true;
+    private bool IsDisabledCell(int row, int col) => WindowLayoutSvgGeometry.IsDisabledCell(floorPlans?.DisabledCells, row, col);
+    private IEnumerable<(int Row, int Col, int EdgeType)> GetExteriorEdges() => Geometry.GetExteriorEdges(floorPlans?.DisabledCells);
 
     private (int Row, int Col, int EdgeType) GetEntranceEdge()
-    {
-        if (floorPlans is null) return (1, 1, 1);
+        => floorPlans is null ? (1, 1, 1) : Geometry.GetEntranceEdge(floorPlans.DisabledCells, floorPlans.WallNumber, floorPlans.EntrancePositionNumber);
 
-        var edgeType = floorPlans.WallNumber <= 0 ? 1 : floorPlans.WallNumber;
-        var pos = floorPlans.EntrancePositionNumber <= 0 ? 1 : floorPlans.EntrancePositionNumber;
-
-        var found = GetExteriorEdges().FirstOrDefault(e => e.EdgeType == edgeType && GetEntrancePositionIndex(e.Row, e.Col, e.EdgeType) == pos);
-        if (found != default) return found;
-
-        return GetExteriorEdges().FirstOrDefault();
-    }
-
-    private static int GetEntrancePositionIndex(int row, int col, int edgeType)
-        => edgeType == 1 || edgeType == 3 ? col : row;
-
-    private (int X, int Y) GetEdgeCenter(int row, int col, int edgeType)
-    {
-        var x = CellX(col);
-        var y = CellY(row);
-        return edgeType switch
-        {
-            1 => (x + cellSize / 2, y),
-            2 => (x + cellSize, y + cellSize / 2),
-            3 => (x + cellSize / 2, y + cellSize),
-            4 => (x, y + cellSize / 2),
-            _ => (x, y)
-        };
-    }
-
-    private (int X1, int Y1, int X2, int Y2) GetEdgeLine(int row, int col, int edgeType)
-    {
-        var x = CellX(col);
-        var y = CellY(row);
-        return edgeType switch
-        {
-            1 => (x, y, x + cellSize, y),
-            2 => (x + cellSize, y, x + cellSize, y + cellSize),
-            3 => (x, y + cellSize, x + cellSize, y + cellSize),
-            4 => (x, y, x, y + cellSize),
-            _ => (x, y, x, y)
-        };
-    }
-
-    private (int X, int Y) GetWindowPosition(int row, int col, int edgeType)
-    {
-        var c = GetEdgeCenter(row, col, edgeType);
-        return edgeType switch
-        {
-            1 => (c.X - horizontalWindowWidth / 2, c.Y - horizontalWindowHeight / 2),
-            2 => (c.X - verticalWindowWidth / 2, c.Y - verticalWindowHeight / 2),
-            3 => (c.X - horizontalWindowWidth / 2, c.Y - horizontalWindowHeight / 2),
-            4 => (c.X - verticalWindowWidth / 2, c.Y - verticalWindowHeight / 2),
-            _ => (c.X, c.Y)
-        };
-    }
-
-
-    private string GetEntrancePath(int cx, int cy, int wallNumber)
-    {
-        int r = entranceR;
-        return wallNumber switch
-        {
-            1 => $"M {cx + (r / 2)} {cy} L {cx - r + (r / 2)} {cy} A {r} {r} 0 0 1 {cx + (r / 2)} {cy - r} Z",
-            2 => $"M {cx} {cy + (r / 2)} L {cx} {cy - r + (r / 2)} A {r} {r} 0 0 1 {cx + r} {cy + (r / 2)} Z",
-            3 => $"M {cx - (r / 2)} {cy} L {cx + r - (r / 2)} {cy} A {r} {r} 0 0 1 {cx - (r / 2)} {cy + r} Z",
-            4 => $"M {cx} {cy - (r / 2)} L {cx} {cy + r - (r / 2)} A {r} {r} 0 0 1 {cx - r} {cy - (r / 2)} Z",
-            _ => ""
-        };
-    }
+    private (int X, int Y) GetEdgeCenter(int row, int col, int edgeType) => Geometry.GetEdgeCenter(row, col, edgeType);
+    private (int X1, int Y1, int X2, int Y2) GetEdgeLine(int row, int col, int edgeType) => Geometry.GetEdgeLine(row, col, edgeType);
+    private (int X, int Y) GetWindowPosition(int row, int col, int edgeType) => Geometry.GetWindowPosition(row, col, edgeType);
+    private string GetEntrancePath(int cx, int cy, int wallNumber) => Geometry.GetEntrancePath(cx, cy, wallNumber);
 }
