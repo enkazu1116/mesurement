@@ -1,4 +1,6 @@
-namespace MeasurementSystem.Domain.Shared;
+using System.Diagnostics.CodeAnalysis;
+
+namespace MeasurementSystem.Domain.Common;
 
 /// <summary>
 /// Read-Once オブジェクトを 2 回目に読み出そうとしたときの例外。
@@ -6,6 +8,11 @@ namespace MeasurementSystem.Domain.Shared;
 /// <remarks>
 /// 発生したら呼び出し側のバグ（同じ秘密値の使い回し）なので、捕まえて握りつぶさないこと。
 /// </remarks>
+[SuppressMessage(
+    "Roslynator",
+    "RCS1194:Implement exception constructors",
+    Justification = "失敗した型の名前（TypeName）を必ず受け取る設計のため、標準の引数なし・メッセージのみのコンストラクタは提供しない。"
+)]
 public sealed class ValueAlreadyConsumedException : InvalidOperationException
 {
     public ValueAlreadyConsumedException(string typeName)

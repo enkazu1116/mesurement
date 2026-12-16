@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace MeasurementSystem.Domain.Shared;
+namespace MeasurementSystem.Domain.Common;
 
 /// <summary>
 /// 機密値を JSON に書き出す／JSON から読み込むことを禁止するコンバーター。

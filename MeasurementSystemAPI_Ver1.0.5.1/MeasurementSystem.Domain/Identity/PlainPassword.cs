@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json.Serialization;
-using MeasurementSystem.Domain.Shared;
+using MeasurementSystem.Domain.Common;
 
 namespace MeasurementSystem.Domain.Identity;
 

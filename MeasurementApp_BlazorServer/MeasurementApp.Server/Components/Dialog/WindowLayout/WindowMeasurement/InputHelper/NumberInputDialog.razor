@@ -1,4 +1,4 @@
-﻿@using Radzen
+@using Radzen
 @inject DialogService DialogService
 @inject IJSRuntime JS
 
@@ -24,7 +24,7 @@ m
     [Parameter]
     public double? CurrentValue { get; set; }
 
-    private RadzenNumeric<double?> numericRef;
+    private RadzenNumeric<double?>? numericRef;
     private bool _firstRender = true;
 
     private double? Value;
@@ -36,7 +36,7 @@ m
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_firstRender)
+        if (_firstRender && numericRef is not null)
         {
             _firstRender = false;
             // RadzenNumeric 内部の input を選択

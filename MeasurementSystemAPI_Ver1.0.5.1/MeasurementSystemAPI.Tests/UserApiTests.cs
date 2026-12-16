@@ -41,10 +41,10 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var users = await response.Content.ReadFromJsonAsync<List<UserDto>>();
         Assert.NotNull(users);
-        // 認証用に投入したユーザーは検証対象から外す
-        Assert.Equal(
-            new[] { "worker01", "manager01" },
-            users.Select(user => user.LoginId).Where(loginId => !TestAuthUsers.IsAuthLoginId(loginId)));
+        var seededLoginIds = users
+            .Where(user => user.LoginId is not (TestJwt.WorkerLoginId or TestJwt.AdminLoginId))
+            .Select(user => user.LoginId);
+        Assert.Equal(new[] { "worker01", "manager01" }, seededLoginIds);
         Assert.DoesNotContain(users, user => user.LoginId == "deleted01");
     }
 
@@ -200,6 +200,7 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         await _database.ResetAsync();
         await SeedUsersAsync();
         using var client = CreateAuthenticatedClient(TestJwt.ForAdmin());
+        var beforeCount = await CountUsersAsync();
         var request = new CreateUserDto
         {
             LoginId = "worker01",
@@ -213,7 +214,7 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
 
         // 異常系テストを検証
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(3, await CountUsersAsync());
+        Assert.Equal(beforeCount, await CountUsersAsync());
     }
 
     /**

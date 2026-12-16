@@ -49,7 +49,7 @@ namespace MeasurementSystemAPI.Controllers
 
             var users = await _context.MUsers
             .Join(_context.MRoles, user => user.RoleId, role => role.Id, (user, role) => new { user, role })
-            .Where(users => users.user.DeleteFlag == false)
+            .Where(users => !users.user.DeleteFlag)
             .OrderBy(users => users.user.Id)
             .Select(x => new UserDto
             {
@@ -80,7 +80,7 @@ namespace MeasurementSystemAPI.Controllers
 
             var user = await _context.MUsers
             .Join(_context.MRoles, user => user.RoleId, role => role.Id, (user, role) => new { user, role })
-            .Where(users => users.user.Id == id && users.user.DeleteFlag == false)
+            .Where(users => users.user.Id == id && !users.user.DeleteFlag)
             .OrderBy(users => users.user.Id)
             .Select(x => new UserDto
             {
@@ -117,7 +117,7 @@ namespace MeasurementSystemAPI.Controllers
                 }
 
                 var exist = _context.MUsers
-                    .Any(x => x.LoginId == model.LoginId && x.DeleteFlag == false);
+                    .Any(x => x.LoginId == model.LoginId && !x.DeleteFlag);
 
                 if (exist)
                 {
@@ -156,7 +156,7 @@ namespace MeasurementSystemAPI.Controllers
                 MUser addUser = new MUser
                 {
                     LoginId = model.LoginId,
-                    Name = model.Name,
+                    Name = model.Name ?? string.Empty,
                     Password = PasswordHasher.Hash(password),
                     RoleId = role.Id,
                     DeleteFlag = false,
@@ -193,14 +193,14 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 userTarget = await _context.MUsers
-                .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                .Where(s => s.Id == model.Id && !s.DeleteFlag)
                 .FirstOrDefaultAsync();
 
                 role = await _context.MRoles
                 .Where(r => r.Name == model.Role)
                 .FirstOrDefaultAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return NotFound();
             }
@@ -257,10 +257,10 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 userTarget = await _context.MUsers
-                .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                .Where(s => s.Id == model.Id && !s.DeleteFlag)
                 .FirstOrDefaultAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return NotFound();
             }

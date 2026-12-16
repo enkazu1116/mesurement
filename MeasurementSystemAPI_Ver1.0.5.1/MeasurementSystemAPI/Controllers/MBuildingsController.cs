@@ -43,7 +43,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 var mBuilding = await _context.MBuildings
-                    .Where(s => s.SiteId == siteId && s.DeleteFlag == false)
+                    .Where(s => s.SiteId == siteId && !s.DeleteFlag)
                     .Select(x => new BuildingViewModel
                     {
                         Id = x.Id,
@@ -120,12 +120,12 @@ namespace MeasurementSystemAPI.Controllers
 
                 // 挿入する棟以降の番号がスライドされる棟情報を取得
                 var slideBuildings = await _context.MBuildings
-                    .Where(x => x.BuildingNumber >= insertBuildingNumber && x.Id == buildingId && x.DeleteFlag == false)
+                    .Where(x => x.BuildingNumber >= insertBuildingNumber && x.Id == buildingId && !x.DeleteFlag)
                     .ToListAsync();
 
                 // 同じ棟番号がある場合はその棟以降の番号をスライドする
                 // 同じ棟番号がない場合は、挿入するだけ
-                var slideNumber = slideBuildings.Where(x => x.BuildingNumber == insertBuildingNumber && x.DeleteFlag == false).Any();
+                var slideNumber = slideBuildings.Where(x => x.BuildingNumber == insertBuildingNumber && !x.DeleteFlag).Any();
 
                 // 挿入する棟情報を作成
                 MBuilding? addBuilding = new MBuilding
@@ -214,7 +214,7 @@ namespace MeasurementSystemAPI.Controllers
                     {
                         // 挿入する棟以降の番号がスライドされる棟情報を取得
                         var slideBuildings = await _context.MBuildings
-                            .Where(x => x.BuildingNumber >= anchorBuildingNumber && x.Id == sourceBuildingId && x.DeleteFlag == false)
+                            .Where(x => x.BuildingNumber >= anchorBuildingNumber && x.Id == sourceBuildingId && !x.DeleteFlag)
                             .ToListAsync();
 
                         ret = await CopyBuilding(sourceBuildingId, newBuildingNumber, newBuildingName);
@@ -289,7 +289,7 @@ namespace MeasurementSystemAPI.Controllers
                 ///////////////////////////////////////////////////////
                 // コピー元の棟情報を取得
                 var floors = await _context.MFloors
-                    .Where(f => f.BuildingId == sourceBuilding.Id && f.DeleteFlag == false)
+                    .Where(f => f.BuildingId == sourceBuilding.Id && !f.DeleteFlag)
                     .ToListAsync();
 
                 if (floors == null || floors.Count == 0)
@@ -316,7 +316,7 @@ namespace MeasurementSystemAPI.Controllers
 
                     // 階層に属する部屋情報を取得
                     var rooms = await _context.MRooms
-                        .Where(r => r.FloorId == floor.Id && r.DeleteFlag == false)
+                        .Where(r => r.FloorId == floor.Id && !r.DeleteFlag)
                         .ToListAsync();
 
                     if (rooms == null || rooms.Count == 0)
@@ -356,7 +356,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 target = await _context.MBuildings
-                    .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                    .Where(s => s.Id == model.Id && !s.DeleteFlag)
                     .FirstOrDefaultAsync();
 
                 if (target == null)

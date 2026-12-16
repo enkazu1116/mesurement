@@ -44,8 +44,8 @@ public sealed class CustomerServiceTests
         {
             // 正常系テストを検証
             Assert.NotNull(result);
-            Assert.Single(result!);
-            Assert.Equal(1, result![0].Id);
+            Assert.Single(result);
+            Assert.Equal(1, result[0].Id);
             Assert.Equal("顧客A", result[0].Name);
         }
         else
@@ -81,13 +81,13 @@ public sealed class CustomerServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -136,13 +136,13 @@ public sealed class CustomerServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -170,13 +170,13 @@ public sealed class CustomerServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 }

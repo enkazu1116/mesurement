@@ -34,7 +34,7 @@ namespace MeasurementSystemAPI.Controllers
             Log.LogCallRequest(this, _logger);
 
             var roles = await _context.MRoles
-            .Where(r => r.DeleteFlag == false)
+            .Where(r => !r.DeleteFlag)
             .OrderBy(r => r.Id)
             .Select(x => new RoleDto
             {

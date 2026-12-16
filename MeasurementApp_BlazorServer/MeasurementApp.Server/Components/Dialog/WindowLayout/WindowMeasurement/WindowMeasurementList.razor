@@ -295,26 +295,16 @@
     [Parameter]
     public int windowId { get; set; }
 
-    enum MeasDeviceType
-    {
-        Laser = 0,
-        Caliper
-    };
-
     private List<RowDef> rows = new();
 
     private bool isChange = false;
-    private bool isExpandSheet = false;
 
     public int floorNumber;
     public int roomNumber;
 
     WindowDetailDto? windowDetail = new WindowDetailDto();
 
-    private string searchText = string.Empty;
-
     bool bProcessing = false;
-    bool bOnFucus = false;
     bool bDispLegend = false;
     bool bOnCloseLegend = true;
     bool kbOpen;
@@ -328,19 +318,6 @@
 
     private IJSObjectReference? _scrollMod;
     private IJSObjectReference? _sheetMod;
-
-    // ドロップダウン用データ
-    List<string> ManufacturerItems = new()
-    {
-        "三協",
-        "YKK",
-        "LIXIL"
-    };
-
-    private string _sheetButtonLabel = "最大化";
-    private static double _expandSheetMin = 0.25;
-    private static double _expandSheetMax = 0.78;
-    private List<double>? _snaps; // シート画面高比率
 
 
     protected static string? BuildInputStyle(string? width)
@@ -413,7 +390,10 @@
     protected override void OnParametersSet()
     {
         // items が変更されるたびに反映したい場合はここで生成
-        rows = RowDefinitions.Create(windowDetail);
+        if (windowDetail is not null)
+        {
+            rows = RowDefinitions.Create(windowDetail);
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -580,26 +560,6 @@
         item.Value = value;
     }
 
-    // 二方向バインドのヘルパ（数値/テキスト）
-    private double? BindNumber(RowDef row)
-    {
-        return GetValue(row);
-    }
-    private void BindNumber(RowDef row, double? v)
-    {
-        SetValue(row, v);
-    }
-    private string? BindText(RowDef row)
-    {
-        var p = typeof(WindowDetailDto).GetProperty(row.Property);
-        return p?.GetValue(windowDetail) as string;
-    }
-    private void BindText(RowDef row, string? v)
-    {
-        var p = typeof(WindowDetailDto).GetProperty(row.Property);
-        p?.SetValue(windowDetail, v);
-    }
-
     // ---- ラベルから計測IDを抽出（"W1", "H2", "WM" など）----
     private static string ExtractMeasureId(string label)
     {
@@ -615,76 +575,6 @@
             return parts.Length == 2 ? parts[1].Trim() : head;
         }
         return head;
-    }
-
-    /// <summary>
-    /// 測定器入力
-    /// </summary>
-    /// <param name="propertyName"></param>
-    /// <param name="currentValue"></param>
-    /// <returns></returns>
-    async Task MeasDeviceInput(string propertyName, double? currentValue, MeasDeviceType deviceType)
-    {
-        double? retValue = null;
-        double dialogValue = 0.0;
-
-        if (currentValue != null)
-        {
-            if (deviceType == MeasDeviceType.Laser)
-            {   // レーザ測定器の場合メートル単位にしてダイアログに渡す
-                dialogValue = (double)currentValue / 1000;
-            }
-            else
-            {
-                dialogValue = (double)currentValue;
-            }
-        }
-
-        retValue = await InputDialog(propertyName, dialogValue);
-
-        if (retValue != null)
-        {
-            if (deviceType == MeasDeviceType.Laser)
-            {
-                // レーザー距離計はm単位なので、mm単位に変換
-                retValue *= 1000;
-            }
-        }
-        else
-        {
-            return;
-        }
-
-        // プロパティ名でViewModelに値を動的に設定
-        var prop = typeof(WindowDetailDto).GetProperty(propertyName);
-        prop?.SetValue(windowDetail, retValue);
-    }
-
-    /// <summary>
-    /// 入力用ダイアログ表示
-    /// </summary>
-    /// <param name="propertyName"></param>
-    /// <param name="currentValue"></param>
-    /// <returns></returns>
-    async Task<double?> InputDialog(string propertyName, double? currentValue)
-    {
-        var parameters = new Dictionary<string, object>
-    {
-    { "CurrentValue", currentValue }
-    };
-
-        var result = await DialogService.OpenAsync<NumberInputDialog>(
-        "数値入力",
-        parameters,
-        new DialogOptions() { Width = "400px", Height = "200px" }
-        );
-
-        if (result == null)
-        {
-            return null;
-        }
-
-        return (double)result;
     }
 
     private void OnChange()
@@ -802,18 +692,6 @@
 
     }
 
-    void OnItemTitleClick(string name, string id)
-    {
-        legendSvgName = name;
-        bDispLegend = true;
-    }
-
-    void OnCloseLegend()
-    {
-        bOnCloseLegend = true;
-        bDispLegend = false;
-    }
-
     // 登録ボタン押下
     private async void OnClickSave()
     {
@@ -878,7 +756,7 @@
     }
 #endif
         }
-        catch (Exception ex)
+        catch (Exception)
         {
 
         }
@@ -1011,48 +889,6 @@
         await Task.Delay(100);
     }
 
-    // シート最大化
-    async Task ExpandSheet()
-    {
-        if (_sheetMod != null)
-        {
-            await _sheetMod.InvokeVoidAsync("snapDockSheet", "dockSheet", _expandSheetMax);
-            isExpandSheet = true;
-        }
-    }
-
-    // シート最小化
-    async Task CollapseSheet()
-    {
-        if (_sheetMod != null)
-        {
-            await _sheetMod.InvokeVoidAsync("snapDockSheet", "dockSheet", _expandSheetMin);
-        }
-    }
-
-    async Task ToggleSheet()
-    {
-        if (_sheetMod is null) return;
-
-        // 現在の開度を取得 (0〜1)
-        double frac = await _sheetMod.InvokeAsync<double>("getDockSheetState", "dockSheet");
-
-        if (frac >= _expandSheetMax)
-        {
-            // 現在ほぼ最大 → 最小化へ
-            await CollapseSheet();
-            _sheetButtonLabel = "最大化";
-        }
-        else
-        {
-            // 現在ほぼ最小 → 最大化へ
-            await ExpandSheet();
-            _sheetButtonLabel = "最小化";
-        }
-
-        StateHasChanged();
-    }
-
     // 共通項目（常に表示するID）
     private static readonly HashSet<string> CommonIds = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -1102,7 +938,7 @@
     private double? GetValueById(string id)
     {
         var row = FindRowById(id);
-        return GetValue(row);
+        return row is null ? null : GetValue(row);
     }
 
     private async Task SetValueByIdAsync(string id, double? value)
@@ -1164,69 +1000,10 @@
                 if (_scrollMod != null)
                 {
                     var row = FindRowById(H_IDS[0]);
-                    await _scrollMod.InvokeVoidAsync("ScrollId", "item-list", row.RowId);
-                    //await OnFocusRequestFromBoard(new MeasureBoard.MeasureResult("front", H_IDS[0], null));
-                }
-            }
-        }
-        finally
-        {
-            _calcPromptBusy = false;
-        }
-    }
-
-    /// <summary>
-    /// 外部高さから枠高さを計算
-    /// </summary>
-    /// <returns></returns>
-    private async Task TryPromptComputeHfromGH()
-    {
-        if (_calcPromptBusy) return;
-
-        // 入力が揃っているかチェック
-        var ghVals = GH_IDS.Select(GetValueById).ToArray();
-        var gc1 = GetValueById(GC1_ID);
-        var gc2 = GetValueById(GC2_ID);
-
-        bool hasAll =
-            ghVals.All(v => v.HasValue) &&
-            gc1.HasValue && gc2.HasValue;
-
-        if (!hasAll) return;
-
-        // 既にH1〜H3が埋まっていても上書きするかはダイアログで確認するのでOK
-        _calcPromptBusy = true;
-
-        try
-        {
-            var msg =
-                "外部高(GH1～3) と 外部チリ(GC1,2) をもとに<br>" +
-                "枠高(H1～H3) を計算しますか？";
-
-            var ok = await DialogService.Confirm(
-                b => b.AddMarkupContent(0, msg),
-                "H1～H3の自動計算",
-                new ConfirmOptions() { OkButtonText = "OK", CancelButtonText = "キャンセル" });
-
-            if (ok == true)
-            {
-                _calcCompleteH = true;
-
-                var h1 = ghVals[0]!.Value - gc1!.Value - gc2!.Value;
-                var h2 = ghVals[1]!.Value - gc1!.Value - gc2!.Value;
-                var h3 = ghVals[2]!.Value - gc1!.Value - gc2!.Value;
-
-                await SetValueByIdAsync("H1", h1);
-                await SetValueByIdAsync("H2", h2);
-                await SetValueByIdAsync("H3", h3);
-
-                StateHasChanged();
-
-                // 仕上げに H1 行へスクロールしたい場合（任意）
-                if (_scrollMod != null)
-                {
-                    var row = FindRowById(H_IDS[0]);
-                    await _scrollMod.InvokeVoidAsync("ScrollId", "item-list", row.RowId);
+                    if (row is not null)
+                    {
+                        await _scrollMod.InvokeVoidAsync("ScrollId", "item-list", row.RowId);
+                    }
                     //await OnFocusRequestFromBoard(new MeasureBoard.MeasureResult("front", H_IDS[0], null));
                 }
             }
@@ -1665,39 +1442,6 @@
         }
     }
 
-    // 入力値の検証
-    private async void ValidateInputValues()
-    {
-        // 枠高(H1～3) 、内部高(NH1～3)、内部チリ(NC1,2) の関係性が正しいかチェック
-        var hVals = H_IDS.Select(GetValueById).ToArray();
-        var nhVals = NH_IDS.Select(GetValueById).ToArray();
-        var nc1 = GetValueById(NC1_ID);
-        var nc2 = GetValueById(NC2_ID);
-
-        bool hasAll =
-            hVals.All(v => v.HasValue) &&
-            nhVals.All(v => v.HasValue) &&
-            nc1.HasValue &&
-            nc2.HasValue;
-
-        if (!hasAll) return;
-
-        // H1 + NC1 + NC2 = NH1
-        // H2 + NC1 + NC2 = NH2
-        // H3 + NC1 + NC2 = NH3
-        var calcNH1 = hVals[0]!.Value + nc1 + nc2;
-        var calcNH2 = hVals[1]!.Value + nc1 + nc2;
-        var calcNH3 = hVals[2]!.Value + nc1 + nc2;
-
-        var mismatchNH1 = (calcNH1 != nhVals[0]!.Value);
-        var mismatchNH2 = (calcNH1 != nhVals[1]!.Value);
-        var mismatchNH3 = (calcNH1 != nhVals[2]!.Value);
-
-        if (mismatchNH1 || mismatchNH2 || mismatchNH3)
-        {   // 不一致あり
-            await _boardRef!.UpdateAlertFromForm("side", NH_IDS[0], true);
-        }
-    }
     #endregion
 
 }

@@ -12,7 +12,7 @@ namespace MeasurementApp.Models
         [MinLength(1)]
         public string Name { get; set; } = null!;
 
-        public String UpdateDateTime { get; set; }
+        public String UpdateDateTime { get; set; } = string.Empty;
     }
 
 }

@@ -41,7 +41,7 @@ public sealed class IapAssertionStoreTests
 
         var request = Assert.Single(handler.Requests);
         Assert.True(request.Headers.TryGetValues(IapAssertionStore.HeaderName, out var values));
-        Assert.Equal("forward-me-iap-jwt", Assert.Single(values!));
+        Assert.Equal("forward-me-iap-jwt", Assert.Single(values));
         // ローカルではメタデータが無いので Google ID トークンは付かない
         Assert.Null(request.Headers.Authorization);
     }

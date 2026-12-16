@@ -1,11 +1,10 @@
-﻿using MeasurementSystemAPI;
+using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models;
 using MeasurementSystemAPI.Models.Database;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -46,7 +45,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 var mfloors = await _context.MFloors
                 .Include(f => f.MRooms)
-                .Where(f => f.BuildingId == buildingId && f.DeleteFlag == false)
+                .Where(f => f.BuildingId == buildingId && !f.DeleteFlag)
                 .OrderBy(f => f.FloorNumber)
                 .ToListAsync();
 
@@ -61,7 +60,7 @@ namespace MeasurementSystemAPI.Controllers
                     FloorNumber = floor.FloorNumber,
                     UpdateDateTime = floor.UpdateDateTime.ToString("yyyy/MM/dd HH:mm:ss"),
                     Rooms = floor.MRooms
-                        .Where(r => r.DeleteFlag == false)
+                        .Where(r => !r.DeleteFlag)
                         .OrderBy(r => r.RoomNumber)
                         .Select(r => new RoomViewModel
                         {
@@ -76,7 +75,7 @@ namespace MeasurementSystemAPI.Controllers
                     foreach (var room in floor.Rooms)
                     {
                         var floorPlan = await _context.MFloorPlans
-                            .Where(f => f.RoomId == room.Id && f.DeleteFlag == false)
+                            .Where(f => f.RoomId == room.Id && !f.DeleteFlag)
                             .FirstOrDefaultAsync();
 
                         if (floorPlan == null)
@@ -85,7 +84,7 @@ namespace MeasurementSystemAPI.Controllers
                         }
 
                         var windows = await _context.MWindowNumbers
-                            .Where(w => w.FloorPlanId == floorPlan.Id && w.DeleteFlag == false)
+                            .Where(w => w.FloorPlanId == floorPlan.Id && !w.DeleteFlag)
                             .ToListAsync();
 
                         if (windows == null)
@@ -97,7 +96,7 @@ namespace MeasurementSystemAPI.Controllers
 
                         room.WindowNum = windows.Count;
                         room.CompleteNum = windows
-                            .Where(w => w.CompleteFlag == true)
+                            .Where(w => w.CompleteFlag)
                             .Count();
                     }
                 }
@@ -115,7 +114,7 @@ namespace MeasurementSystemAPI.Controllers
                 foreach (var floor in floors)
                 {
                     var pdf = await _context.TFloorPdfs
-                        .Where(p => p.FloorId == floor.Id && p.DeleteFlag == false)
+                        .Where(p => p.FloorId == floor.Id && !p.DeleteFlag)
                         .FirstOrDefaultAsync();
 
                     if (pdf == null)
@@ -174,7 +173,6 @@ namespace MeasurementSystemAPI.Controllers
         {
             Log.LogCallRequest(this, _logger);
 
-            MFloor? floorTarget;
             bool ret;
             using (var transaction = _context.Database.BeginTransaction())
             {
@@ -205,7 +203,6 @@ namespace MeasurementSystemAPI.Controllers
         {
             Log.LogCallRequest(this, _logger);
 
-            MFloor? floorTarget;
             bool ret;
             using (var transaction = _context.Database.BeginTransaction())
             {
@@ -213,7 +210,7 @@ namespace MeasurementSystemAPI.Controllers
                 {
                     // 挿入する階層以降の番号がスライドされる階層情報を取得
                     var slideFloors = await _context.MFloors
-                    .Where(x => x.FloorNumber >= anchorFloorNumber && x.BuildingId == buildingId && x.DeleteFlag == false)
+                    .Where(x => x.FloorNumber >= anchorFloorNumber && x.BuildingId == buildingId && !x.DeleteFlag)
                     .ToListAsync();
 
                     // 階層を複写
@@ -255,10 +252,10 @@ namespace MeasurementSystemAPI.Controllers
                 try
                 {
                     floorTarget = await _context.MFloors
-                    .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                    .Where(s => s.Id == model.Id && !s.DeleteFlag)
                     .FirstOrDefaultAsync();
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     return NotFound();
                 }
@@ -345,7 +342,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 // コピー元階層の部屋情報を取得
                 var sourceRooms = await _context.MRooms
-                .Where(x => x.FloorId == floorId && x.DeleteFlag == false)
+                .Where(x => x.FloorId == floorId && !x.DeleteFlag)
                 .ToListAsync();
 
                 if (sourceRooms == null || sourceRooms.Count <= 0)

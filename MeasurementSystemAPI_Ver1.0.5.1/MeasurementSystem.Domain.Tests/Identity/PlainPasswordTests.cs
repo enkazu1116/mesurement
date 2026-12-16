@@ -1,6 +1,6 @@
 using System.Text.Json;
 using MeasurementSystem.Domain.Identity;
-using MeasurementSystem.Domain.Shared;
+using MeasurementSystem.Domain.Common;
 
 namespace MeasurementSystem.Domain.Tests.Identity;
 

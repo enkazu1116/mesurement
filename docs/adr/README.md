@@ -10,7 +10,7 @@
 | 完了 | 手順 1（`MeasurementSystem.Domain` の土台）、手順 2（`PlainPassword`）、API 結合テスト基盤の修復（全件成功） |
 | 次の一手 | 手順 2b `StoredPassword`（E-3）→ 手順 3 エンティティ ID 群（A-1） |
 | 未決定 | カタログ §6 の「残っている確認」列（寸法の上限値、整数 mm という解釈の確認、地下階の表し方、`site_status` の値一覧 など） |
-| 作業環境 | ローカルに .NET SDK はない。ビルド・テストは Docker の SDK コンテナで行う（[ADR-0005](0005-integration-test-infrastructure.md)） |
+| 作業環境 | ローカルに .NET SDK はない。ビルド・テストは Docker の SDK コンテナで行う（[ADR-0005](0005-integration-test-infrastructure.md)）。CI の品質ゲートは `scripts/harness.sh`（[HARNESS.md](../../HARNESS.md)） |
 
 ## 一覧
 

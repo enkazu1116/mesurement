@@ -25,7 +25,10 @@
 - **API の Docker ビルド**:
   - コンテキストは `MeasurementSystemAPI_Ver1.0.5.1/`、Dockerfile は `-f MeasurementSystemAPI/Dockerfile` で指定する
   - 除外ルールはコンテキスト直下の `.dockerignore` に置く。`appsettings*.json` の除外はそのまま維持する
-- **CI**: Cloud Build（`app-ci.yaml`、`app-deploy.yaml`）と GitHub Actions の両方で、ドメインの単体テストを先に実行する
+- **CI**: Cloud Build（`app-ci.yaml`、`app-deploy.yaml`）と GitHub Actions（`api-integration-tests.yml`）で、ドメインの単体テストを先に実行する
+  - main の品質ハーネス（`scripts/harness.sh`、PR #3）にも「Unit Tests (Domain)」の手順を追加し、カバレッジ集計の対象に含めた
+  - Domain には、リポジトリ共通のアナライザー（`Directory.Build.props`）がそのまま効く。Domain の csproj は `TreatWarningsAsErrors` なので、警告を残さないこと
+  - 共通部品の名前空間は `MeasurementSystem.Domain.Common`。当初の `Shared` は VB の予約語で、CA1716 に当たるため改名した
 
 ## 影響
 

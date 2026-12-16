@@ -17,15 +17,11 @@ internal static class TestAuthUsers
     public const string WorkerName = "integration-worker";
     public const string AdminName = "integration-admin";
 
-    public static bool IsAuthRoleId(int roleId) => roleId is WorkerRoleId or ManagerRoleId;
-    public static bool IsAuthLoginId(string loginId) =>
-        loginId == TestJwt.WorkerLoginId || loginId == TestJwt.AdminLoginId;
-
     public static void Ensure(ApiTestFactory factory)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var now = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Unspecified);
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         if (!db.MRoles.Any(r => r.Id == WorkerRoleId))
         {

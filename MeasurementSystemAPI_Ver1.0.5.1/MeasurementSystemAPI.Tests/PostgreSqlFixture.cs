@@ -22,21 +22,24 @@ public sealed class PostgreSqlCollection : ICollectionFixture<PostgreSqlFixture>
 public sealed class PostgreSqlFixture : IAsyncLifetime
 {
     private readonly string? _externalConnectionString = Environment.GetEnvironmentVariable("TEST_POSTGRES_CONNECTION_STRING");
-    private const string DumpFileName = "mss_db_20261105.sql";
     private readonly PostgreSqlContainer? _postgres;
 
     public PostgreSqlFixture()
     {
         if (string.IsNullOrWhiteSpace(_externalConnectionString))
         {
+            var dumpPath = Path.Combine(AppContext.BaseDirectory, "mss_db_20261105.sql");
+            if (!File.Exists(dumpPath))
+            {
+                dumpPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mss_db_20261105.sql"));
+            }
+
             _postgres = new PostgreSqlBuilder()
                 .WithImage("postgres:16")
                 .WithDatabase("postgres")
                 .WithUsername("postgres")
                 .WithPassword("integration-test-only")
-                // WithResourceMapping(string, string) は第 2 引数を「コピー先ディレクトリ」として扱う。
-                // ファイルは /tmp/<元のファイル名> に置かれる。
-                .WithResourceMapping(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../" + DumpFileName)), "/tmp/")
+                .WithResourceMapping(new FileInfo(dumpPath), "/tmp")
                 .Build();
         }
     }
@@ -53,7 +56,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
             var restore = await _postgres.ExecAsync(new[]
             {
                 "pg_restore", "--schema-only", "--no-owner", "--no-privileges",
-                "-U", "postgres", "-d", "postgres", "/tmp/" + DumpFileName
+                "-U", "postgres", "-d", "postgres", "/tmp/mss_db_20261105.sql"
             });
             if (restore.ExitCode != 0)
                 throw new InvalidOperationException($"Could not restore PostgreSQL test schema: {restore.Stderr}");

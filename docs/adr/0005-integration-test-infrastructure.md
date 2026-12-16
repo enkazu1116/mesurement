@@ -44,6 +44,11 @@ MSYS_NO_PATHCONV=1 docker run --rm \
 
 - リポジトリは読み取り専用でマウントし、コンテナ内にコピーしてからビルドする。Windows 側の `bin/obj` を汚さないため
 - `TESTCONTAINERS_HOST_OVERRIDE` がないと、コンテナの中から PostgreSQL コンテナに接続できない
+- 品質ハーネス（`./scripts/harness.sh --mode ci`）を同じコンテナで動かすときの注意
+  - 先に `apt-get install -y python3 procps` を実行する。SDK イメージには `python3` がない
+  - 「Restore .NET local tools」は、SDK 8 だけのコンテナでは失敗する（CSharpier のツールパッケージを読めない）。後続のフォーマット確認も実行されない
+  - GitHub Actions のランナーには新しい SDK も入っているので、CI では起きない
+- main と統合したことで、テスト用の認証ユーザー・日時・ダンプの扱いは main 側（PR #3）の書き方にそろえた。ログイン ID だけは、ADR-0004 の「英数字のみ」に従い `itworker` / `itadmin` / `noprovuser` を残している
 
 ## 未解決
 

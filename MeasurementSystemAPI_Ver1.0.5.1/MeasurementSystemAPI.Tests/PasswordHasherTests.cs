@@ -1,5 +1,5 @@
 using MeasurementSystem.Domain.Identity;
-using MeasurementSystem.Domain.Shared;
+using MeasurementSystem.Domain.Common;
 using MeasurementSystemAPI.Security.Passwords;
 using Xunit;
 
