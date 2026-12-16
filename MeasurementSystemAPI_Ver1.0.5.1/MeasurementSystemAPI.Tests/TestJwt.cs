@@ -8,9 +8,9 @@ namespace MeasurementSystemAPI.Tests;
  */
 internal static class TestJwt
 {
-    public const string WorkerLoginId = "integration-worker";
-    public const string AdminLoginId = "integration-admin";
-    public const string UnknownLoginId = "not-provisioned-user";
+    public const string WorkerLoginId = "int-worker";
+    public const string AdminLoginId = "int-admin";
+    public const string UnknownLoginId = "no-user";
 
     private static readonly object Gate = new();
     private static ECDsa? _privateKey;

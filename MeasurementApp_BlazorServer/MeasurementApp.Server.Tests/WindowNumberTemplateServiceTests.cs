@@ -41,7 +41,7 @@ public sealed class WindowNumberTemplateServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.Equal(60, result!.Id);
+            Assert.Equal(60, result.Id);
         }
         else
         {
@@ -81,13 +81,13 @@ public sealed class WindowNumberTemplateServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -122,13 +122,13 @@ public sealed class WindowNumberTemplateServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 }

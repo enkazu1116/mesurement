@@ -12,7 +12,7 @@ namespace MeasurementApp.Models
 
         public int WindowNum { get; set; }
 
-        public String UpdateDateTime { get; set; }
+        public String UpdateDateTime { get; set; } = string.Empty;
     }
 
 }

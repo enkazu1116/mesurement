@@ -47,8 +47,8 @@ public sealed class BuildingServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.Single(result!);
-            Assert.Equal(1, result![0].BuildingNumber);
+            Assert.Single(result);
+            Assert.Equal(1, result[0].BuildingNumber);
         }
         else
         {
@@ -82,13 +82,13 @@ public sealed class BuildingServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -121,13 +121,13 @@ public sealed class BuildingServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -156,13 +156,13 @@ public sealed class BuildingServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -190,13 +190,13 @@ public sealed class BuildingServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -224,13 +224,13 @@ public sealed class BuildingServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 }

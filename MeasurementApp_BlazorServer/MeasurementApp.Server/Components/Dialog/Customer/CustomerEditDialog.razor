@@ -75,6 +75,8 @@
     // 削除
     private async Task OnDeleteAsync()
     {
+        if (Model is null) return;
+
         var ok = await DialogService.OpenAsync<ConfirmDialog>(
             "確認",
             new Dictionary<string, object>

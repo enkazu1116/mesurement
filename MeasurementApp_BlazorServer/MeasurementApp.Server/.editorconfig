@@ -1,4 +1,4 @@
-﻿root = true
+# Inherits root .editorconfig; project-specific overrides below.
 
 [*]
 end_of_line = crlf

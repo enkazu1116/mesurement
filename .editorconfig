@@ -1,0 +1,138 @@
+# リポジトリ全体で統一された C# / .NET コーディング規約・静的解析設定
+# Checkstyle + Error Prone (NullAway) + Find Security Bugs 相当のルール重要度を管理する
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+trim_trailing_whitespace = true
+
+[*.{yml,yaml,json}]
+indent_size = 2
+
+[*.{cs,razor,css}]
+indent_size = 4
+
+# =============================================================================
+# EF Core 自動生成ファイル (Scaffolding) は静的解析ノイズを抑止
+# =============================================================================
+[**/ModelsOut/**/*.cs]
+generated_code = true
+
+# =============================================================================
+# C# / Razor 共通コーディングスタイル & 静的解析ルール
+# =============================================================================
+[*.{cs,razor}]
+# フォーマット基本規約
+csharp_new_line_before_open_brace = all
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+dotnet_sort_system_directives_first = true
+
+# 言語機能・モダン C# 推奨 (Checkstyle / Roslyn IDE)
+dotnet_style_qualification_for_field = false:suggestion
+dotnet_style_qualification_for_property = false:suggestion
+dotnet_style_qualification_for_method = false:suggestion
+dotnet_style_predefined_type_for_locals_parameters_members = true:suggestion
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:suggestion
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_namespace_declarations = file_scoped:suggestion
+
+# 命名規約
+dotnet_naming_rule.interfaces_should_be_begins_with_i.severity = warning
+dotnet_naming_rule.interfaces_should_be_begins_with_i.symbols = interface
+dotnet_naming_rule.interfaces_should_be_begins_with_i.style = begins_with_i
+dotnet_naming_symbols.interface.applicable_kinds = interface
+dotnet_naming_symbols.interface.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
+dotnet_naming_style.begins_with_i.required_prefix = I
+dotnet_naming_style.begins_with_i.capitalization = pascal_case
+
+# =============================================================================
+# Null 安全性 (NullAway / JSpecify 相当)
+# 既存コードの段階的改善のためデフォルトは warning。新規コードでは 0 件を目指す
+# =============================================================================
+dotnet_diagnostic.CS8600.severity = warning
+dotnet_diagnostic.CS8601.severity = warning
+dotnet_diagnostic.CS8602.severity = warning
+dotnet_diagnostic.CS8603.severity = warning
+dotnet_diagnostic.CS8604.severity = warning
+dotnet_diagnostic.CS8618.severity = warning
+dotnet_diagnostic.CS8625.severity = warning
+
+# =============================================================================
+# セキュリティ (Find Security Bugs / SecurityCodeScan / NetAnalyzers)
+# 致命的なセキュリティ欠陥 (SQLi, XSS, 安全でないデシリアライズ等) を確実に可視化
+# =============================================================================
+dotnet_diagnostic.SCS0001.severity = warning
+dotnet_diagnostic.SCS0002.severity = warning
+dotnet_diagnostic.SCS0005.severity = warning
+dotnet_diagnostic.SCS0006.severity = warning
+dotnet_diagnostic.SCS0014.severity = warning
+dotnet_diagnostic.SCS0015.severity = warning
+dotnet_diagnostic.SCS0018.severity = warning
+dotnet_diagnostic.SCS0026.severity = warning
+dotnet_diagnostic.SCS0028.severity = warning
+dotnet_diagnostic.CA2100.severity = warning
+dotnet_diagnostic.CA5350.severity = warning
+dotnet_diagnostic.CA5351.severity = warning
+
+# =============================================================================
+# 実用性重視のノイズ調整 (重複ルール・過剰な推奨ルールを suggestion/none に整理)
+# ※ セキュリティ (SCS/CA2100/MA0039)・Null安全性 (CS86xx)・実バグ検出は維持
+# =============================================================================
+# ASP.NET Core では SynchronizationContext が無いため ConfigureAwait(false) は不要
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.CA2007.severity = none
+# C# の string == は既に Ordinal 比較のため不要な重複ノイズ
+dotnet_diagnostic.MA0006.severity = none
+# Radzen.Blazor の ChildContent 誤検知を抑止
+dotnet_diagnostic.MA0115.severity = none
+# Blazor RenderTreeBuilder のシーケンス番号警告 (Razor 動的ループ由来)
+dotnet_diagnostic.MA0123.severity = suggestion
+# メソッド行数上限・1ファイル複数型定義 (Cases.cs 等)
+dotnet_diagnostic.MA0051.severity = suggestion
+dotnet_diagnostic.MA0048.severity = suggestion
+# 日本語業務アプリ向けカルチャ指定・コレクション抽象化・LoggerMessage ソースジェネレータ強制
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.MA0011.severity = suggestion
+dotnet_diagnostic.MA0002.severity = suggestion
+dotnet_diagnostic.MA0016.severity = suggestion
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA2254.severity = suggestion
+# 既存設計の段階的改善項目 (DTO required / 汎用 Exception / public field / コメント / 複雑度等)
+dotnet_diagnostic.CA2201.severity = suggestion
+dotnet_diagnostic.S112.severity = suggestion
+dotnet_diagnostic.S6964.severity = suggestion
+dotnet_diagnostic.S6667.severity = suggestion
+dotnet_diagnostic.S6966.severity = suggestion
+dotnet_diagnostic.S6562.severity = suggestion
+dotnet_diagnostic.S125.severity = suggestion
+dotnet_diagnostic.S3358.severity = suggestion
+dotnet_diagnostic.S2325.severity = suggestion
+dotnet_diagnostic.S1104.severity = suggestion
+dotnet_diagnostic.CA1051.severity = suggestion
+dotnet_diagnostic.S3251.severity = suggestion
+# 独自証明書検証はセキュリティ上の重大リスクのためエラーとして禁止
+dotnet_diagnostic.MA0039.severity = error
+# 空文 (意図しないタイポ) はエラーとして禁止
+dotnet_diagnostic.MA0037.severity = error
+
+# =============================================================================
+# テストプロジェクト固有の緩和設定
+# =============================================================================
+[**/*Tests/**/*.cs]
+# テストメソッド名のアンダースコア命名 (Method_scenario_expected) を許可
+dotnet_diagnostic.CA1707.severity = none
+# テスト内では async メソッド名に Async サフィックス不要
+dotnet_diagnostic.MA0001.severity = none
+dotnet_diagnostic.RCS1090.severity = none
+# テスト内での文字列比較カルチャやハードコード URL を許容
+dotnet_diagnostic.S1075.severity = none
+dotnet_diagnostic.CA1304.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.MA0074.severity = none
+dotnet_diagnostic.CA2000.severity = none
+dotnet_diagnostic.CA1861.severity = none

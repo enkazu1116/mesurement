@@ -47,8 +47,8 @@ public sealed class FloorServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.Single(result!);
-            Assert.Equal(1, result![0].FloorNumber);
+            Assert.Single(result);
+            Assert.Equal(1, result[0].FloorNumber);
         }
         else
         {
@@ -81,7 +81,7 @@ public sealed class FloorServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
@@ -119,13 +119,13 @@ public sealed class FloorServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 
@@ -211,13 +211,13 @@ public sealed class FloorServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 }

@@ -28,12 +28,18 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     {
         if (string.IsNullOrWhiteSpace(_externalConnectionString))
         {
+            var dumpPath = Path.Combine(AppContext.BaseDirectory, "mss_db_20261105.sql");
+            if (!File.Exists(dumpPath))
+            {
+                dumpPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mss_db_20261105.sql"));
+            }
+
             _postgres = new PostgreSqlBuilder()
                 .WithImage("postgres:16")
                 .WithDatabase("postgres")
                 .WithUsername("postgres")
                 .WithPassword("integration-test-only")
-                .WithResourceMapping(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../mss_db_20261105.sql")), "/tmp/mss_db.dump")
+                .WithResourceMapping(new FileInfo(dumpPath), "/tmp")
                 .Build();
         }
     }
@@ -50,7 +56,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
             var restore = await _postgres.ExecAsync(new[]
             {
                 "pg_restore", "--schema-only", "--no-owner", "--no-privileges",
-                "-U", "postgres", "-d", "postgres", "/tmp/mss_db.dump"
+                "-U", "postgres", "-d", "postgres", "/tmp/mss_db_20261105.sql"
             });
             if (restore.ExitCode != 0)
                 throw new InvalidOperationException($"Could not restore PostgreSQL test schema: {restore.Stderr}");

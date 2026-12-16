@@ -90,7 +90,7 @@ namespace MeasurementSystemAPI.Controllers
                 await CopyTemplateDisabledCellsAsync(floorPlanTemplateId, addFloorPlan.Id);
 
                 var windowTemplates = await _context.MWindowNumberTemplates
-                    .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && x.DeleteFlag == false)
+                    .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && !x.DeleteFlag)
                     .ToListAsync();
 
                 if (windowTemplates != null && windowTemplates.Count > 0)
@@ -129,7 +129,7 @@ namespace MeasurementSystemAPI.Controllers
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BadRequest();
 
@@ -148,7 +148,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 // 挿入する部屋以降の番号がスライドされる部屋情報を取得
                 var slideRooms = await _context.MRooms
-                .Where(x => x.RoomNumber >= insertRoomNumber && x.FloorId == floorId && x.DeleteFlag == false)
+                .Where(x => x.RoomNumber >= insertRoomNumber && x.FloorId == floorId && !x.DeleteFlag)
                 .ToListAsync();
 
                 // 挿入する部屋情報を作成
@@ -193,7 +193,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 await _context.SaveChangesAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BadRequest();
             }
@@ -220,7 +220,7 @@ namespace MeasurementSystemAPI.Controllers
 
                     transaction.Commit();
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     transaction.Rollback();
                     return BadRequest();
@@ -243,7 +243,7 @@ namespace MeasurementSystemAPI.Controllers
                 {
                     // 挿入する部屋以降の番号がスライドされる部屋情報を取得
                     var slideRooms = await _context.MRooms
-                    .Where(x => x.RoomNumber >= anchorRoomNumber && x.FloorId == floorId && x.DeleteFlag == false)
+                    .Where(x => x.RoomNumber >= anchorRoomNumber && x.FloorId == floorId && !x.DeleteFlag)
                     .ToListAsync();
 
                     ret = await CopyRoom(floorId, sourceRoomId, newRoomNumber);
@@ -261,7 +261,7 @@ namespace MeasurementSystemAPI.Controllers
                     await _context.SaveChangesAsync();
                     transaction.Commit();
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     transaction.Rollback();
                     return BadRequest();
@@ -281,10 +281,10 @@ namespace MeasurementSystemAPI.Controllers
             try
             {
                 roomTarget = await _context.MRooms
-                .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                .Where(s => s.Id == model.Id && !s.DeleteFlag)
                 .FirstOrDefaultAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return NotFound();
             }
@@ -332,7 +332,7 @@ namespace MeasurementSystemAPI.Controllers
         private async Task CopyTemplateDisabledCellsAsync(int floorPlanTemplateId, int floorPlanId)
         {
             var cells = await _context.TFloorPlanTemplateDisabledCells
-                .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && x.DeleteFlag == false)
+                .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && !x.DeleteFlag)
                 .ToListAsync();
 
             foreach (var cell in cells)
@@ -356,7 +356,7 @@ namespace MeasurementSystemAPI.Controllers
         private async Task CopyTemplatePlacementAsync(int windowNumberTemplateId, int windowNumberId)
         {
             var placement = await _context.TWindowPlacementTemplates
-                .Where(x => x.WindowNumberTemplateId == windowNumberTemplateId && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberTemplateId == windowNumberTemplateId && !x.DeleteFlag)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync();
 

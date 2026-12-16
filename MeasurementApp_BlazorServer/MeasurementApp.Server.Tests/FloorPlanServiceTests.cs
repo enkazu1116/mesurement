@@ -38,7 +38,7 @@ public sealed class FloorPlanServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.Equal(50, result!.Id);
+            Assert.Equal(50, result.Id);
             Assert.Equal(40, result.RoomId);
         }
         else
@@ -83,13 +83,13 @@ public sealed class FloorPlanServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 }

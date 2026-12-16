@@ -1,11 +1,10 @@
-﻿using MeasurementSystemAPI;
+using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models;
 using MeasurementSystemAPI.Models.Database;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.EntityFrameworkCore;
 using MeasurementSystemAPI.Services;
 using System;
@@ -48,7 +47,7 @@ namespace MeasurementSystemAPI.Controllers
             Log.LogCallRequest(this, _logger);
 
             var floorPdfs = await _context.TFloorPdfs
-            .Where(f => f.Id == floorId && f.DeleteFlag == false)
+            .Where(f => f.Id == floorId && !f.DeleteFlag)
             .OrderBy(f => f.Id)
             .Select(x => new FloorPdfViewModel {
                 Id = x.Id,
@@ -128,7 +127,7 @@ namespace MeasurementSystemAPI.Controllers
         [HttpGet("pdf-url")]
         public async Task<ActionResult<string>> GetPdfUrl(int floorId)
         {
-            var floorPdf = await _context.TFloorPdfs.FirstOrDefaultAsync(f => f.FloorId == floorId && f.DeleteFlag == false);
+            var floorPdf = await _context.TFloorPdfs.FirstOrDefaultAsync(f => f.FloorId == floorId && !f.DeleteFlag);
             if (floorPdf == null)
             {
                 return NotFound($"FloorId={floorId} のデータが見つかりません。");
@@ -151,7 +150,7 @@ namespace MeasurementSystemAPI.Controllers
         [HttpGet("{floorId}/pdf")]
         public async Task<IActionResult> GetPdf(int floorId)
         {
-            var floorPdf = await _context.TFloorPdfs.FirstOrDefaultAsync(f => f.FloorId == floorId && f.DeleteFlag == false);
+            var floorPdf = await _context.TFloorPdfs.FirstOrDefaultAsync(f => f.FloorId == floorId && !f.DeleteFlag);
             if (floorPdf == null)
             {
                 return NotFound($"FloorId={floorId} のデータが見つかりません。");

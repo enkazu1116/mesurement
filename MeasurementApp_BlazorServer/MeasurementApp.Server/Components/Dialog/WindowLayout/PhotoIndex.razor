@@ -200,21 +200,6 @@ else
         await JS.InvokeVoidAsync("filePicker.clickById", camera ? "photoPickerCamera" : "photoPickerFolder");
     }
 
-    private async void CameraBtnClicked() => await TriggerPickerWithRefreshAsync(true);
-    private async void FolderBtnClicked() => await TriggerPickerWithRefreshAsync(false);
-
-    private async Task TriggerPickerWithRefreshAsync(bool camera)
-    {
-        try
-        {
-            await TriggerPickerAsync(camera);
-        }
-        catch
-        {
-            await DialogService.Alert("画像を登録できませんでした。", "エラー", new AlertOptions() { OkButtonText = "OK", ShowClose = false });
-        }
-    }
-
     private async Task OnFileSelected(InputFileChangeEventArgs e)
     {
         try
@@ -288,8 +273,6 @@ else
     {
         ShowPictureDialog(photo.PhotoUrl ?? string.Empty);
     }
-
-    private void OnClickBack() => JS.InvokeVoidAsync("history.go", -1);
 
     private async Task<bool> ShowPictureDialog(string imgPath)
     {

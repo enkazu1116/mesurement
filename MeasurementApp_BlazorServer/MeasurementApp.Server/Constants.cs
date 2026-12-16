@@ -1,4 +1,4 @@
-﻿namespace MeasurementApp
+namespace MeasurementApp
 {
     public static class PdfProxyController
     {
@@ -12,24 +12,24 @@
         /// </summary>
 
         // GW入力ダイアログ
-        public static string MeasureInputGwDialog_Title = "外部幅 GW1～3 の入力";
-        public static string MeasureInputGwDialog_W = "380px";
-        public static string MeasureInputGwDialog_H = "400px";
+        public const string MeasureInputGwDialog_Title = "外部幅 GW1～3 の入力";
+        public const string MeasureInputGwDialog_W = "380px";
+        public const string MeasureInputGwDialog_H = "400px";
 
-        public static string MeasureInputGhDialog_Title = "外部高さ GH1～3 の入力";
-        public static string MeasureInputGhDialog_W = "380px";
-        public static string MeasureInputGhDialog_H = "400px";
+        public const string MeasureInputGhDialog_Title = "外部高さ GH1～3 の入力";
+        public const string MeasureInputGhDialog_W = "380px";
+        public const string MeasureInputGhDialog_H = "400px";
 
-        public static string MeasureInputNwDialog_Title = "内部幅 NW1～3 の入力";
-        public static string MeasureInputNwDialog_W = "380px";
-        public static string MeasureInputNwDialog_H = "400px";
+        public const string MeasureInputNwDialog_Title = "内部幅 NW1～3 の入力";
+        public const string MeasureInputNwDialog_W = "380px";
+        public const string MeasureInputNwDialog_H = "400px";
 
-        public static string MeasureInputNhDialog_Title = "内部高さ NH1～3 の入力";
-        public static string MeasureInputNhDialog_W = "380px";
-        public static string MeasureInputNhDialog_H = "400px";
+        public const string MeasureInputNhDialog_Title = "内部高さ NH1～3 の入力";
+        public const string MeasureInputNhDialog_W = "380px";
+        public const string MeasureInputNhDialog_H = "400px";
 
-        public static string MeasureInputWDialog_Title = "幅 W1～3 の入力";
-        public static string MeasureInputWDialog_W = "380px";
-        public static string MeasureInputWDialog_H = "450px";
+        public const string MeasureInputWDialog_Title = "幅 W1～3 の入力";
+        public const string MeasureInputWDialog_W = "380px";
+        public const string MeasureInputWDialog_H = "450px";
     }
 }

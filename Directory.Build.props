@@ -1,0 +1,51 @@
+<Project>
+  <PropertyGroup>
+    <!-- 共通ビルド品質設定 -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+
+    <!-- Microsoft .NET Analyzers (Error Prone / SpotBugs 相当) -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- NuGet 依存関係の脆弱性監査 (OWASP Dependency-Check 相当) -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+
+    <!-- Null 安全性 (NullAway 相当) と未使用 private メンバーをコンパイルエラーとして強制 -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8620;CS8625;S1144</WarningsAsErrors>
+
+    <!-- StrictHarness=true を渡すと全警告をエラーとして扱う (段階的厳格化用) -->
+    <TreatWarningsAsErrors Condition="'$(StrictHarness)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- 全プロジェクト共通の静的解析アナライザ (コンパイル時のみ動作・実行時依存なし) -->
+  <ItemGroup>
+    <!-- PMD / SpotBugs / コードスメル・バグ・セキュリティホットスポット検出 -->
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="10.38.0.16364">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <!-- Error Prone 相当: 非同期・カルチャ・パフォーマンス・設計上の落とし穴検出 -->
+    <PackageReference Include="Meziantou.Analyzer" Version="3.0.357">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <!-- Checkstyle / PMD 相当: コード品質・簡潔化・リファクタリング検査 -->
+    <PackageReference Include="Roslynator.Analyzers" Version="4.16.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+
+    <!-- Find Security Bugs 相当: OWASP Top 10 SAST (SQLi, XSS, 弱い暗号, パストラバーサル等) -->
+    <PackageReference Include="SecurityCodeScan.VS2019" Version="5.6.7">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

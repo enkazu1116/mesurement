@@ -17,7 +17,7 @@ internal static class TestAuthUsers
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
 
         if (!db.MRoles.Any(r => r.Id == WorkerRoleId))
         {

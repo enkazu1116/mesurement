@@ -10,5 +10,5 @@ public partial class RoomViewModel
 
     public int WindowNum { get; set; }
 
-    public String UpdateDateTime { get; set; }
+    public String UpdateDateTime { get; set; } = string.Empty;
 }

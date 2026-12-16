@@ -38,7 +38,10 @@ public sealed class RoleApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var roles = await response.Content.ReadFromJsonAsync<List<RoleDto>>();
         Assert.NotNull(roles);
-        Assert.Equal(new[] { "作業者", "管理者" }, roles.Select(role => role.Name));
+        var seededRoleNames = roles
+            .Where(role => role.Id is not (TestAuthUsers.WorkerRoleId or TestAuthUsers.ManagerRoleId))
+            .Select(role => role.Name);
+        Assert.Equal(new[] { "作業者", "管理者" }, seededRoleNames);
     }
 
     /**

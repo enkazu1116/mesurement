@@ -43,7 +43,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 var floorPlanTemplates = await _context.MFloorPlanTemplates
-                .Where(f => f.DeleteFlag == false)
+                .Where(f => !f.DeleteFlag)
                 .OrderBy(x => x.Id)
                 .Select(x => new FloorPlanViewModel
                 {
@@ -67,7 +67,7 @@ namespace MeasurementSystemAPI.Controllers
                 foreach (var floorPlanTemplate in floorPlanTemplates)
                 {
                     var windows = await _context.MWindowNumberTemplates
-                    .Where(wt => wt.FloorPlanTemplateId == floorPlanTemplate.Id && wt.DeleteFlag == false)
+                    .Where(wt => wt.FloorPlanTemplateId == floorPlanTemplate.Id && !wt.DeleteFlag)
                     .OrderBy(wt => wt.WindowNumber)
                     .Select(x => new WindowNumberViewModel
                     {
@@ -113,7 +113,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 var floorPlanTemplate = await _context.MFloorPlanTemplates
-                .Where(f => f.DeleteFlag == false && f.Id == id)
+                .Where(f => !f.DeleteFlag && f.Id == id)
                 .Select(x => new FloorPlanViewModel
                 {
                     Id = x.Id,
@@ -134,7 +134,7 @@ namespace MeasurementSystemAPI.Controllers
                 }
 
                 var windows = await _context.MWindowNumberTemplates
-                .Where(wt => wt.FloorPlanTemplateId == floorPlanTemplate.Id && wt.DeleteFlag == false)
+                .Where(wt => wt.FloorPlanTemplateId == floorPlanTemplate.Id && !wt.DeleteFlag)
                 .OrderBy(wt => wt.WindowNumber)
                 .Select(x => new WindowNumberViewModel
                 {
@@ -207,14 +207,14 @@ namespace MeasurementSystemAPI.Controllers
                         DisabledCells = model.DisabledCells,
                     };
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     return BadRequest();
                 }
 
                 return Ok(retModel);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return BadRequest();
             }
@@ -279,7 +279,7 @@ namespace MeasurementSystemAPI.Controllers
                 floorPlanTemplates.UpdateDateTime = DateTime.Now;
 
                 var disabledCells = await _context.TFloorPlanTemplateDisabledCells
-                    .Where(x => x.FloorPlanTemplateId == floorPlanTemplates.Id && x.DeleteFlag == false)
+                    .Where(x => x.FloorPlanTemplateId == floorPlanTemplates.Id && !x.DeleteFlag)
                     .ToListAsync();
 
                 foreach (var cell in disabledCells)
@@ -290,7 +290,7 @@ namespace MeasurementSystemAPI.Controllers
                 }
 
                 var windowTemplates = await _context.MWindowNumberTemplates
-                    .Where(x => x.FloorPlanTemplateId == floorPlanTemplates.Id && x.DeleteFlag == false)
+                    .Where(x => x.FloorPlanTemplateId == floorPlanTemplates.Id && !x.DeleteFlag)
                     .ToListAsync();
 
                 foreach (var windowTemplate in windowTemplates)
@@ -300,7 +300,7 @@ namespace MeasurementSystemAPI.Controllers
                     windowTemplate.UpdateDateTime = DateTime.Now;
 
                     var placements = await _context.TWindowPlacementTemplates
-                        .Where(x => x.WindowNumberTemplateId == windowTemplate.Id && x.DeleteFlag == false)
+                        .Where(x => x.WindowNumberTemplateId == windowTemplate.Id && !x.DeleteFlag)
                         .ToListAsync();
 
                     foreach (var placement in placements)
@@ -325,7 +325,7 @@ namespace MeasurementSystemAPI.Controllers
         private async Task<List<DisabledCellViewModel>> GetTemplateDisabledCellsAsync(int floorPlanTemplateId)
         {
             return await _context.TFloorPlanTemplateDisabledCells
-                .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && x.DeleteFlag == false)
+                .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && !x.DeleteFlag)
                 .OrderBy(x => x.RowNumber)
                 .ThenBy(x => x.ColNumber)
                 .Select(x => new DisabledCellViewModel
@@ -341,7 +341,7 @@ namespace MeasurementSystemAPI.Controllers
         private async Task ReplaceTemplateDisabledCellsAsync(int floorPlanTemplateId, List<DisabledCellViewModel> disabledCells)
         {
             var currentCells = await _context.TFloorPlanTemplateDisabledCells
-                .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && x.DeleteFlag == false)
+                .Where(x => x.FloorPlanTemplateId == floorPlanTemplateId && !x.DeleteFlag)
                 .ToListAsync();
 
             foreach (var cell in currentCells)
@@ -351,7 +351,7 @@ namespace MeasurementSystemAPI.Controllers
                 cell.UpdateDateTime = DateTime.Now;
             }
 
-            foreach (var cell in (disabledCells ?? new List<DisabledCellViewModel>()).Where(x => x.DeleteFlag == false))
+            foreach (var cell in (disabledCells ?? new List<DisabledCellViewModel>()).Where(x => !x.DeleteFlag))
             {
                 _context.TFloorPlanTemplateDisabledCells.Add(new TFloorPlanTemplateDisabledCell
                 {
@@ -377,7 +377,7 @@ namespace MeasurementSystemAPI.Controllers
             }
 
             var placements = (await _context.TWindowPlacementTemplates
-                .Where(x => windowIds.Contains(x.WindowNumberTemplateId) && x.DeleteFlag == false)
+                .Where(x => windowIds.Contains(x.WindowNumberTemplateId) && !x.DeleteFlag)
                 .ToListAsync())
                 .GroupBy(x => x.WindowNumberTemplateId)
                 .Select(g => g.OrderByDescending(x => x.Id).First())
