@@ -33,7 +33,7 @@ namespace MeasurementSystemAPI.Controllers
         public async Task<WindowNumberViewModel?> GetWindowNumber(int id)
         {
             var windowNumber = await _context.MWindowNumberTemplates
-                .Where(x => x.Id == id && x.DeleteFlag == false)
+                .Where(x => x.Id == id && !x.DeleteFlag)
                 .Select(x => new WindowNumberViewModel
                 {
                     Id = x.Id,
@@ -51,7 +51,7 @@ namespace MeasurementSystemAPI.Controllers
             }
 
             var placement = await _context.TWindowPlacementTemplates
-                .Where(x => x.WindowNumberTemplateId == id && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberTemplateId == id && !x.DeleteFlag)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync();
 
@@ -113,7 +113,7 @@ namespace MeasurementSystemAPI.Controllers
             {
                 Log.LogCallRequest(this, _logger);
 
-                foreach (var putWindow in model.Where(x => x.DeleteFlag == false))
+                foreach (var putWindow in model.Where(x => !x.DeleteFlag))
                 {
                     var normalized = NormalizePlacement(putWindow);
 
@@ -149,7 +149,7 @@ namespace MeasurementSystemAPI.Controllers
         private async Task DeletePlacementsAsync(int windowNumberId)
         {
             var placements = await _context.TWindowPlacementTemplates
-                .Where(x => x.WindowNumberTemplateId == windowNumberId && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberTemplateId == windowNumberId && !x.DeleteFlag)
                 .ToListAsync();
 
             foreach (var placement in placements)
@@ -168,7 +168,7 @@ namespace MeasurementSystemAPI.Controllers
             }
 
             var placement = await _context.TWindowPlacementTemplates
-                .Where(x => x.WindowNumberTemplateId == windowNumberId && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberTemplateId == windowNumberId && !x.DeleteFlag)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync();
 

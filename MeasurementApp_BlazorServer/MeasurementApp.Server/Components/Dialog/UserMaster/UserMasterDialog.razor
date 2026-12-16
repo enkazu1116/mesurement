@@ -306,32 +306,11 @@
     private string GetAssignedSitesLabel(int userId)
         => assignedSitesLabelByUserId.TryGetValue(userId, out var label) ? label : "未割当";
 
-    private async Task OpenAdd()
-    {
-        var result = await DialogService.OpenAsync<UserAddDialog>(
-            "ユーザー追加",
-            null,
-            new DialogOptions
-            {
-                Width = "560px",
-                Height = "auto",
-                CloseDialogOnOverlayClick = true,
-                Resizable = false,
-                Draggable = true
-            });
-
-        if (result is bool b && b)
-        {
-            await LoadAsync();
-            StateHasChanged();
-        }
-    }
-
     private async Task OpenEdit(UserDto u)
     {
         var result = await DialogService.OpenAsync<UserEditDialog>(
             "ユーザー編集",
-            new Dictionary<string, object?> { ["Target"] = u },
+            new Dictionary<string, object> { ["Target"] = u },
             new DialogOptions
             {
                 Width = "560px",
@@ -352,7 +331,7 @@
     {
         var result = await DialogService.OpenAsync<AssignSitesDialog>(
             "現場割当て",
-            new Dictionary<string, object?> { ["Target"] = u },
+            new Dictionary<string, object> { ["Target"] = u },
             new DialogOptions
             {
                 Width = "30vw",

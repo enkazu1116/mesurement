@@ -152,7 +152,6 @@
     private bool isBusy;
 
     private string FloorLabel => Floor is null ? "階層未選択" : $"[棟]No.{Building?.BuildingNumber}：{Building?.BuildingName} / {Floor.FloorNumber}F";
-    private RoomViewModel? SelectedRoom => rooms.OrderBy(x => x.RoomNumber).LastOrDefault();
 
     protected override void OnParametersSet()
     {
@@ -185,53 +184,6 @@
         ApplyRoomsFromFloor();
         changed = true;
         await InvokeAsync(StateHasChanged);
-    }
-
-    /// <summary>
-    /// 末尾に部屋を追加（最大番号+1）
-    /// </summary>
-    private async Task OnAddRoomAtEnd()
-    {
-        if (Floor is null) return;
-
-        int newNumber = GetNextRoomNumber();
-
-        var ok = await DialogService.OpenAsync<ConfirmDialog>(
-            "確認",
-            new Dictionary<string, object>
-            {
-                ["Message"] = (RenderFragment)(b => b.AddMarkupContent(0, $"{Floor.FloorNumber}Fに部屋No.{newNumber}を追加します。<br>よろしいですか？<br><br>部屋No.を変更したい場合は追加後に編集してください。")),
-                ["OkBtnStyle"] = ButtonStyle.Success,
-                ["OkText"] = "はい"
-            },
-            new DialogOptions { Width = "440px", Height = "auto", CloseDialogOnOverlayClick = true });
-
-        if (ok == true)
-        {
-            try
-            {
-                isBusy = true;
-                await InvokeAsync(StateHasChanged);
-                await Task.Yield();
-
-                var room = await RoomService.AddRoom(Floor.Id, newNumber);
-                if (room is null)
-                {
-                    throw new Exception("部屋の追加に失敗しました。");
-                }
-
-                await RefreshRoomsAsync();
-            }
-            catch (Exception ex)
-            {
-                await DialogService.Alert($"部屋の追加に失敗しました。\n{ex.Message}", "エラー");
-            }
-            finally
-            {
-                isBusy = false;
-                await InvokeAsync(StateHasChanged);
-            }
-        }
     }
 
     private async Task OpenBulkCreateAsync()
@@ -267,30 +219,13 @@
         }
     }
 
-    /// <summary>
-    /// 部屋番号の次番号（最大+1）
-    /// </summary>
-    private int GetNextRoomNumber()
-    {
-        return rooms.Count == 0 ? (Floor!.FloorNumber * 100 + 1) : rooms.Max(x => x.RoomNumber) + 1;
-    }
-
-    private async Task OpenCopyAsync()
-    {
-        var source = SelectedRoom;
-        if (source is not null)
-        {
-            await OpenCopyAsync(source);
-        }
-    }
-
     private async Task OpenCopyAsync(RoomViewModel room)
     {
         if (Floor is null) return;
 
         var result = await DialogService.OpenAsync<RoomCopyDialog>(
             "部屋 複写 / 挿入",
-            new Dictionary<string, object?> { ["Floor"] = Floor, ["Source"] = room },
+            new Dictionary<string, object> { ["Floor"] = Floor, ["Source"] = room },
             new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result is RoomCopyDialog.RoomCopyResult copy)
@@ -329,7 +264,7 @@
     {
         var result = await DialogService.OpenAsync<RoomEditDialog>(
             "部屋編集",
-            new Dictionary<string, object?> { ["Model"] = room },
+            new Dictionary<string, object> { ["Model"] = room },
             new DialogOptions { Width = "520px", Height = "auto", CloseDialogOnOverlayClick = false, Draggable = true });
 
         if (result != null)

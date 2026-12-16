@@ -1,4 +1,4 @@
-﻿using MeasurementSystemAPI;
+using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models.Database;
 using Microsoft.AspNetCore.Authorization;
@@ -53,7 +53,7 @@ namespace MeasurementSystemAPI.Controllers
                 if (User.IsInRole("admin"))
                 {   // 管理者の場合、全ての顧客情報を返す
                     customers = await _context.MCustomers
-                    .Where(c => c.DeleteFlag == false)
+                    .Where(c => !c.DeleteFlag)
                     .OrderBy(c => c.Code)
                     .Select(x => new CustomerViewModel
                     {
@@ -67,7 +67,7 @@ namespace MeasurementSystemAPI.Controllers
                 else
                 {   // 作業者の場合、割当てされた現場の顧客情報のみを返す
                     var assign = await _context.MAssignments
-                        .Where(a => a.UserId == userId! && a.DeleteFlag == false)
+                        .Where(a => a.UserId == userId && !a.DeleteFlag)
                         .Select(a => a.SiteId)
                         .ToListAsync();
 
@@ -82,12 +82,12 @@ namespace MeasurementSystemAPI.Controllers
                         .ToListAsync();
 
                     customers = await _context.MCustomers
-                        .Where(c => assignCustomerIds.Contains(c.Id) && c.DeleteFlag == false)
+                        .Where(c => assignCustomerIds.Contains(c.Id) && !c.DeleteFlag)
                         .OrderBy(c => c.Code)
                         .Select(x => new CustomerViewModel
                         {
                             Id = x.Id,
-                            Code = x.Code,
+                            Code = x.Code ?? string.Empty,
                             Name = x.Name,
                             UpdateDateTime = x.UpdateDateTime.ToString("yyyy/MM/dd HH:mm:ss")
                         }).ToListAsync();
@@ -150,7 +150,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 target = await _context.MCustomers
-                    .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                    .Where(s => s.Id == model.Id && !s.DeleteFlag)
                     .FirstOrDefaultAsync();
 
                 if (target == null)
@@ -186,7 +186,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 target = await _context.MCustomers
-                    .Where(s => s.Id == id && s.DeleteFlag == false)
+                    .Where(s => s.Id == id && !s.DeleteFlag)
                     .FirstOrDefaultAsync();
 
                 if (target == null)

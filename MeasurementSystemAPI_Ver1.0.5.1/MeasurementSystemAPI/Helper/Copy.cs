@@ -12,7 +12,7 @@ namespace MeasurementSystemAPI.Helper
                 var now = DateTime.Now;
 
                 var sourceRoom = await _context.MRooms
-                    .Where(x => x.Id == sourceRoomId && x.DeleteFlag == false)
+                    .Where(x => x.Id == sourceRoomId && !x.DeleteFlag)
                     .FirstOrDefaultAsync();
 
                 if (sourceRoom == null)
@@ -21,7 +21,7 @@ namespace MeasurementSystemAPI.Helper
                 }
 
                 var sourceFloorPlan = await _context.MFloorPlans
-                    .Where(x => x.RoomId == sourceRoomId && x.DeleteFlag == false)
+                    .Where(x => x.RoomId == sourceRoomId && !x.DeleteFlag)
                     .FirstOrDefaultAsync();
 
                 if (sourceFloorPlan == null)
@@ -75,7 +75,7 @@ namespace MeasurementSystemAPI.Helper
         {
             var now = DateTime.Now;
             var sourceCells = await _context.TFloorPlanDisabledCells
-                .Where(x => x.FloorPlanId == sourceFloorPlanId && x.DeleteFlag == false)
+                .Where(x => x.FloorPlanId == sourceFloorPlanId && !x.DeleteFlag)
                 .ToListAsync();
 
             foreach (var cell in sourceCells)
@@ -97,7 +97,7 @@ namespace MeasurementSystemAPI.Helper
         private static async Task CopyWindowNumbersAsync(ApplicationDbContext _context, string OperatorName, int sourceFloorPlanId, int newFloorPlanId, bool copyWindowDetail)
         {
             var sourceWindowNumbers = await _context.MWindowNumbers
-                .Where(x => x.FloorPlanId == sourceFloorPlanId && x.DeleteFlag == false)
+                .Where(x => x.FloorPlanId == sourceFloorPlanId && !x.DeleteFlag)
                 .OrderBy(x => x.WindowNumber)
                 .ToListAsync();
 
@@ -130,7 +130,7 @@ namespace MeasurementSystemAPI.Helper
         {
             var now = DateTime.Now;
             var sourcePlacement = await _context.TWindowPlacements
-                .Where(x => x.WindowNumberId == sourceWindowNumberId && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberId == sourceWindowNumberId && !x.DeleteFlag)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync();
 

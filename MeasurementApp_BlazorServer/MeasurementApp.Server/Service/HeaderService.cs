@@ -20,12 +20,12 @@ namespace MeasurementApp.Service
         public string previousUrl { get; set; }
 
         public int selCustomerId { get; set; }
-        public string selCustomerName { get; set; }
+        public string selCustomerName { get; set; } = string.Empty;
         public int selSiteId { get; set; }
-        public string selSiteName { get; set; }
+        public string selSiteName { get; set; } = string.Empty;
         public int selBuildingId { get; set; }
         public int selBuildingNo { get; set; }
-        public string selBuildingName { get; set; }
+        public string selBuildingName { get; set; } = string.Empty;
         public int selFloorNumber { get; set; }
         public int selWindowId { get; set; }
         public int selWindowNo { get; set; }

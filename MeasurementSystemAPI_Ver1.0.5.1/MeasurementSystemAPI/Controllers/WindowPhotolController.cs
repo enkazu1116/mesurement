@@ -1,4 +1,4 @@
-﻿using MeasurementSystemAPI.Helper;
+using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models;
 using MeasurementSystemAPI.Models.Database;
 using Microsoft.AspNetCore.Authorization;
@@ -43,7 +43,7 @@ namespace MeasurementSystemAPI.Controllers
             try
             {
                 var rows = await _context.TWindowPhotos
-                            .Where(p => p.WindowNumberId == windowNumberId && p.DeleteFlag == false)
+                            .Where(p => p.WindowNumberId == windowNumberId && !p.DeleteFlag)
                             .ToListAsync();
 
                 var photos = new List<WindowPhotoViewModel>();
@@ -169,7 +169,7 @@ namespace MeasurementSystemAPI.Controllers
         {
             try
             {
-                if (listPhoto != null && listPhoto.Count <= 0)
+                if (listPhoto == null || listPhoto.Count <= 0)
                 {
                     return BadRequest();
                 }
@@ -177,7 +177,7 @@ namespace MeasurementSystemAPI.Controllers
                 foreach (var photo in listPhoto)
                 {
                     var targetPhoto = await _context.TWindowPhotos
-                                .Where(p => p.Id == photo.Id && p.DeleteFlag == false)
+                                .Where(p => p.Id == photo.Id && !p.DeleteFlag)
                                 .FirstOrDefaultAsync();
                     if (targetPhoto != null)
                     {

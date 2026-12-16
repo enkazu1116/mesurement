@@ -162,7 +162,7 @@ public sealed class IapJwtValidator
 
         return new IapExternalIdentity
         {
-            Subject = subject!,
+            Subject = subject,
             Email = email,
             EmailVerified = emailVerified,
             DisplayName = displayName,

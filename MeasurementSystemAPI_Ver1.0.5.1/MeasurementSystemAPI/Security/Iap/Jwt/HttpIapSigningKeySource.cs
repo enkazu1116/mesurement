@@ -21,7 +21,7 @@ public sealed class HttpIapSigningKeySource : IIapSigningKeySource
     public HttpIapSigningKeySource(HttpClient http, string? jwksUrl = null, TimeSpan? cacheDuration = null)
     {
         _http = http;
-        _jwksUrl = string.IsNullOrWhiteSpace(jwksUrl) ? DefaultJwksUrl : jwksUrl!;
+        _jwksUrl = string.IsNullOrWhiteSpace(jwksUrl) ? DefaultJwksUrl : jwksUrl;
         _cacheDuration = cacheDuration ?? TimeSpan.FromHours(6);
     }
 
