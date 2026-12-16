@@ -1,0 +1,42 @@
+@using Radzen
+@using Radzen.Blazor
+
+<div class="navigator-toolbar">
+    <div class="toolbar-left toolbar-block">
+        <RadzenButton Icon="refresh" Text="更新"
+                      ButtonStyle="ButtonStyle.Success"
+                      Size="ButtonSize.Small"
+                      Click="@(() => OnRefresh.InvokeAsync())"
+                      Disabled="@IsLoading" />
+    </div>
+    <div class="toolbar-right toolbar-block">
+        <RadzenButton Icon="grid_view" Text="キープラン図テンプレートマスタ"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Size="ButtonSize.Small"
+                      Click="@(() => OnOpenTemplates.InvokeAsync())" />
+
+        <RadzenButton Icon="settings" Text="ユーザー管理・現場割当て"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Size="ButtonSize.Small"
+                      Click="@(() => OnOpenUserMaster.InvokeAsync())" />
+
+        <RadzenButton Icon="logout" Text="ログアウト"
+                      ButtonStyle="ButtonStyle.Base" Shade="Shade.Dark"
+                      Size="ButtonSize.Small"
+                      Click="@(() => OnLogout.InvokeAsync())" />
+    </div>
+</div>
+
+<div class="navigator-selection-bar">
+    <div class="selection-title">選択：</div>
+    <div class="selection-path">@CurrentPathText</div>
+</div>
+
+@code {
+    [Parameter] public string CurrentPathText { get; set; } = "未選択";
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+    [Parameter] public EventCallback OnOpenTemplates { get; set; }
+    [Parameter] public EventCallback OnOpenUserMaster { get; set; }
+    [Parameter] public EventCallback OnLogout { get; set; }
+}

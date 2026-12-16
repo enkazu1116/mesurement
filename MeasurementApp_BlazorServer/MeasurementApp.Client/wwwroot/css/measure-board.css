@@ -1,0 +1,85 @@
+
+    /* RadzenTabs のタブヘッダー（タイトルバー）を薄くする */
+    .rz-tabview-nav {
+        min-height: 30px !important; /* デフォルト40px前後 → 32px程度に */
+        height: 30px !important;
+        margin-left: 20px;
+    }
+
+        /* タブラベル内のボタンや文字の高さ・余白 */
+        .rz-tabview-nav .rz-tabview-nav-link {
+            padding: 2px 10px !important; /* 上下2px, 左右10px */
+            font-size: 13px !important;
+            line-height: 1.2 !important;
+        }
+
+        /* タブラベルの余白をさらに詰めたい場合 */
+        .rz-tabview-nav li {
+            margin-right: 4px !important;
+        }
+
+    /* コンポーネント全体を “高さ100%” で扱う */
+    :host {
+        display: block;
+        height: 100%; /* ← これがないと親から高さが降りてきません */
+    }
+
+    /* RadzenTabs を縦フレックスにして、パネル領域を伸縮可能に */
+    .mb-tabs {
+        height: 88%;
+        display: flex;
+        flex-direction: column;
+        min-height: 0; /* ← これが要。子の overflow を有効化 */
+    }
+
+        /* タブ見出しの下にある “パネル群” を伸縮、内部オーバーフローを許可 */
+        .mb-tabs .rz-tabview-panels {
+            flex: 1 1 auto;
+            min-height: 0; /* ← 必須：ここがないと縦スクロールが親に奪われます */
+        }
+
+        /* 各パネル自身も100%で受け止める */
+        .mb-tabs .rz-tabview-panel {
+            height: 100%;
+            min-height: 0; /* ← 必須 */
+            display: block;
+        }
+
+    /* パネル内のステージ：純粋に全高を渡す役 */
+    .mb-stage {
+        height: 100%;
+        min-height: 0;
+    }
+
+    /* ここが “縦横スクロール” の本体 */
+    .mb-host {
+        height: 100%;
+        overflow: auto; /* ← 縦横スクロールをここで出す */
+        touch-action: none; /* ← ピンチ/ドラッグは JS で扱う */
+        overscroll-behavior: contain; /* ← ページへのスクロール連鎖を遮断 */
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+    }
+
+        /* SVG サイズは JS が width/height を動的変更 */
+        .mb-host svg {
+            display: block;
+        }
+
+            /* 警告 */
+            .mb-host svg [data-measure-id].mb-alert,
+            .mb-host svg [data-measure-label-for].mb-alert {
+                fill: orange !important; /* 塗りつぶしSVG */
+                stroke: orange !important; /* 枠線 */
+                stroke-width: 0.5px;
+                opacity: 1;
+            }
+
+            /* 入力済み */
+            .mb-host svg [data-measure-id].mb-done,
+            .mb-host svg [data-measure-label-for].mb-done {
+                opacity: .2;
+                stroke: none;
+                filter: grayscale(1);
+            }

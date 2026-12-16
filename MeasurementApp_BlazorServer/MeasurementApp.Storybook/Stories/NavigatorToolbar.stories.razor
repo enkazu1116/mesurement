@@ -1,0 +1,25 @@
+@attribute [Stories("Navigator/NavigatorToolbar")]
+
+<Stories TComponent="NavigatorToolbar">
+
+    <Story Name="SelectedPath">
+        <Arguments>
+            <Arg For="_ => _.CurrentPathText" Value='"C001 東伸建材 > S010 東京現場 > No.1 A棟 > 2F"' />
+            <Arg For="_ => _.IsLoading" Value="false" />
+        </Arguments>
+        <Template>
+            <NavigatorToolbar @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="LoadingDisabled">
+        <Arguments>
+            <Arg For="_ => _.CurrentPathText" Value='"未選択"' />
+            <Arg For="_ => _.IsLoading" Value="true" />
+        </Arguments>
+        <Template>
+            <NavigatorToolbar @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

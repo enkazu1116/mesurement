@@ -1,0 +1,39 @@
+@using MeasurementApp.Features.WindowLayout
+@using Radzen
+@using Radzen.Blazor
+
+<div class="description">@Description</div>
+
+<div class="mode-buttons">
+    <span>編集モード</span>
+    <RadzenButton Text="部屋形状編集" Icon="grid_view"
+                  ButtonStyle="ButtonStyle.Danger"
+                  Size="ButtonSize.Small"
+                  Variant="@(Mode == WindowLayoutEditMode.Shape ? Variant.Flat : Variant.Outlined)"
+                  Shade="@(Mode == WindowLayoutEditMode.Shape ? Shade.Default : Shade.Dark)"
+                  Click="@(() => ModeChanged.InvokeAsync(WindowLayoutEditMode.Shape))" />
+
+    <RadzenButton Text="入口編集" Icon="door_front"
+                  ButtonStyle="ButtonStyle.Warning"
+                  Size="ButtonSize.Small"
+                  Variant="@(Mode == WindowLayoutEditMode.Entrance ? Variant.Flat : Variant.Outlined)"
+                  Shade="@(Mode == WindowLayoutEditMode.Entrance ? Shade.Default : Shade.Dark)"
+                  Click="@(() => ModeChanged.InvokeAsync(WindowLayoutEditMode.Entrance))" />
+
+    <RadzenButton Text="窓編集" Icon="select_window"
+                  ButtonStyle="ButtonStyle.Primary"
+                  Size="ButtonSize.Small"
+                  Variant="@(Mode == WindowLayoutEditMode.Window ? Variant.Flat : Variant.Outlined)"
+                  Shade="@(Mode == WindowLayoutEditMode.Window ? Shade.Default : Shade.Dark)"
+                  Click="@(() => ModeChanged.InvokeAsync(WindowLayoutEditMode.Window))" />
+</div>
+
+@code {
+    [Parameter] public WindowLayoutEditMode Mode { get; set; } = WindowLayoutEditMode.Window;
+    [Parameter] public EventCallback<WindowLayoutEditMode> ModeChanged { get; set; }
+    [Parameter] public string? CustomDescription { get; set; }
+
+    private string Description => !string.IsNullOrWhiteSpace(CustomDescription)
+        ? CustomDescription
+        : Mode.GetDescription();
+}

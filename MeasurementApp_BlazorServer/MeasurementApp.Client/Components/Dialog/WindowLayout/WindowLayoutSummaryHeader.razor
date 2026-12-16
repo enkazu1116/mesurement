@@ -1,0 +1,15 @@
+<div class="dialog-summary">
+    <div><strong>顧客：</strong>@CustomerName</div>
+    <div><strong>現場：</strong>@SiteName</div>
+    <div><strong>棟：</strong>No.@BuildingNo @BuildingName</div>
+    <div><strong>部屋：</strong>@FloorNumber F / @RoomNumber</div>
+</div>
+
+@code {
+    [Parameter] public string? CustomerName { get; set; }
+    [Parameter] public string? SiteName { get; set; }
+    [Parameter] public int BuildingNo { get; set; }
+    [Parameter] public string? BuildingName { get; set; }
+    [Parameter] public int FloorNumber { get; set; }
+    [Parameter] public int RoomNumber { get; set; }
+}

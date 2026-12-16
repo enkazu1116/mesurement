@@ -1,0 +1,29 @@
+@attribute [Stories("Dialog/Common/ConfirmDialog")]
+
+<Stories TComponent="ConfirmDialog">
+
+    <Story Name="DeleteConfirmation">
+        <Arguments>
+            <Arg For="_ => _.Message" Value="@((RenderFragment)(b => b.AddContent(0, "このデータを削除してもよろしいですか？")))" />
+            <Arg For="_ => _.OkText" Value='"削除"' />
+            <Arg For="_ => _.OkBtnStyle" Value="ButtonStyle.Danger" />
+            <Arg For="_ => _.CancelText" Value='"キャンセル"' />
+        </Arguments>
+        <Template>
+            <ConfirmDialog @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="PrimaryConfirmation">
+        <Arguments>
+            <Arg For="_ => _.Message" Value="@((RenderFragment)(b => b.AddContent(0, "変更内容を保存しますか？")))" />
+            <Arg For="_ => _.OkText" Value='"保存"' />
+            <Arg For="_ => _.OkBtnStyle" Value="ButtonStyle.Primary" />
+            <Arg For="_ => _.CancelText" Value='"戻る"' />
+        </Arguments>
+        <Template>
+            <ConfirmDialog @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

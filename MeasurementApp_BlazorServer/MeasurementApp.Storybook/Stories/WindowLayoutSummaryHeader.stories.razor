@@ -1,0 +1,19 @@
+@attribute [Stories("WindowLayout/WindowLayoutSummaryHeader")]
+
+<Stories TComponent="WindowLayoutSummaryHeader">
+
+    <Story Name="Default">
+        <Arguments>
+            <Arg For="_ => _.CustomerName" Value='"東伸建材株式会社"' />
+            <Arg For="_ => _.SiteName" Value='"新宿マンション改修"' />
+            <Arg For="_ => _.BuildingNo" Value="1" />
+            <Arg For="_ => _.BuildingName" Value='"A棟"' />
+            <Arg For="_ => _.FloorNumber" Value="3" />
+            <Arg For="_ => _.RoomNumber" Value="302" />
+        </Arguments>
+        <Template>
+            <WindowLayoutSummaryHeader @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

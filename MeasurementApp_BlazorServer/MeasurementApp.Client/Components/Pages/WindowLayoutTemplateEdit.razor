@@ -1,0 +1,64 @@
+@page "/WindowLayoutTemplateEdit/{templateId:int}/{buildingId:int}"
+@layout ContentsLayout
+@using MeasurementApp.Features.WindowLayout
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using Microsoft.AspNetCore.Components.Web
+@inject HeaderService HeaderService
+@inject FloorPlanTemplateService floorPlanTemplateService
+@inject WindowNumberTemplateService windowNumberTemplateService
+@inject NavigationManager NavigationManager
+@inject DialogService DialogService
+
+@if (template != null)
+{
+    <div style="display:flex; gap:10px; align-items:center; margin:0;">
+        名称<RadzenTextBox style="width:70%; height: 30px;" @bind-Value="template.Name" Placeholder="テンプレート名称を入力" />
+    </div>
+
+    <WindowLayoutModeToolbar @bind-Mode="editMode"
+                             CustomDescription="@GetModeDescription()" />
+
+    <svg class="floor-plan-svg" width="310" height="310" @onclick="HandleCanvasClick">
+        @for (var row = 1; row <= gridCount; row++)
+        {
+            for (var col = 1; col <= gridCount; col++)
+            {
+                var disabled = IsDisabledCell(row, col);
+                <rect x="@CellX(col)" y="@CellY(row)" width="@cellSize" height="@cellSize"
+                      fill="@(disabled ? "#f3f4f6" : "#ffffff")"
+                      stroke="@(disabled ? "#d1d5db" : "#e5e7eb")"
+                      stroke-width="1"
+                      stroke-dasharray="@(disabled ? "4 4" : "")" />
+            }
+        }
+
+        @foreach (var edge in GetExteriorEdges())
+        {
+            var p = GetEdgeLine(edge.Row, edge.Col, edge.EdgeType);
+            <line x1="@p.X1" y1="@p.Y1" x2="@p.X2" y2="@p.Y2" stroke="black" stroke-width="3" />
+        }
+
+        @foreach (var window in windowItemViewModel.existWindows.Where(x => !x.DeleteFlag))
+        {
+            @DrawWindow(window)
+        }
+
+        @foreach (var window in windowItemViewModel.addedWindows.Where(x => !x.DeleteFlag))
+        {
+            @DrawWindow(window)
+        }
+
+        @{
+            var entrance = GetEntranceEdge();
+            var center = GetEdgeCenter(entrance.Row, entrance.Col, entrance.EdgeType);
+            var path = GetEntrancePath(center.X, center.Y, entrance.EdgeType);
+            <path d="@path" fill="@(editMode == WindowLayoutEditMode.Entrance ? "orange" : "lightgray")" stroke="black" />
+        }
+    </svg>
+
+    <br />
+
+    <StickyActionFooter OnSave="@SaveClicked"
+                        OnCancel="@(() => DialogService.Close(false))" />
+}

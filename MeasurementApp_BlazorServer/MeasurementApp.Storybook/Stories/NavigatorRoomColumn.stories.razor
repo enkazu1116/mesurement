@@ -1,0 +1,41 @@
+@attribute [Stories("Navigator/NavigatorRoomColumn")]
+
+<Stories TComponent="NavigatorRoomColumn">
+
+    <Story Name="WithRooms">
+        <Arguments>
+            <Arg For="_ => _.HasSelectedFloor" Value="true" />
+            <Arg For="_ => _.CanOpenRoomMaster" Value="true" />
+            <Arg For="_ => _.Rooms" Value="@SampleRooms" />
+            <Arg For="_ => _.CountLabel" Value='"3 件"' />
+        </Arguments>
+        <Template>
+            <div style="width: 300px; height: 420px; display: flex;">
+                <NavigatorRoomColumn @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="NoFloorSelected">
+        <Arguments>
+            <Arg For="_ => _.HasSelectedFloor" Value="false" />
+            <Arg For="_ => _.CanOpenRoomMaster" Value="false" />
+            <Arg For="_ => _.CountLabel" Value='"-"' />
+        </Arguments>
+        <Template>
+            <div style="width: 300px; height: 300px; display: flex;">
+                <NavigatorRoomColumn @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly IReadOnlyList<RoomViewModel> SampleRooms = new[]
+    {
+        new RoomViewModel { Id = 101, RoomNumber = 101, CompleteNum = 4, WindowNum = 4, UpdateDateTime = "2026-12-15 09:20" },
+        new RoomViewModel { Id = 102, RoomNumber = 102, CompleteNum = 2, WindowNum = 5, UpdateDateTime = "2026-12-15 11:05" },
+        new RoomViewModel { Id = 103, RoomNumber = 103, CompleteNum = 0, WindowNum = 3, UpdateDateTime = "2026-12-14 15:10" }
+    };
+}

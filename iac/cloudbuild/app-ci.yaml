@@ -59,10 +59,12 @@ steps:
 
   - id: build-blazor-image
     name: gcr.io/cloud-builders/docker
-    dir: MeasurementApp_BlazorServer/MeasurementApp.Server
+    dir: MeasurementApp_BlazorServer
     args:
       - build
       - --platform=linux/amd64
+      - -f
+      - MeasurementApp.Server/Dockerfile
       - -t
       - mesurement-system-app:ci
       - .

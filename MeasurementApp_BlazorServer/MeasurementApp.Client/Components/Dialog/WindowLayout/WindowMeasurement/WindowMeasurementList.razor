@@ -1,0 +1,61 @@
+@page "/WindowMeasurementList"
+@page "/WindowMeasurementList/{windowId:int}"
+@layout ContentsLayout
+@using System.Net
+@using System.Reflection
+@using MeasurementApp.Components.Dialog
+@using MeasurementApp.Models
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@inject HeaderService HeaderService
+@inject FooterService FooterService
+@inject WindowDetailService WindowDetailService
+@inject WindowNumberService WindowNumberService
+@inject DialogService DialogService
+@inject IJSRuntime JS
+
+<div class="wml-frame">
+    <div class="wm-split">
+        <!-- 左：図面エリア -->
+        <div class="wm-left">
+            <MeasureBoard @ref="_boardRef"
+                          TopSvgPath="./assets/top.svg"
+                          FrontSvgPath="./assets/front.svg"
+                          SideSvgPath="./assets/side.svg"
+                          Items="@items"
+                          RowDefs="@rows"
+                          OnFocusRequest="@OnFocusRequestFromBoard"
+                          OnMeasured="@OnMeasuredFromBoard"
+                          OnDiagramChanged="OnDiagramChangedFromBoard" />
+        </div>
+
+        <!-- 右：計測値リスト（常に表示） -->
+        <div class="wm-right">
+            <div id="item-list" class="dock-content">
+                @if (windowDetail is not null)
+                {
+                    @foreach (var row in FilteredRows())
+                    {
+                        var wrapName = $"wrap_{row.RowId}";
+                        <MeasurementFieldRow Row="@row"
+                                             InputName="@wrapName"
+                                             InputStyle="@BuildInputStyle(row.InputWidth)"
+                                             IsActive="@IsActiveRow(row)"
+                                             TextValue="@GetString(row.Property)"
+                                             NumericValue="@GetDecimal(row.Property)"
+                                             OnTextChanged="@(v => SetString(row.Property, v))"
+                                             OnNumericChanged="@(v => SetDecimal(row.Property, v))"
+                                             OnChanged="@OnChange"
+                                             OnFocusIn="@(() => OnFocus(wrapName, row.Param!, row.RowId))"
+                                             OnBlur="@OnBlur"
+                                             OnHelp="@(() => OnHelp(row.Property, row.Param!, row.RowId))"
+                                             OnOpenPicker="@(() => OpenPickerAsync(row.Picker, row.Property))" />
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <StickyActionFooter OnSave="@OnClickSave"
+                        OnCancel="@(() => DialogService.Close(false))" />
+</div>

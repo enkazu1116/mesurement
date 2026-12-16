@@ -1,0 +1,32 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using MeasurementApp.Components.Dialog
+@using System.Reflection
+@using System.Net
+@inject HeaderService HeaderService
+@inject FooterService FooterService
+@inject WindowDetailService WindowDetailService
+@inject WindowNumberService WindowNumberService
+@inject NavigationManager NavigationManager
+@inject DialogService DialogService
+@inject IJSRuntime JS
+
+<RadzenTabs class="mb-tabs" Change=@OnTabChanged>
+    <Tabs>
+        <RadzenTabsItem Text="正面">
+            <div class="mb-stage">
+                <div class="mb-host" @ref="_hostFront"></div>
+            </div>
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="横断面">
+            <div class="mb-stage">
+                <div class="mb-host" @ref="_hostTop"></div>
+            </div>
+        </RadzenTabsItem>
+        <RadzenTabsItem Text="縦断面">
+            <div class="mb-stage">
+                <div class="mb-host" @ref="_hostSide"></div>
+            </div>
+        </RadzenTabsItem>
+    </Tabs>
+</RadzenTabs>

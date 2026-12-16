@@ -1,77 +1,52 @@
 using System.Net;
 using MeasurementApp.Service;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 
 namespace MeasurementApp.Server.Tests;
 
 /**
- * ApiClient 経由サービスのテスト用 HttpClient / IapAssertionStore を組み立てる
+ * ApiClient 経由サービスのテスト用 HttpClient / ApiClient を組み立てる（WASM + BFF 構成）
  */
 internal sealed class ServiceTestContext : IDisposable
 {
     public RecordingHttpMessageHandler Handler { get; }
     public HttpClient Http { get; }
-    public IapAssertionStore Assertions { get; }
     public ApiClient Api { get; }
 
     private ServiceTestContext(
         RecordingHttpMessageHandler handler,
         HttpClient http,
-        IapAssertionStore assertions,
         ApiClient api)
     {
         Handler = handler;
         Http = http;
-        Assertions = assertions;
         Api = api;
     }
 
     /**
-     * 固定 JSON レスポンスと IAP アサーション付きのコンテキストを作る
+     * 固定 JSON レスポンス付きのコンテキストを作る
      */
     public static ServiceTestContext Create(
         HttpStatusCode statusCode,
         string jsonBody,
-        string? accessToken = "test-iap-jwt")
+        string? accessToken = "test-jwt")
     {
         var handler = RecordingHttpMessageHandler.Json(statusCode, jsonBody);
         var http = new HttpClient(handler)
         {
-            BaseAddress = new Uri("http://localhost/api/")
+            BaseAddress = new Uri("http://localhost/bff/api/")
         };
-        var assertions = new IapAssertionStore();
-        if (!string.IsNullOrWhiteSpace(accessToken))
-        {
-            assertions.Set(accessToken);
-        }
 
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Api:BaseUrl"] = "http://localhost/api/",
-            })
-            .Build();
-
-        var api = new ApiClient(
-            http,
-            assertions,
-            new HttpContextAccessor(),
-            new GoogleIdTokenProvider(config));
-
-        return new ServiceTestContext(handler, http, assertions, api);
+        return new ServiceTestContext(handler, http, new ApiClient(http));
     }
 
     /**
-     * 送信リクエストに IAP アサーションヘッダが付いていることを検証する
+     * WASM クライアントから BFF プロキシ経由でリクエストが送信されたことを検証する
      */
-    public void AssertBearer(string expectedToken = "test-iap-jwt")
+    public void AssertBearer(string expectedToken = "test-jwt")
     {
         var request = Assert.Single(Handler.Requests);
-        Assert.True(
-            request.Headers.TryGetValues(IapAssertionStore.HeaderName, out var values),
-            $"Expected header '{IapAssertionStore.HeaderName}' to be present.");
-        Assert.Equal(expectedToken, Assert.Single(values));
+        Assert.NotNull(request.RequestUri);
+        Assert.StartsWith("http://localhost/bff/api/", request.RequestUri!.AbsoluteUri, StringComparison.Ordinal);
     }
 
     public void Dispose() => Http.Dispose();
