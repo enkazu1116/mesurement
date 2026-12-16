@@ -1,13 +1,11 @@
 using MeasurementApp;
 using MeasurementApp.Observability;
 using MeasurementApp.Service;
-using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.AspNetCore.HttpOverrides;
-using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
-/* 
+/*
  * リバースプロキシ配下でクライアント情報を正しく扱うための設定
  * 設定しない場合、コンテナ内への通信がHTTPになってしまい、IAP認証機能が正常に動作しない
  * XForwardedFor: クライアントのIP Address
@@ -32,10 +30,9 @@ if (!string.IsNullOrWhiteSpace(otlpEndpoint))
 // OTel Collectorへ送信
 builder.AddMeasurementOpenTelemetry("measurement-app");
 
-builder.Services.AddRazorPages();
-builder.Services.AddServerSideBlazor()
-    .AddCircuitOptions(o => o.DetailedErrors = true);
-builder.Services.AddRadzenComponents();
+// Pure Interactive WebAssembly + BFF ホスト構成
+builder.Services.AddRazorComponents()
+    .AddInteractiveWebAssemblyComponents();
 builder.Services.AddHttpContextAccessor();
 
 // 基底URLを設定
@@ -43,49 +40,12 @@ var baseUrl = builder.Configuration["Api:BaseUrl"];
 if (string.IsNullOrWhiteSpace(baseUrl))
     throw new InvalidOperationException("Api:BaseUrl is missing. Set it in appsettings.json");
 
-// API呼び出し先URLを設定し、PDFプロキシコントローラーで使用する
-PdfProxyController.RestUrl = $"{baseUrl.TrimEnd('/')}/{{0}}";
-
-// IAP認証サービスをBuilderに追加
-builder.Services.AddScoped<IapAssertionStore>();
+// BFF 側のバックエンド WebAPI 呼び出し用クライアントおよび GCP ID トークンプロバイダ
 builder.Services.AddSingleton<GoogleIdTokenProvider>();
-builder.Services.AddScoped<ApiClient>();
-builder.Services.AddScoped<CircuitHandler, IapCircuitHandler>();
-
-// HTTPクライアントを追加
 builder.Services.AddHttpClient("Api", client =>
 {
-    // 基底URLを設定
     client.BaseAddress = new Uri(baseUrl, UriKind.Absolute);
 });
-
-// APIクライアントを追加
-// HTTPFactoryを使用して、APIクライアントを管理
-builder.Services.AddScoped(sp =>
-{
-    var factory = sp.GetRequiredService<IHttpClientFactory>();
-    return factory.CreateClient("Api");
-});
-
-// App services
-builder.Services.AddScoped<HeaderService>();
-builder.Services.AddScoped<FooterService>();
-builder.Services.AddScoped<LoginService>();
-builder.Services.AddScoped<RoleService>();
-builder.Services.AddScoped<UserService>();
-builder.Services.AddScoped<UserSiteService>();
-builder.Services.AddScoped<CustomerService>();
-builder.Services.AddScoped<SiteService>();
-builder.Services.AddScoped<BuildingService>();
-builder.Services.AddScoped<FloorService>();
-builder.Services.AddScoped<FloorPdfService>();
-builder.Services.AddScoped<RoomService>();
-builder.Services.AddScoped<FloorPlanService>();
-builder.Services.AddScoped<FloorPlanTemplateService>();
-builder.Services.AddScoped<WindowNumberService>();
-builder.Services.AddScoped<WindowNumberTemplateService>();
-builder.Services.AddScoped<WindowDetailService>();
-builder.Services.AddScoped<WindowPhotoService>();
 
 builder.Services.AddControllers();
 
@@ -105,7 +65,7 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
 }
 
-// HTTPSの使用を矯正する
+// HTTPSの使用を強制する
 if (app.Configuration.GetValue("Hosting:Https", true))
 {
     if (!app.Environment.IsDevelopment())
@@ -117,10 +77,12 @@ if (app.Configuration.GetValue("Hosting:Https", true))
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseAntiforgery();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
-app.MapBlazorHub();
 app.MapControllers();
-app.MapFallbackToPage("/_Host");
+app.MapRazorComponents<MeasurementApp.Components.App>()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(MeasurementApp.Components.Routes).Assembly);
 
 app.Run();

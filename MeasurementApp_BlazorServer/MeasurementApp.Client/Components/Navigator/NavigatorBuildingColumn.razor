@@ -1,0 +1,73 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+
+<div class="navigator-column navigator-panel">
+    <div class="panel-header sticky-header">
+        <div class="panel-header-top">
+            <div class="panel-title-group">
+                <div class="panel-title">棟</div>
+            </div>
+            <div class="header-add-actions">
+                <div class="panel-count">@CountLabel</div>
+                <RadzenButton Icon="add" Text="棟追加" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                              Click="@(() => OnAdd.InvokeAsync())" Disabled="@(!HasSelectedSite)" />
+            </div>
+        </div>
+        <div class="panel-actions">
+            <RadzenButton Icon="edit" Text="棟編集" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary"
+                          Click="@(() => OnEdit.InvokeAsync())" Disabled="@(SelectedBuildingId is null)" />
+            <RadzenButton Icon="content_copy" Text="棟複写" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary"
+                          Click="@(() => OnCopy.InvokeAsync())" Disabled="@(SelectedBuildingId is null)" />
+        </div>
+    </div>
+    <div class="panel-body-scroll">
+        @if (!HasSelectedSite)
+        {
+            <div class="empty-message">左側で現場を選択してください。</div>
+        }
+        else if (Buildings.Count == 0)
+        {
+            <div class="empty-message">棟がありません。</div>
+        }
+        else
+        {
+            @foreach (var building in Buildings)
+            {
+                var isSelected = SelectedBuildingId == building.Id;
+                var buildingProgress = ProgressResolver?.Invoke(building.Id) ?? new MeasurementProgress();
+
+                <button type="button"
+                        class="select-row @(isSelected ? "selected" : "")"
+                        @onclick="() => OnSelect.InvokeAsync(building)">
+
+                    <div class="node-top-row">
+                        <div class="node-title-line">
+                            <span class="select-main">No.@building.BuildingNumber</span>
+                            <span class="select-sub-inline">@(!string.IsNullOrWhiteSpace(building.BuildingName) ? building.BuildingName : "名称未設定")</span>
+                        </div>
+                        <span class="measure-badge @(buildingProgress.IsComplete ? "complete" : "incomplete")">@buildingProgress.FloorSummaryLabel</span>
+                    </div>
+
+                    <span class="select-meta">更新: @FormatDate(building.UpdateDateTime)</span>
+                </button>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool HasSelectedSite { get; set; }
+    [Parameter] public IReadOnlyList<BuildingViewModel> Buildings { get; set; } = Array.Empty<BuildingViewModel>();
+    [Parameter] public int? SelectedBuildingId { get; set; }
+    [Parameter] public string CountLabel { get; set; } = "-";
+    [Parameter] public Func<int, MeasurementProgress>? ProgressResolver { get; set; }
+    [Parameter] public Func<string?, string>? DateFormatter { get; set; }
+    [Parameter] public EventCallback<BuildingViewModel> OnSelect { get; set; }
+    [Parameter] public EventCallback OnAdd { get; set; }
+    [Parameter] public EventCallback OnEdit { get; set; }
+    [Parameter] public EventCallback OnCopy { get; set; }
+
+    private string FormatDate(string? value)
+        => DateFormatter is not null ? DateFormatter(value) : (string.IsNullOrWhiteSpace(value) ? "-" : value);
+}

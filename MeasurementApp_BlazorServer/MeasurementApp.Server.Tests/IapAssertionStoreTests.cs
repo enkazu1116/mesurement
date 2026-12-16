@@ -1,5 +1,8 @@
+using System.Net;
+using MeasurementApp.Server.Controllers;
 using MeasurementApp.Service;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 
 namespace MeasurementApp.Server.Tests;
@@ -18,26 +21,28 @@ public sealed class IapAssertionStoreTests
     }
 
     /**
-     * ApplyBearer が IAP ヘッダを API リクエストへ付与する
+     * BFF プロキシが受信した IAP ヘッダを上流 API リクエストへ転送する
      */
     [Fact]
-    public async Task ApiClient_apply_bearer_forwards_iap_assertion()
+    public async Task BffProxy_forwards_iap_assertion_header()
     {
-        var store = new IapAssertionStore();
-        store.Set("forward-me-iap-jwt");
-
         var handler = new RecordingHttpMessageHandler(_ =>
-            new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+            new HttpResponseMessage(HttpStatusCode.OK));
         using var http = new HttpClient(handler)
         {
             BaseAddress = new Uri("http://localhost/api/")
         };
-        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-        var client = new ApiClient(http, store, accessor, CreateIdTokenProvider());
+        var proxy = new BffApiProxyController(
+            new SingleClientFactory(http),
+            CreateIdTokenProvider());
 
-        // IAP アサーションを付与して GET
-        client.ApplyBearer();
-        await http.GetAsync("MCustomers");
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Get;
+        httpContext.Request.Headers[IapAssertionStore.HeaderName] = "forward-me-iap-jwt";
+        httpContext.Response.Body = new MemoryStream();
+        proxy.ControllerContext = new ControllerContext { HttpContext = httpContext };
+
+        await proxy.ProxyAsync("MCustomers", CancellationToken.None);
 
         var request = Assert.Single(handler.Requests);
         Assert.True(request.Headers.TryGetValues(IapAssertionStore.HeaderName, out var values));
@@ -50,21 +55,31 @@ public sealed class IapAssertionStoreTests
      * アサーションが無いときは IAP ヘッダを付けない
      */
     [Fact]
-    public async Task ApiClient_apply_bearer_without_assertion_skips_header()
+    public async Task BffProxy_without_assertion_skips_header()
     {
-        var store = new IapAssertionStore();
         var handler = new RecordingHttpMessageHandler(_ =>
-            new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+            new HttpResponseMessage(HttpStatusCode.OK));
         using var http = new HttpClient(handler)
         {
             BaseAddress = new Uri("http://localhost/api/")
         };
-        var client = new ApiClient(http, store, new HttpContextAccessor(), CreateIdTokenProvider());
+        var proxy = new BffApiProxyController(
+            new SingleClientFactory(http),
+            CreateIdTokenProvider());
 
-        client.ApplyBearer();
-        await http.GetAsync("MCustomers");
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Get;
+        httpContext.Response.Body = new MemoryStream();
+        proxy.ControllerContext = new ControllerContext { HttpContext = httpContext };
+
+        await proxy.ProxyAsync("MCustomers", CancellationToken.None);
 
         var request = Assert.Single(handler.Requests);
         Assert.False(request.Headers.Contains(IapAssertionStore.HeaderName));
+    }
+
+    private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
     }
 }

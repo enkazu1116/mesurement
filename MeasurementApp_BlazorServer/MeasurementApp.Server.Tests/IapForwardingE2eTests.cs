@@ -1,35 +1,56 @@
 using System.Net;
+using System.Text;
+using MeasurementApp.Server.Controllers;
 using MeasurementApp.Service;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 
 namespace MeasurementApp.Server.Tests;
 
 /**
- * Blazor → API 方向の IAP 転送 E2E（モック HTTP）
+ * WASM → BFF → API 方向の IAP 転送 E2E（モック HTTP）
  */
 public sealed class IapForwardingE2eTests
 {
     /**
-     * Circuit 相当のストアに入れた IAP JWT が、API 向けリクエストヘッダに載る
+     * BFF 認証チェックと BFF API プロキシが IAP JWT をバックエンド API へ転送する
      */
     [Fact]
-    public async Task E2E_blazor_forwards_iap_jwt_and_skips_password_auth()
+    public async Task E2E_bff_forwards_iap_jwt_and_skips_password_auth()
     {
-        var store = new IapAssertionStore();
-        store.Set("e2e-iap-assertion-token");
+        // 1. BFF セッション確認: IAP ヘッダあり → 200 OK
+        var authController = new BffAuthController
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            }
+        };
+        authController.HttpContext.Request.Headers[IapAssertionStore.HeaderName] = "e2e-iap-assertion-token";
+        var authResult = Assert.IsType<OkObjectResult>(authController.GetSession());
+        Assert.Equal(200, authResult.StatusCode);
 
-        // LoginService はパスワード API を叩かずストアのみ見る
-        var login = new LoginService(store);
-        var session = await login.Login();
-        Assert.NotNull(session);
+        // 2. BFF セッション確認: IAP ヘッダなし → 401 Unauthorized
+        var unauthController = new BffAuthController
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            }
+        };
+        Assert.IsType<UnauthorizedResult>(unauthController.GetSession());
 
+        // 3. BFF API プロキシ: IAP JWT を上流 API へ転送し、レスポンスをそのまま返す
         var handler = new RecordingHttpMessageHandler(_ =>
             new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""[{"id":100,"code":"C-E2E","name":"E2E顧客"}]""")
+                Content = new StringContent(
+                    """[{"id":100,"code":"C-E2E","name":"E2E顧客"}]""",
+                    Encoding.UTF8,
+                    "application/json")
             });
-        using var http = new HttpClient(handler)
+        using var upstreamHttp = new HttpClient(handler)
         {
             BaseAddress = new Uri("http://localhost/api/")
         };
@@ -39,12 +60,23 @@ public sealed class IapForwardingE2eTests
                 ["Api:BaseUrl"] = "http://localhost/api/",
             })
             .Build();
-        var api = new ApiClient(http, store, new HttpContextAccessor(), new GoogleIdTokenProvider(config));
+        var proxy = new BffApiProxyController(
+            new SingleClientFactory(upstreamHttp),
+            new GoogleIdTokenProvider(config));
 
-        api.ApplyBearer();
-        var response = await http.GetAsync("MCustomers");
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = HttpMethods.Get;
+        httpContext.Request.Headers[IapAssertionStore.HeaderName] = "e2e-iap-assertion-token";
+        using var responseBuffer = new MemoryStream();
+        httpContext.Response.Body = responseBuffer;
+        proxy.ControllerContext = new ControllerContext { HttpContext = httpContext };
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await proxy.ProxyAsync("MCustomers", CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status200OK, httpContext.Response.StatusCode);
+        var body = Encoding.UTF8.GetString(responseBuffer.ToArray());
+        Assert.Contains("E2E顧客", body, StringComparison.Ordinal);
+
         var request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, request.Method);
         Assert.EndsWith("/MCustomers", request.RequestUri!.AbsoluteUri);
@@ -55,5 +87,10 @@ public sealed class IapForwardingE2eTests
         Assert.DoesNotContain(
             handler.Requests,
             r => r.RequestUri!.AbsoluteUri.Contains("Users/authenticate", StringComparison.Ordinal));
+    }
+
+    private sealed class SingleClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
     }
 }

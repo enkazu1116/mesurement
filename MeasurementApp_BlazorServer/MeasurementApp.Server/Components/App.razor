@@ -1,0 +1,42 @@
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.Configuration
+@inject IConfiguration Configuration
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="@BaseHref" />
+    <link href="css/site.css" rel="stylesheet" />
+    <link href="css/navigator.css" rel="stylesheet" />
+    <link href="MeasurementApp.Server.styles.css" rel="stylesheet" />
+    <HeadOutlet @rendermode="WasmNoPrerender" />
+</head>
+<body>
+    <MeasurementApp.Components.Routes @rendermode="WasmNoPrerender" />
+
+    <script src="_framework/blazor.web.js"></script>
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+    <script src="js/pdfHelper.js"></script>
+    <script src="js/filePicker.js"></script>
+    <script src="js/focus-helper.js"></script>
+    <script src="js/file.js"></script>
+</body>
+</html>
+
+@code {
+    private static readonly IComponentRenderMode WasmNoPrerender =
+        new InteractiveWebAssemblyRenderMode(prerender: false);
+
+    private string BaseHref
+    {
+        get
+        {
+            var configured = Configuration["Hosting:PathBase"];
+            return string.IsNullOrWhiteSpace(configured) || configured == "/"
+                ? "/"
+                : configured.TrimEnd('/') + "/";
+        }
+    }
+}

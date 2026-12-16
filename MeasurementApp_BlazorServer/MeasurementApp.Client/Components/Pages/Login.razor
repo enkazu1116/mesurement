@@ -5,7 +5,6 @@
 @inject NavigationManager NavigationManager
 @inject HeaderService HeaderService
 @inject LoginService loginService
-@inject IapAssertionStore IapStore
 @using MeasurementApp.Models
 @using MeasurementApp.Service
 
@@ -41,7 +40,7 @@
     private string? errorMessage;
 
     /*
-     * IAP JWT があれば即 Navigator へ。方式選択 UI は Firebase Hosting（authui）側。
+     * IAP セッションが有効なら即 Navigator へ。方式選択 UI は Firebase Hosting（authui）側。
      */
     protected override async Task OnInitializedAsync()
     {
@@ -49,7 +48,7 @@
         try
         {
             var loginResult = await loginService.Login();
-            if (loginResult is not null && IapStore.HasAssertion)
+            if (loginResult is not null)
             {
                 HeaderService.loginModel = loginResult;
                 // .NET 8以降のライフサイクル中遷移で NavigationException が投げられるため、再スローする。

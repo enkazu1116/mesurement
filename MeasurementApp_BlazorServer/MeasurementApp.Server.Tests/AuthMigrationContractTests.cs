@@ -3,7 +3,7 @@ using MeasurementApp.Service;
 namespace MeasurementApp.Server.Tests;
 
 /**
- * IAP + Identity Platform + Firebase Hosting ログイン構成の契約
+ * IAP + Identity Platform + Firebase Hosting ログイン構成の契約（WASM + BFF）
  */
 public sealed class AuthMigrationContractTests
 {
@@ -13,7 +13,7 @@ public sealed class AuthMigrationContractTests
     [Fact]
     public void Login_page_does_not_collect_passwords()
     {
-        var path = FindBlazorFile("Components", "Pages", "Login.razor");
+        var path = FindClientFile("Components", "Pages", "Login.razor");
         var source = File.ReadAllText(path);
 
         Assert.DoesNotContain("loginModel.Password", source, StringComparison.Ordinal);
@@ -40,29 +40,37 @@ public sealed class AuthMigrationContractTests
     }
 
     /**
-     * LoginService はパスワード認証 API を呼ばない
+     * LoginService はパスワード認証 API を呼ばず、BFF の IAP セッション確認のみ行う
      */
     [Fact]
     public void LoginService_does_not_post_password_to_users_authenticate()
     {
-        var path = FindBlazorFile("Service", "LoginService.cs");
+        var path = FindClientFile("Service", "LoginService.cs");
         var source = File.ReadAllText(path);
 
         Assert.DoesNotContain("Users/authenticate", source, StringComparison.Ordinal);
-        Assert.Contains("IapAssertionStore", source, StringComparison.Ordinal);
+        Assert.Contains("bff/auth/session", source, StringComparison.Ordinal);
     }
 
     /**
-     * LoginService は IAP セッション確認に切り替わっている
+     * BFF の認証コントローラは IAP アサーションヘッダのみ検証する
      */
     [Fact]
-    public void LoginService_uses_iap_assertion_store()
+    public void BffAuthController_validates_iap_assertion_header()
     {
-        var ctor = typeof(LoginService).GetConstructors().Single();
-        Assert.Contains(ctor.GetParameters(), p => p.ParameterType == typeof(IapAssertionStore));
+        var path = FindServerFile("Controllers", "BffAuthController.cs");
+        var source = File.ReadAllText(path);
+
+        Assert.Contains("IapAssertionStore.HeaderName", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Users/authenticate", source, StringComparison.Ordinal);
     }
 
-    private static string FindBlazorFile(params string[] parts)
+    private static string FindClientFile(params string[] parts)
+    {
+        return FindRepoFile(new[] { "MeasurementApp_BlazorServer", "MeasurementApp.Client" }.Concat(parts).ToArray());
+    }
+
+    private static string FindServerFile(params string[] parts)
     {
         return FindRepoFile(new[] { "MeasurementApp_BlazorServer", "MeasurementApp.Server" }.Concat(parts).ToArray());
     }
@@ -79,13 +87,6 @@ public sealed class AuthMigrationContractTests
         while (dir is not null)
         {
             var candidate = Path.Combine(new[] { dir.FullName }.Concat(parts).ToArray());
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            // テスト出力ディレクトリから MeasurementApp.Server 直下も探す
-            candidate = Path.Combine(new[] { dir.FullName, "MeasurementApp.Server" }.Concat(parts).ToArray());
             if (File.Exists(candidate))
             {
                 return candidate;

@@ -1,0 +1,29 @@
+@attribute [Stories("Common/LoadingOverlay")]
+
+<Stories TComponent="LoadingOverlay">
+
+    <Story Name="Loading">
+        <Arguments>
+            <Arg For="_ => _.Visible" Value="true" />
+            <Arg For="_ => _.Message" Value='"データを読み込み中です…"' />
+        </Arguments>
+        <Template>
+            <div style="position: relative; height: 220px;">
+                <LoadingOverlay @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="UploadingPdf">
+        <Arguments>
+            <Arg For="_ => _.Visible" Value="true" />
+            <Arg For="_ => _.Message" Value='"PDFをアップロード中です…"' />
+        </Arguments>
+        <Template>
+            <div style="position: relative; height: 220px;">
+                <LoadingOverlay @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
