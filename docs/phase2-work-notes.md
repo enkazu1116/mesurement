@@ -98,3 +98,29 @@
 - 残タスク⑤の「GCP 上での確認」を参照（moved の動き、マルチコンテナでの `--container` 指定、OTLP ログのリソース種別、外形監視のサービスエージェント）。
 - `cloud-sdk:slim` イメージに `python3` があること（判定スクリプトで使用）。
 
+
+---
+
+## PR #3（C# 品質チェック一式と CI）の取り込み（ブランチ `feature/canary-observability`）
+
+GitHub の main（`origin/main`。リモート名 `origin` は GitHub で、Origin（Cursor）は `origin-cursor`）にマージ済みの PR #3 を、このブランチへマージした。
+PR #3 の内容：`Directory.Build.props`（Null 安全性と S1144 をエラー扱い、Sonar / Meziantou / Roslynator / SecurityCodeScan、NuGet 監査）、`.editorconfig`、`scripts/harness.sh`、`.github/workflows/ci-harness.yml`、アーキテクチャテスト、Stryker 設定、検出された問題の修正。
+
+### 発生した問題と対処
+| # | 問題 | 対処 |
+|---|---|---|
+| 1 | テスト 4 ファイルで競合。PR #3 と①が、**同じテストの不具合（UTC 日時・login_id の長さ）を別々に直していた** | ①の修正（マイグレーションでスキーマ作成、`it-worker` / `it-admin`）を採用。PR #3 の dump を前提にした変更（`PostgreSqlFixture` のリソースマッピングと `pg_restore`）は捨てた |
+| 2 | `UserApiTests` の登録者の期待値が、①では `it-worker`、PR #3 では `integration-admin` | 登録は `TestJwt.ForAdmin()` で行うので管理者が正しい。①のテストユーザー名に合わせて `it-admin` にした |
+| 3 | PR #3 の解析ルール（S1144 をエラー扱い）で、⑤の `InquiryTracingMiddleware` が「未使用」と判定されてビルド失敗 | `UseMiddleware<T>` がリフレクションで呼ぶための誤検知。入れ子クラスを `private` から `internal` にした |
+| 4 | Blazor のテストが、⑤で `ApiClient` に追加した `InquiryContext` 引数を渡しておらずビルド失敗（**⑤の時点からテストプロジェクトが壊れていた**。⑤ではアプリ本体のビルドしか確認していなかった） | 3 ファイル（`ServiceTestHelper` / `IapAssertionStoreTests` / `IapForwardingE2eTests`）で `new InquiryContext()` を渡すようにした |
+| 5 | `ci-harness.yml` の起動条件に、①で削除した `mss_db_20261105.sql` が残っていた | 起動条件から削除した |
+
+### テスト結果（SDK コンテナ + Testcontainers）
+- Blazor / API とも、PR #3 の解析ルールでビルド成功（エラー 0）。
+- Blazor テスト：96 件すべて成功。
+- API テスト：**241 件すべて成功**。①から残っていた失敗 8 件は PR #3 の修正（認証用テストユーザーを一覧の検証から除く、作業者の JWT を指定する等）で解消した。
+
+### 未検証
+- `scripts/harness.sh --mode ci` そのもの（ビルド・テストは同じコマンドを個別に実行して確認。CSharpier のフォーマット検査と NuGet 脆弱性監査は未実行）。
+- GitHub Actions 上での `ci-harness.yml` の実行。
+- `domain/plain-password` は GitHub 側では main を取り込み済みだが、ローカルのブランチには未反映。

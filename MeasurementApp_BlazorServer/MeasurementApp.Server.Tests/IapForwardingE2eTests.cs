@@ -1,4 +1,5 @@
 using System.Net;
+using MeasurementApp.Observability;
 using MeasurementApp.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -39,7 +40,7 @@ public sealed class IapForwardingE2eTests
                 ["Api:BaseUrl"] = "http://localhost/api/",
             })
             .Build();
-        var api = new ApiClient(http, store, new HttpContextAccessor(), new GoogleIdTokenProvider(config));
+        var api = new ApiClient(http, store, new HttpContextAccessor(), new GoogleIdTokenProvider(config), new InquiryContext());
 
         api.ApplyBearer();
         var response = await http.GetAsync("MCustomers");
@@ -49,7 +50,7 @@ public sealed class IapForwardingE2eTests
         Assert.Equal(HttpMethod.Get, request.Method);
         Assert.EndsWith("/MCustomers", request.RequestUri!.AbsoluteUri);
         Assert.True(request.Headers.TryGetValues(IapAssertionStore.HeaderName, out var values));
-        Assert.Equal("e2e-iap-assertion-token", Assert.Single(values!));
+        Assert.Equal("e2e-iap-assertion-token", Assert.Single(values));
 
         // パスワード認証エンドポイントは呼ばない
         Assert.DoesNotContain(

@@ -1,3 +1,4 @@
+using MeasurementApp.Observability;
 using MeasurementApp.Service;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -33,7 +34,7 @@ public sealed class IapAssertionStoreTests
             BaseAddress = new Uri("http://localhost/api/")
         };
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-        var client = new ApiClient(http, store, accessor, CreateIdTokenProvider());
+        var client = new ApiClient(http, store, accessor, CreateIdTokenProvider(), new InquiryContext());
 
         // IAP アサーションを付与して GET
         client.ApplyBearer();
@@ -41,7 +42,7 @@ public sealed class IapAssertionStoreTests
 
         var request = Assert.Single(handler.Requests);
         Assert.True(request.Headers.TryGetValues(IapAssertionStore.HeaderName, out var values));
-        Assert.Equal("forward-me-iap-jwt", Assert.Single(values!));
+        Assert.Equal("forward-me-iap-jwt", Assert.Single(values));
         // ローカルではメタデータが無いので Google ID トークンは付かない
         Assert.Null(request.Headers.Authorization);
     }
@@ -59,7 +60,7 @@ public sealed class IapAssertionStoreTests
         {
             BaseAddress = new Uri("http://localhost/api/")
         };
-        var client = new ApiClient(http, store, new HttpContextAccessor(), CreateIdTokenProvider());
+        var client = new ApiClient(http, store, new HttpContextAccessor(), CreateIdTokenProvider(), new InquiryContext());
 
         client.ApplyBearer();
         await http.GetAsync("MCustomers");

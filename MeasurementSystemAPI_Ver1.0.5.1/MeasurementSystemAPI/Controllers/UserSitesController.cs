@@ -112,7 +112,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 await _context.SaveChangesAsync();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }

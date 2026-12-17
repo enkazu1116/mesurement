@@ -144,7 +144,7 @@
         IsLoadingTemplates = true;
         try
         {
-            Templates = await floorPlanTemplateService.GetFloorPlanTemplates();
+            Templates = await floorPlanTemplateService.GetFloorPlanTemplates() ?? new();
             if (Templates != null && Templates.Count > 0)
             {
                 for (var i = 0; i < Templates.Count; i++)

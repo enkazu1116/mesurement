@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- テストプロジェクト特有の命名規約 (Method_scenario_expected) や定数配列・フィクスチャを許可 -->
+    <NoWarn Condition="'$(IsTestProject)' == 'true'">$(NoWarn);CA1707;CA1861;CA2000;MA0001;RCS1090;S1075</NoWarn>
+
+    <!-- Razor ソース生成コード (.razor.g.cs) にも確実に適用されるよう過剰/重複ノイズルールを整理 -->
+    <!-- ※ セキュリティ (SCS/CA2100/MA0039)・Null安全性 (CS86xx)・実バグ検出 (CS0168/MA0037等) は維持 -->
+    <NoWarn>$(NoWarn);MA0004;CA2007;MA0006;MA0115;MA0123;CA1305;MA0011;MA0002;MA0016;CA1848;CA2254;CA2201;S112;S6964;S6667;S6966;S6562;S125;S3358;S2325;S1104;CA1051;S3251</NoWarn>
+  </PropertyGroup>
+</Project>

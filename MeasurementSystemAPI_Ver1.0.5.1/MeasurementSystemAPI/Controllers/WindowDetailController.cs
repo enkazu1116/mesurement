@@ -1,4 +1,4 @@
-﻿using MeasurementSystemAPI;
+using MeasurementSystemAPI;
 using MeasurementSystemAPI.Helper;
 using MeasurementSystemAPI.Models.Database;
 using MeasurementSystemAPI.Models.Dto;
@@ -161,7 +161,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 windowDetail.Manufacturer = dto.Manufacturer;
                 windowDetail.ModelNumber = dto.ModelNumber;
-                windowDetail.FrameEstimate = dto.FrameEstimate; ;
+                windowDetail.FrameEstimate = dto.FrameEstimate;
                 windowDetail.WindowType1 = dto.WindowType1;
                 windowDetail.GTypeMesh1 = dto.GTypeMesh1;
                 windowDetail.W1 = dto.W1;
@@ -253,11 +253,6 @@ namespace MeasurementSystemAPI.Controllers
         [HttpDelete("{id}")]
         public void Delete(int id)
         {
-        }
-
-        private bool WindowDetailExists(int id)
-        {
-            return _context.TWindowDetails.Any(e => e.Id == id);
         }
 
 

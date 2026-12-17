@@ -310,7 +310,7 @@ public sealed class CustomerApiTests : IClassFixture<PostgreSqlFixture>, IDispos
     {
         await _database.ResetAsync();
         await SeedWorkerAssignmentsAsync();
-        using var client = CreateAuthenticatedClient();
+        using var client = CreateAuthenticatedClient(TestJwt.ForWorker("worker"));
 
         // CustoremControllerからAPIを呼び出し
         using var response = await client.GetAsync("/api/MCustomers");

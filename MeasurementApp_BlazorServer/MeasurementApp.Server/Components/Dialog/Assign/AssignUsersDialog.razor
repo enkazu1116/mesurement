@@ -328,7 +328,6 @@ else
         public string LoginId { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string? Role { get; set; }
-        public string DisplayLabel => string.IsNullOrWhiteSpace(Name) ? LoginId : $"{Name} ({LoginId})";
     }
 
     private static string RoleLabel(string? role)
@@ -337,14 +336,6 @@ else
             "ROLE_MANAGER" => "管理者",
             "ROLE_WORKER" => "作業者",
             _ => string.IsNullOrWhiteSpace(role) ? "未設定" : role
-        };
-
-    private static string GetRoleBadgeClass(string? role)
-        => role switch
-        {
-            "ROLE_MANAGER" => "role-manager",
-            "ROLE_WORKER" => "role-worker",
-            _ => "role-other"
         };
 
 }

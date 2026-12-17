@@ -31,7 +31,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 var mFloorPlan = await _context.MFloorPlans
-                    .Where(s => s.RoomId == roomId && s.DeleteFlag == false)
+                    .Where(s => s.RoomId == roomId && !s.DeleteFlag)
                     .Select(x => new FloorPlanViewModel
                     {
                         Id = x.Id,
@@ -54,7 +54,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 var windows = await _context.MWindowNumbers
                     .Join(_context.TWindowDetails, wnd => wnd.Id, detail => detail.WindowNumberId, (wnd, detail) => new { wnd, detail })
-                    .Where(w => w.wnd.FloorPlanId == mFloorPlan.Id && w.wnd.DeleteFlag == false)
+                    .Where(w => w.wnd.FloorPlanId == mFloorPlan.Id && !w.wnd.DeleteFlag)
                     .OrderBy(w => w.wnd.WindowNumber)
                     .Select(x => new WindowNumberViewModel
                     {
@@ -77,7 +77,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 var windowIds = windows.Select(x => x.Id).ToList();
                 var placements = (await _context.TWindowPlacements
-                    .Where(x => windowIds.Contains(x.WindowNumberId) && x.DeleteFlag == false)
+                    .Where(x => windowIds.Contains(x.WindowNumberId) && !x.DeleteFlag)
                     .ToListAsync())
                     .GroupBy(x => x.WindowNumberId)
                     .Select(g => g.OrderByDescending(x => x.Id).First())
@@ -104,7 +104,7 @@ namespace MeasurementSystemAPI.Controllers
 
                 mFloorPlan.Windows = windows;
                 mFloorPlan.DisabledCells = await _context.TFloorPlanDisabledCells
-                    .Where(x => x.FloorPlanId == mFloorPlan.Id && x.DeleteFlag == false)
+                    .Where(x => x.FloorPlanId == mFloorPlan.Id && !x.DeleteFlag)
                     .OrderBy(x => x.RowNumber)
                     .ThenBy(x => x.ColNumber)
                     .Select(x => new DisabledCellViewModel
@@ -166,7 +166,7 @@ namespace MeasurementSystemAPI.Controllers
             var operatorName = string.IsNullOrWhiteSpace(updateUser) ? "system" : updateUser;
 
             var currentCells = await _context.TFloorPlanDisabledCells
-                .Where(x => x.FloorPlanId == floorPlanId && x.DeleteFlag == false)
+                .Where(x => x.FloorPlanId == floorPlanId && !x.DeleteFlag)
                 .ToListAsync();
 
             foreach (var cell in currentCells)
@@ -176,7 +176,7 @@ namespace MeasurementSystemAPI.Controllers
                 cell.UpdateDateTime = DateTime.Now;
             }
 
-            foreach (var cell in (disabledCells ?? new List<DisabledCellViewModel>()).Where(x => x.DeleteFlag == false))
+            foreach (var cell in (disabledCells ?? new List<DisabledCellViewModel>()).Where(x => !x.DeleteFlag))
             {
                 _context.TFloorPlanDisabledCells.Add(new TFloorPlanDisabledCell
                 {

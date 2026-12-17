@@ -1,0 +1,25 @@
+{
+  "stryker-config": {
+    "project": "MeasurementSystemAPI.csproj",
+    "test-projects": [
+      "MeasurementSystemAPI.Tests.csproj"
+    ],
+    "mutate": [
+      "Security/**/*.cs"
+    ],
+    "test-case-filter": "FullyQualifiedName~PasswordHasherTests|FullyQualifiedName~IapJwtValidatorTests|FullyQualifiedName~AppUserAuthenticatorTests",
+    "reporters": [
+      "progress",
+      "markdown",
+      "html",
+      "json"
+    ],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 0
+    },
+    "concurrency": 2,
+    "verbosity": "info"
+  }
+}

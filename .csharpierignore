@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+**/ModelsOut/
+**/*.g.cs
+**/*.Designer.cs

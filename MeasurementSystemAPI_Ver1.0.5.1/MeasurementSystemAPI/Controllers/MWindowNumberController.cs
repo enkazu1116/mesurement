@@ -33,7 +33,7 @@ namespace MeasurementSystemAPI.Controllers
         public async Task<WindowNumberViewModel?> GetWindowNumber(int id)
         {
             var windowNumber = await _context.MWindowNumbers
-                .Where(x => x.Id == id && x.DeleteFlag == false)
+                .Where(x => x.Id == id && !x.DeleteFlag)
                 .Select(x => new WindowNumberViewModel
                 {
                     Id = x.Id,
@@ -52,7 +52,7 @@ namespace MeasurementSystemAPI.Controllers
             }
 
             var placement = await _context.TWindowPlacements
-                .Where(x => x.WindowNumberId == id && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberId == id && !x.DeleteFlag)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync();
 
@@ -153,7 +153,7 @@ namespace MeasurementSystemAPI.Controllers
         private async Task UpsertPlacementAsync(int windowNumberId, WindowNumberViewModel putWindow)
         {
             var placement = await _context.TWindowPlacements
-                .Where(x => x.WindowNumberId == windowNumberId && x.DeleteFlag == false)
+                .Where(x => x.WindowNumberId == windowNumberId && !x.DeleteFlag)
                 .OrderByDescending(x => x.Id)
                 .FirstOrDefaultAsync();
 

@@ -52,7 +52,7 @@ namespace MeasurementSystemAPI.Controllers
                 if (User.IsInRole("admin"))
                 {   // 管理者の場合、全ての現場情報を返す
                     sites = await _context.MSites
-                        .Where(s => s.CustomerId == customerId && s.DeleteFlag == false)
+                        .Where(s => s.CustomerId == customerId && !s.DeleteFlag)
                         .OrderBy(s => s.Code)
                         .Select(x => new SiteViewModel
                         {
@@ -66,7 +66,7 @@ namespace MeasurementSystemAPI.Controllers
                 else
                 {   // 作業者の場合、割当てされた現場情報のみを返す
                     var assign = await _context.MAssignments
-                        .Where(a => a.UserId == userId! && a.DeleteFlag == false)
+                        .Where(a => a.UserId == userId && !a.DeleteFlag)
                         .Select(a => a.SiteId)
                         .ToListAsync();
 
@@ -76,7 +76,7 @@ namespace MeasurementSystemAPI.Controllers
                     }
 
                     sites = await _context.MSites
-                        .Where(s => s.CustomerId == customerId && s.DeleteFlag == false &&
+                        .Where(s => s.CustomerId == customerId && !s.DeleteFlag &&
                                assign.Contains(s.Id))
                         .OrderBy(s => s.Code)
                         .Select(x => new SiteViewModel
@@ -152,7 +152,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 target = await _context.MSites
-                    .Where(s => s.Id == model.Id && s.DeleteFlag == false)
+                    .Where(s => s.Id == model.Id && !s.DeleteFlag)
                     .FirstOrDefaultAsync();
             }
             catch (Exception ex)
@@ -188,7 +188,7 @@ namespace MeasurementSystemAPI.Controllers
                 Log.LogCallRequest(this, _logger);
 
                 target = await _context.MSites
-                    .Where(s => s.Id == id && s.DeleteFlag == false)
+                    .Where(s => s.Id == id && !s.DeleteFlag)
                     .FirstOrDefaultAsync();
             }
             catch (Exception ex)

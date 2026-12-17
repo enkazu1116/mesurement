@@ -28,7 +28,7 @@ public sealed class LoginServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.Equal("iap-session", result!.Token);
+            Assert.Equal("iap-session", result.Token);
         }
         else
         {

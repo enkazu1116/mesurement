@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Configuration;
 
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public class ConfigurableRequestSizeLimitAttribute : Attribute, IResourceFilter
 {
     private readonly string _configKey;

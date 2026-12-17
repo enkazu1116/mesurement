@@ -39,7 +39,10 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var users = await response.Content.ReadFromJsonAsync<List<UserDto>>();
         Assert.NotNull(users);
-        Assert.Equal(new[] { "worker01", "manager01" }, users.Select(user => user.LoginId));
+        var seededLoginIds = users
+            .Where(user => user.LoginId is not (TestJwt.WorkerLoginId or TestJwt.AdminLoginId))
+            .Select(user => user.LoginId);
+        Assert.Equal(new[] { "worker01", "manager01" }, seededLoginIds);
         Assert.DoesNotContain(users, user => user.LoginId == "deleted01");
     }
 
@@ -182,8 +185,9 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
             .SingleAsync(row => row.LoginId == testCase.LoginId);
         Assert.Equal(testCase.Name, user.Name);
         Assert.False(user.DeleteFlag);
-        Assert.Equal("it-worker", user.InsertUser);
-        Assert.Equal("it-worker", user.UpdateUser);
+        // 登録は管理者（TestJwt.ForAdmin）で行うので、登録者は管理者の名前になる
+        Assert.Equal("it-admin", user.InsertUser);
+        Assert.Equal("it-admin", user.UpdateUser);
     }
 
     /**
@@ -195,6 +199,7 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
         await _database.ResetAsync();
         await SeedUsersAsync();
         using var client = CreateAuthenticatedClient(TestJwt.ForAdmin());
+        var beforeCount = await CountUsersAsync();
         var request = new CreateUserDto
         {
             LoginId = "worker01",
@@ -208,7 +213,7 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
 
         // 異常系テストを検証
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(3, await CountUsersAsync());
+        Assert.Equal(beforeCount, await CountUsersAsync());
     }
 
     /**
@@ -256,7 +261,14 @@ public sealed class UserApiTests : IClassFixture<PostgreSqlFixture>, IDisposable
                 Assert.Equal(testCase.LoginId, user.LoginId);
                 Assert.Equal(testCase.Name, user.Name);
                 Assert.Equal(testCase.Role == "ROLE_MANAGER" ? 2 : 1, user.RoleId);
-                Assert.Equal(testCase.NewPassword ?? "pass1234", user.Password);
+                if (testCase.NewPassword is not null)
+                {
+                    Assert.True(BCrypt.Net.BCrypt.Verify(testCase.NewPassword, user.Password));
+                }
+                else
+                {
+                    Assert.Equal("pass1234", user.Password);
+                }
             }
             else if (testCase.Id == "edit-deleted-user")
             {

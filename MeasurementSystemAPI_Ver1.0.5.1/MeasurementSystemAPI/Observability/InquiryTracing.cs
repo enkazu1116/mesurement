@@ -45,7 +45,9 @@ public static partial class InquiryTracing
         };
     }
 
-    private sealed class InquiryTracingMiddleware
+    // UseMiddleware<T> がリフレクションで生成・呼び出すため、private だと
+    // 静的解析（S1144）に未使用と判定される。internal にしておく。
+    internal sealed class InquiryTracingMiddleware
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<InquiryTracingMiddleware> _logger;

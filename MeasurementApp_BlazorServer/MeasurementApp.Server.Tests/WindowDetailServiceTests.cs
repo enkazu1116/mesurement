@@ -38,7 +38,7 @@ public sealed class WindowDetailServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.Equal(70, result!.Id);
+            Assert.Equal(70, result.Id);
             Assert.Equal(60, result.WindowNumberId);
         }
         else
@@ -83,13 +83,13 @@ public sealed class WindowDetailServiceTests
         if (testCase.ExpectedSuccess)
         {
             Assert.NotNull(result);
-            Assert.True(result!.IsSuccessStatusCode);
+            Assert.True(result.IsSuccessStatusCode);
         }
         else
         {
             // HTTP エラーでもレスポンスは戻り値として残る
             Assert.NotNull(result);
-            Assert.False(result!.IsSuccessStatusCode);
+            Assert.False(result.IsSuccessStatusCode);
         }
     }
 }

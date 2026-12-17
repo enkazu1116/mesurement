@@ -162,10 +162,11 @@
     /// <returns></returns>
     async Task<double?> InputDialog(double? currentValue)
     {
-        var parameters = new Dictionary<string, object>
+        var parameters = new Dictionary<string, object>();
+        if (currentValue.HasValue)
         {
-            { "CurrentValue", currentValue }
-        };
+            parameters["CurrentValue"] = currentValue.Value;
+        }
 
         var result = await DialogService.OpenAsync<NumberInputDialog>(
             "数値入力",

@@ -1,0 +1,102 @@
+name: C# Quality Harness & CI
+
+on:
+  push:
+    branches: [main, develop, "codex/**", "claude/**"]
+    paths:
+      - "MeasurementSystemAPI_Ver1.0.5.1/**"
+      - "MeasurementApp_BlazorServer/**"
+      - "Directory.Build.props"
+      - ".editorconfig"
+      - ".csharpierrc.yaml"
+      - ".config/dotnet-tools.json"
+      - "scripts/harness.sh"
+      - ".github/workflows/ci-harness.yml"
+  pull_request:
+    paths:
+      - "MeasurementSystemAPI_Ver1.0.5.1/**"
+      - "MeasurementApp_BlazorServer/**"
+      - "Directory.Build.props"
+      - ".editorconfig"
+      - ".csharpierrc.yaml"
+      - ".config/dotnet-tools.json"
+      - "scripts/harness.sh"
+      - ".github/workflows/ci-harness.yml"
+  workflow_dispatch:
+    inputs:
+      run_mutation:
+        description: "Run Stryker.NET mutation tests"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  harness:
+    name: Build, Analyze, Audit & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run quality harness (CI mode)
+        run: chmod +x scripts/harness.sh && ./scripts/harness.sh --mode ci --strict-audit
+
+      - name: Publish harness metrics to step summary
+        if: always()
+        run: |
+          if [ -f harness-reports/latest-report.md ]; then
+            cat harness-reports/latest-report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f harness-reports/coverage/SummaryGithub.md ]; then
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "## Code Coverage" >> "$GITHUB_STEP_SUMMARY"
+            cat harness-reports/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload harness & coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harness-reports
+          path: harness-reports/
+          if-no-files-found: ignore
+
+  mutation-tests:
+    name: Mutation Tests (Stryker.NET)
+    runs-on: ubuntu-latest
+    needs: harness
+    if: github.event_name == 'workflow_dispatch' && inputs.run_mutation == true
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore local .NET tools
+        run: dotnet tool restore
+
+      - name: Run Stryker.NET (Blazor Security)
+        working-directory: MeasurementApp_BlazorServer/MeasurementApp.Server.Tests
+        run: dotnet stryker --config-file stryker-config.json
+
+      - name: Run Stryker.NET (API Security)
+        working-directory: MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests
+        run: dotnet stryker --config-file stryker-config.json
+
+      - name: Upload Stryker reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stryker-mutation-reports
+          path: |
+            MeasurementApp_BlazorServer/MeasurementApp.Server.Tests/StrykerOutput/**
+            MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/StrykerOutput/**
+          if-no-files-found: ignore

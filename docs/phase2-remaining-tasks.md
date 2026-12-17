@@ -16,9 +16,8 @@
 - [ ] prod の `terraform plan` で、PITR（WAL 7 日）・7 世代バックアップ・削除保護が入っていることを確認する。
 
 ### テスト
-- [ ] 統合テストで失敗している 8 件を直す（main では実行すらされていなかったテスト）。
-  - `UserApiTests`（6 件）と `RoleApiTests.GetRoles_returns_active_roles_with_display_names`：認証用のテストユーザー / ロール（ID 9001/9002）が一覧に混ざり、期待値とずれる。→ ②でユーザー関連を書き直すときに合わせて直す。
-  - `CustomerApiTests.GetCustomers_worker_returns_only_assigned_customers`：作業者に担当現場が割り当てられておらず 404 になる。
+- [x] 統合テストで失敗している 8 件を直す（main では実行すらされていなかったテスト）。
+  - GitHub の main（PR #3：C# 品質チェック）を取り込んだ際に解消。241 件すべて成功（[作業メモ](phase2-work-notes.md)の「PR #3 の取り込み」を参照）。
 - [ ] GitHub Actions / Cloud Build 上で Testcontainers が動くことを確認する（ローカルでは SDK コンテナに Docker ソケットを渡して確認済み）。
 
 ### ユーザー判断
