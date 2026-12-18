@@ -1,0 +1,225 @@
+    .window-layout-dialog-root {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+    }
+
+    .dialog-summary {
+        display: grid;
+        gap: 4px;
+        font-size: 0.95rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px 12px;
+    }
+
+    .dialog-main-grid {
+        display: grid;
+        grid-template-columns: 380px minmax(0,1fr);
+        gap: 4px;
+        min-height: 0;
+        flex: 1;
+    }
+
+    .dialog-svg-pane {
+        border-right: 1px solid #e5e7eb;
+        padding-right: 4px;
+    }
+
+    .dialog-svg-pane,
+    .dialog-grid-pane {
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .dialog-grid-pane .rz-datatable-scrollable-wrapper,
+    .dialog-grid-pane .rz-data-grid,
+    .dialog-grid-pane .rz-grid-table {
+        width: 100%;
+    }
+
+    .dialog-grid-pane .rz-grid-table td,
+    .dialog-grid-pane .rz-grid-table th {
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .window-action-button,
+    .window-summary-button,
+    .window-photo-button,
+    .window-complete-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .dialog-button-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+    }
+
+    .dialog-empty {
+        color: #64748b;
+        padding: 20px 8px;
+    }
+
+    @@media (max-width: 900px) {
+        .dialog-main-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 1100px) {
+        .dialog-grid-pane .rz-button {
+            min-width: 0;
+            padding-inline: 8px;
+            font-size: 0.82rem;
+        }
+
+        .dialog-grid-pane .rz-grid-table td,
+        .dialog-grid-pane .rz-grid-table th {
+            padding-inline: 6px;
+            font-size: 0.85rem;
+        }
+    }
+
+    @@media (max-width: 760px) {
+        .dialog-summary {
+            font-size: 0.88rem;
+        }
+
+        .dialog-grid-pane .rz-button-text {
+            display: none;
+        }
+
+        .dialog-grid-pane .rz-button {
+            padding-inline: 6px;
+        }
+    }
+
+    .row-complete > td {
+        background-color: #f0fdf4 !important;
+    }
+
+    .row-incomplete > td {
+        background-color: #fef2f2 !important;
+    }
+
+    .row-complete > td:first-child {
+        border-left: 4px solid #22c55e !important;
+    }
+
+    .row-incomplete > td:first-child {
+        border-left: 4px solid #ef4444 !important;
+    }
+
+    .rz-datatable-table tbody tr:hover > td {
+        background-color: #e0f2fe !important;
+    }
+
+    .status-badge {
+        display: inline-block;
+        min-width: 72px;
+        text-align: center;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+
+    .status-complete {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+    }
+
+    .status-incomplete {
+        background: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+    }
+
+    .complete-action-accent {
+        background: #f0fdf4 !important;
+        border-color: #bbf7d0 !important;
+    }
+
+    /* 行状態 */
+    .row-complete > td {
+        background-color: #f0fdf4 !important;
+    }
+
+    .row-incomplete > td {
+        background-color: #fef2f2 !important;
+    }
+
+    /* 左ステータスバー（維持） */
+    .row-complete > td:first-child {
+        border-left: 4px solid #22c55e !important;
+    }
+
+    .row-incomplete > td:first-child {
+        border-left: 4px solid #ef4444 !important;
+    }
+
+    /* ===== フォーカス枠 ===== */
+
+    /* 上下 */
+    .focused-row > td {
+        border-top: 2px solid #2563eb !important;
+        border-bottom: 2px solid #2563eb !important;
+    }
+
+        /* 右 */
+        .focused-row > td:last-child {
+            border-right: 2px solid #2563eb !important;
+        }
+
+        /* 左（←ここがポイント） */
+        .focused-row > td:first-child {
+            position: relative;
+        }
+
+            /* 左側の青線を「内側」に描画 */
+            .focused-row > td:first-child::after {
+                content: "";
+                position: absolute;
+                top: -2px;
+                bottom: -2px;
+                left: 0;
+                width: 2px;
+                background: #2563eb;
+                pointer-events: none;
+            }
+
+
+    /* アイコンの左右マージンを調整 */
+    .icon-tight .rz-button-icon,
+    .icon-tight .rz-button-icon-left,
+    .icon-tight .rz-button-icon-top,
+    .icon-tight .rz-button-icon-right,
+    .icon-tight .rz-button-icon-bottom {
+        margin: 2px !important;
+    }
+
+    /* アイコン調整 */
+    .icon-tight .rzi {
+        font-size: 26px;
+        line-height: 1;
+    }
+
+    /* RadzenButtonでIcon周辺の余白を狭くする */
+    .icon-tight.rz-button {
+        padding: 2px !important; /* ボタン内余白を最小限に */
+        min-width: auto !important; /* 既定のmin-widthがある場合に解除 */
+        line-height: 1 !important;
+        display: inline-flex; /* 中央寄せ安定化 */
+        align-items: center;
+        justify-content: center;
+        margin-left: 0px;
+    }
+

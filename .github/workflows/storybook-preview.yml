@@ -1,0 +1,80 @@
+name: Storybook Preview (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'MeasurementApp_BlazorServer/**'
+      - 'MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain/**'
+      - '.github/workflows/storybook-preview.yml'
+  pull_request:
+    paths:
+      - 'MeasurementApp_BlazorServer/**'
+      - 'MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain/**'
+      - '.github/workflows/storybook-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-storybook
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Blazing Story (Static WASM)
+        run: |
+          dotnet publish MeasurementApp_BlazorServer/MeasurementApp.Storybook/MeasurementApp.Storybook.csproj \
+            -c Release \
+            -o storybook-dist \
+            --nologo
+
+      - name: Prepare GitHub Pages static bundle
+        run: |
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          WWWROOT="storybook-dist/wwwroot"
+          # Rewrite <base href="/" /> to /<repo>/ for GitHub Pages project site hosting
+          sed -i "s|<base href=\"/\" />|<base href=\"/${REPO_NAME}/\" />|g" "${WWWROOT}/index.html"
+          if [ -f "${WWWROOT}/iframe.html" ]; then
+            sed -i "s|<base href=\"/\" />|<base href=\"/${REPO_NAME}/\" />|g" "${WWWROOT}/iframe.html"
+          fi
+          # SPA fallback and Jekyll bypass (required for _framework/ assets)
+          cp "${WWWROOT}/index.html" "${WWWROOT}/404.html"
+          touch "${WWWROOT}/.nojekyll"
+
+      - name: Upload preview bundle artifact (for PR review)
+        uses: actions/upload-artifact@v4
+        with:
+          name: storybook-static-preview
+          path: storybook-dist/wwwroot
+          retention-days: 14
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: storybook-dist/wwwroot
+
+  deploy:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Storybook to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

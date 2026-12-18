@@ -1,0 +1,67 @@
+@attribute [Stories("Navigator/NavigatorCustomerSitePanel")]
+
+<Stories TComponent="NavigatorCustomerSitePanel">
+
+    <Story Name="ExpandedWithSites">
+        <Arguments>
+            <Arg For="_ => _.IsCollapsed" Value="false" />
+            <Arg For="_ => _.Customers" Value="@SampleCustomers" />
+            <Arg For="_ => _.ExpandedCustomerIds" Value="@ExpandedIds" />
+            <Arg For="_ => _.SelectedCustomerId" Value="1" />
+            <Arg For="_ => _.SelectedSiteId" Value="10" />
+            <Arg For="_ => _.ShowInProgress" Value="true" />
+            <Arg For="_ => _.ShowCompleted" Value="false" />
+            <Arg For="_ => _.VisibleSitesResolver" Value="@ResolveSites" />
+            <Arg For="_ => _.CustomerProgressResolver" Value="@ResolveCustomerProgress" />
+            <Arg For="_ => _.SiteProgressResolver" Value="@ResolveSiteProgress" />
+            <Arg For="_ => _.AssignedUsersLabelResolver" Value="@ResolveUsers" />
+        </Arguments>
+        <Template>
+            <div style="width: 420px; height: 520px; display: flex;">
+                <NavigatorCustomerSitePanel @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="Empty">
+        <Arguments>
+            <Arg For="_ => _.IsCollapsed" Value="false" />
+            <Arg For="_ => _.Customers" Value="@EmptyCustomers" />
+        </Arguments>
+        <Template>
+            <div style="width: 420px; height: 320px; display: flex;">
+                <NavigatorCustomerSitePanel @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly IReadOnlyList<CustomerViewModel> EmptyCustomers = Array.Empty<CustomerViewModel>();
+
+    private static readonly IReadOnlyList<CustomerViewModel> SampleCustomers = new[]
+    {
+        new CustomerViewModel { Id = 1, Code = "C001", Name = "東伸建材株式会社" },
+        new CustomerViewModel { Id = 2, Code = "C002", Name = "東京建設株式会社" }
+    };
+
+    private static readonly IReadOnlySet<int> ExpandedIds = new HashSet<int> { 1 };
+
+    private static readonly Func<int, IReadOnlyList<SiteViewModel>> ResolveSites = customerId => customerId == 1
+        ? new[]
+        {
+            new SiteViewModel { Id = 10, Code = "S001", Name = "新宿マンション改修", Complete = false },
+            new SiteViewModel { Id = 11, Code = "S002", Name = "渋谷オフィスビル", Complete = true }
+        }
+        : Array.Empty<SiteViewModel>();
+
+    private static readonly Func<int, IReadOnlyList<SiteViewModel>, MeasurementProgress> ResolveCustomerProgress = (_, _) =>
+        new MeasurementProgress { CompletedSites = 1, TotalSites = 2, CompletedRooms = 8, TotalRooms = 12 };
+
+    private static readonly Func<int, MeasurementProgress> ResolveSiteProgress = siteId => siteId == 11
+        ? new MeasurementProgress { CompletedRooms = 6, TotalRooms = 6 }
+        : new MeasurementProgress { CompletedRooms = 2, TotalRooms = 6 };
+
+    private static readonly Func<int, string> ResolveUsers = siteId => siteId == 10 ? "担当: 田中, 佐藤" : "担当: 未割当";
+}

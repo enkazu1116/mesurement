@@ -1,0 +1,45 @@
+@attribute [Stories("Navigator/NavigatorFloorColumn")]
+
+<Stories TComponent="NavigatorFloorColumn">
+
+    <Story Name="WithFloors">
+        <Arguments>
+            <Arg For="_ => _.HasSelectedBuilding" Value="true" />
+            <Arg For="_ => _.Floors" Value="@SampleFloors" />
+            <Arg For="_ => _.SelectedFloorId" Value="10" />
+            <Arg For="_ => _.CountLabel" Value='"2 件"' />
+            <Arg For="_ => _.IsUploadingFloorPdf" Value="false" />
+            <Arg For="_ => _.ProgressResolver" Value="@SampleProgress" />
+        </Arguments>
+        <Template>
+            <div style="width: 320px; height: 420px; display: flex;">
+                <NavigatorFloorColumn @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="NoBuildingSelected">
+        <Arguments>
+            <Arg For="_ => _.HasSelectedBuilding" Value="false" />
+            <Arg For="_ => _.CountLabel" Value='"-"' />
+        </Arguments>
+        <Template>
+            <div style="width: 320px; height: 300px; display: flex;">
+                <NavigatorFloorColumn @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly IReadOnlyList<FloorViewModel> SampleFloors = new[]
+    {
+        new FloorViewModel { Id = 10, FloorNumber = 1, HasPdf = true, OriginalFilename = "A棟_1F平面図.pdf" },
+        new FloorViewModel { Id = 11, FloorNumber = 2, HasPdf = false, OriginalFilename = "" }
+    };
+
+    private static readonly Func<int, MeasurementProgress> SampleProgress = id => id == 10
+        ? new MeasurementProgress { CompletedRooms = 6, TotalRooms = 6 }
+        : new MeasurementProgress { CompletedRooms = 2, TotalRooms = 6 };
+}

@@ -1,0 +1,87 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+
+<div class="navigator-column navigator-panel">
+    <div class="panel-header sticky-header">
+        <div class="panel-header-top">
+            <div class="panel-title-group">
+                <div class="panel-title">階層</div>
+            </div>
+            <div class="header-add-actions">
+                <div class="panel-count">@CountLabel</div>
+                <RadzenButton Icon="add" Text="階追加" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                              Click="@(() => OnAdd.InvokeAsync())" Disabled="@(!HasSelectedBuilding)" />
+            </div>
+        </div>
+        <div class="panel-actions">
+            <RadzenButton Icon="edit" Text="階編集" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary"
+                          Click="@(() => OnEdit.InvokeAsync())" Disabled="@(SelectedFloorId is null)" />
+            <RadzenButton Icon="content_copy" Text="階複写" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary"
+                          Click="@(() => OnCopy.InvokeAsync())" Disabled="@(SelectedFloorId is null)" />
+        </div>
+    </div>
+    <div class="panel-body-scroll">
+        @if (!HasSelectedBuilding)
+        {
+            <div class="empty-message">棟を選択すると表示されます。</div>
+        }
+        else if (Floors.Count == 0)
+        {
+            <div class="empty-message">階層がありません。</div>
+        }
+        else
+        {
+            @foreach (var floor in Floors.OrderBy(x => x.FloorNumber))
+            {
+                var isSelected = SelectedFloorId == floor.Id;
+                var floorProgress = ProgressResolver?.Invoke(floor.Id) ?? new MeasurementProgress();
+                <div class="floor-card @(isSelected ? "selected" : "")">
+                    <button type="button"
+                            class="select-row floor-select-row @(isSelected ? "selected" : "")"
+                            @onclick="() => OnSelect.InvokeAsync(floor)">
+                        <div class="node-top-row">
+                            <span class="select-main">@floor.FloorNumber F</span>
+                            <span class="measure-badge @(floorProgress.IsComplete ? "complete" : "incomplete")">@floorProgress.RoomSummaryLabel</span>
+                        </div>
+                    </button>
+
+                    <div class="floor-card-actions">
+                        <div class="floor-pdf-info">PDF: @(string.IsNullOrWhiteSpace(floor.OriginalFilename) ? "なし" : floor.OriginalFilename)</div>
+                        <div class="floor-action-buttons">
+                            <RadzenButton Icon="picture_as_pdf"
+                                          Text="閲覧"
+                                          Size="ButtonSize.ExtraSmall"
+                                          ButtonStyle="ButtonStyle.Secondary"
+                                          Shade="Shade.Light"
+                                          Disabled="@(!floor.HasPdf)"
+                                          Click="@(() => OnOpenPdf.InvokeAsync(floor))" />
+
+                            <RadzenButton Icon="upload"
+                                          Text="アップロード"
+                                          Size="ButtonSize.ExtraSmall"
+                                          ButtonStyle="ButtonStyle.Light"
+                                          Click="@(() => OnUploadPdf.InvokeAsync(floor.Id))"
+                                          Disabled="@IsUploadingFloorPdf" />
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool HasSelectedBuilding { get; set; }
+    [Parameter] public IReadOnlyList<FloorViewModel> Floors { get; set; } = Array.Empty<FloorViewModel>();
+    [Parameter] public int? SelectedFloorId { get; set; }
+    [Parameter] public string CountLabel { get; set; } = "-";
+    [Parameter] public bool IsUploadingFloorPdf { get; set; }
+    [Parameter] public Func<int, MeasurementProgress>? ProgressResolver { get; set; }
+    [Parameter] public EventCallback<FloorViewModel> OnSelect { get; set; }
+    [Parameter] public EventCallback OnAdd { get; set; }
+    [Parameter] public EventCallback OnEdit { get; set; }
+    [Parameter] public EventCallback OnCopy { get; set; }
+    [Parameter] public EventCallback<FloorViewModel> OnOpenPdf { get; set; }
+    [Parameter] public EventCallback<int> OnUploadPdf { get; set; }
+}

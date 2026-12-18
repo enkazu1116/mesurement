@@ -1,0 +1,32 @@
+@attribute [Stories("Layout/PdfNameChip")]
+
+<Stories TComponent="PdfNameChip">
+
+    <Story Name="LongFileName">
+        <Arguments>
+            <Arg For="_ => _.FileName" Value='"20261216_A棟_1F平面図_改訂版.pdf"' />
+        </Arguments>
+        <Template>
+            <PdfNameChip @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="ShortFileName">
+        <Arguments>
+            <Arg For="_ => _.FileName" Value='"1F.pdf"' />
+        </Arguments>
+        <Template>
+            <PdfNameChip @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="Empty">
+        <Arguments>
+            <Arg For="_ => _.FileName" Value='""' />
+        </Arguments>
+        <Template>
+            <PdfNameChip @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

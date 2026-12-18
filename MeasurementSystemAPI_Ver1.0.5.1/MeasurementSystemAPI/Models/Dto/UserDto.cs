@@ -21,7 +21,8 @@ namespace MeasurementSystemAPI.Models.Dto
         [Required, MaxLength(100)]
         public string LoginId { get; set; } = string.Empty;
 
-        [Required, MinLength(4), MaxLength(100)]
+        // 文字数などの規則は PlainPassword（MeasurementSystem.Domain）が検査する
+        [Required, MaxLength(100)]
         public string Password { get; set; } = string.Empty;
 
         [MaxLength(100)]
@@ -40,7 +41,8 @@ namespace MeasurementSystemAPI.Models.Dto
         [Required, MaxLength(100)]
         public string LoginId { get; set; } = string.Empty;
 
-        [MinLength(6), MaxLength(100)]
+        // 文字数などの規則は PlainPassword（MeasurementSystem.Domain）が検査する
+        [MaxLength(100)]
         public string? NewPassword { get; set; }
 
         [MaxLength(100)]

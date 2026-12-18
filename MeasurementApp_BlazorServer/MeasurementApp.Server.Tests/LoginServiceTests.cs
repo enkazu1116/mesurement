@@ -1,3 +1,4 @@
+using System.Net;
 using MeasurementApp.Service;
 
 namespace MeasurementApp.Server.Tests;
@@ -8,22 +9,29 @@ public sealed class LoginServiceTests
         LoginServiceCases.SessionCases.Select(c => new object[] { c });
 
     /**
-     * テストケースを使用し、IAP セッション確認を検証する
+     * テストケースを使用し、BFF 経由の IAP セッション確認を検証する
      */
     [Theory]
     [MemberData(nameof(SessionCases))]
     public async Task Login_uses_shared_cases(LoginServiceCase testCase)
     {
-        var store = new IapAssertionStore();
-        if (testCase.HasIapAssertion)
+        var handler = testCase.HasIapAssertion
+            ? RecordingHttpMessageHandler.Json(
+                HttpStatusCode.OK,
+                """{"userName":"IAP User","userRole":"ROLE_WORKER","token":"iap-session"}""")
+            : RecordingHttpMessageHandler.Json(HttpStatusCode.Unauthorized, "{}");
+
+        using var http = new HttpClient(handler)
         {
-            store.Set("test-iap-jwt");
-        }
+            BaseAddress = new Uri("http://localhost/")
+        };
+        var service = new LoginService(http);
 
-        var service = new LoginService(store);
-
-        // LoginService は IAP ストアのみを見る
         var result = await service.Login();
+
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(HttpMethod.Get, request.Method);
+        Assert.EndsWith("/bff/auth/session", request.RequestUri!.AbsoluteUri);
 
         if (testCase.ExpectedSuccess)
         {
@@ -55,13 +63,7 @@ public sealed class LoginServiceTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            var candidate = Path.Combine(dir.FullName, "MeasurementApp.Server", "Service", fileName);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-
-            candidate = Path.Combine(dir.FullName, "Service", fileName);
+            var candidate = Path.Combine(dir.FullName, "MeasurementApp.Client", "Service", fileName);
             if (File.Exists(candidate))
             {
                 return candidate;
@@ -70,10 +72,9 @@ public sealed class LoginServiceTests
             dir = dir.Parent;
         }
 
-        // リポジトリ相対（テスト実行 cwd）
         var relative = Path.GetFullPath(Path.Combine(
             "MeasurementApp_BlazorServer",
-            "MeasurementApp.Server",
+            "MeasurementApp.Client",
             "Service",
             fileName));
         if (File.Exists(relative))

@@ -1,0 +1,57 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+
+<div class="navigator-column navigator-panel">
+    <div class="panel-header sticky-header">
+        <div class="panel-header-top">
+            <div class="panel-title-group">
+                <div class="panel-title">部屋</div>
+            </div>
+            <div class="header-add-actions">
+                <div class="panel-count">@CountLabel</div>
+                <RadzenButton Icon="add" Text="部屋管理" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                              Click="@(() => OnOpenRoomMaster.InvokeAsync())" Disabled="@(!CanOpenRoomMaster)" />
+            </div>
+        </div>
+    </div>
+    <div class="panel-body-scroll">
+        @if (!HasSelectedFloor)
+        {
+            <div class="empty-message">階層を選択すると表示されます。</div>
+        }
+        else if (Rooms.Count == 0)
+        {
+            <div class="empty-message">部屋情報がありません。</div>
+        }
+        else
+        {
+            @foreach (var room in Rooms.OrderBy(x => x.RoomNumber))
+            {
+                var roomComplete = room.WindowNum > 0 && room.CompleteNum >= room.WindowNum;
+                <button type="button"
+                        class="select-row room-row"
+                        @onclick="() => OnSelectRoom.InvokeAsync(room)">
+                    <div class="room-header-line">
+                        <span class="select-main">@room.RoomNumber</span>
+                        <span class="room-progress-text @(roomComplete ? "complete" : "incomplete")">@room.CompleteNum/@room.WindowNum</span>
+                    </div>
+                    <span class="select-meta">更新: @FormatDate(room.UpdateDateTime)</span>
+                </button>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool HasSelectedFloor { get; set; }
+    [Parameter] public bool CanOpenRoomMaster { get; set; }
+    [Parameter] public IReadOnlyList<RoomViewModel> Rooms { get; set; } = Array.Empty<RoomViewModel>();
+    [Parameter] public string CountLabel { get; set; } = "-";
+    [Parameter] public Func<string?, string>? DateFormatter { get; set; }
+    [Parameter] public EventCallback OnOpenRoomMaster { get; set; }
+    [Parameter] public EventCallback<RoomViewModel> OnSelectRoom { get; set; }
+
+    private string FormatDate(string? value)
+        => DateFormatter is not null ? DateFormatter(value) : (string.IsNullOrWhiteSpace(value) ? "-" : value);
+}

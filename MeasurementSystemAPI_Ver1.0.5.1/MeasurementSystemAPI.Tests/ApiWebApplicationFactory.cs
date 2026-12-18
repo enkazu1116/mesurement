@@ -77,6 +77,8 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
         using var scope = Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         db.Database.EnsureCreated();
+        // 監査時刻は JST（Kind=Unspecified）で保存する
+        var now = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Unspecified);
 
         if (!db.MRoles.Any())
         {
@@ -86,9 +88,9 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
                 Name = "ROLE_MANAGER",
                 DeleteFlag = false,
                 InsertUser = "e2e",
-                InsertDateTime = DateTime.UtcNow,
+                InsertDateTime = now,
                 UpdateUser = "e2e",
-                UpdateDateTime = DateTime.UtcNow,
+                UpdateDateTime = now,
             });
         }
 
@@ -103,9 +105,9 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
                 RoleId = 1,
                 DeleteFlag = false,
                 InsertUser = "e2e",
-                InsertDateTime = DateTime.UtcNow,
+                InsertDateTime = now,
                 UpdateUser = "e2e",
-                UpdateDateTime = DateTime.UtcNow,
+                UpdateDateTime = now,
             });
         }
 
@@ -118,9 +120,9 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<Program>, I
                 Name = "E2E顧客",
                 DeleteFlag = false,
                 InsertUser = "e2e",
-                InsertDateTime = DateTime.UtcNow,
+                InsertDateTime = now,
                 UpdateUser = "e2e",
-                UpdateDateTime = DateTime.UtcNow,
+                UpdateDateTime = now,
             });
         }
 

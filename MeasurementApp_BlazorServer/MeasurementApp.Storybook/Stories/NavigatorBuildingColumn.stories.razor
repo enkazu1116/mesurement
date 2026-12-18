@@ -1,0 +1,44 @@
+@attribute [Stories("Navigator/NavigatorBuildingColumn")]
+
+<Stories TComponent="NavigatorBuildingColumn">
+
+    <Story Name="WithBuildings">
+        <Arguments>
+            <Arg For="_ => _.HasSelectedSite" Value="true" />
+            <Arg For="_ => _.Buildings" Value="@SampleBuildings" />
+            <Arg For="_ => _.SelectedBuildingId" Value="1" />
+            <Arg For="_ => _.CountLabel" Value='"2 件"' />
+            <Arg For="_ => _.ProgressResolver" Value="@SampleProgress" />
+        </Arguments>
+        <Template>
+            <div style="width: 320px; height: 420px; display: flex;">
+                <NavigatorBuildingColumn @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+    <Story Name="NoSiteSelected">
+        <Arguments>
+            <Arg For="_ => _.HasSelectedSite" Value="false" />
+            <Arg For="_ => _.CountLabel" Value='"-"' />
+        </Arguments>
+        <Template>
+            <div style="width: 320px; height: 300px; display: flex;">
+                <NavigatorBuildingColumn @attributes="context.Args" />
+            </div>
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly IReadOnlyList<BuildingViewModel> SampleBuildings = new[]
+    {
+        new BuildingViewModel { Id = 1, BuildingNumber = 1, BuildingName = "A棟", UpdateDateTime = "2026-12-15 10:30" },
+        new BuildingViewModel { Id = 2, BuildingNumber = 2, BuildingName = "B棟", UpdateDateTime = "2026-12-14 16:45" }
+    };
+
+    private static readonly Func<int, MeasurementProgress> SampleProgress = id => id == 1
+        ? new MeasurementProgress { CompletedFloors = 3, TotalFloors = 3, CompletedRooms = 12, TotalRooms = 12 }
+        : new MeasurementProgress { CompletedFloors = 1, TotalFloors = 4, CompletedRooms = 3, TotalRooms = 16 };
+}

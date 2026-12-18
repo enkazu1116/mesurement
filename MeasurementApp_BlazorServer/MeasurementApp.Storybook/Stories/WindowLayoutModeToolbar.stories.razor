@@ -1,0 +1,33 @@
+@using MeasurementApp.Features.WindowLayout
+@attribute [Stories("WindowLayout/WindowLayoutModeToolbar")]
+
+<Stories TComponent="WindowLayoutModeToolbar">
+
+    <Story Name="WindowMode">
+        <Arguments>
+            <Arg For="_ => _.Mode" Value="WindowLayoutEditMode.Window" />
+        </Arguments>
+        <Template>
+            <WindowLayoutModeToolbar @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="ShapeMode">
+        <Arguments>
+            <Arg For="_ => _.Mode" Value="WindowLayoutEditMode.Shape" />
+        </Arguments>
+        <Template>
+            <WindowLayoutModeToolbar @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="EntranceMode">
+        <Arguments>
+            <Arg For="_ => _.Mode" Value="WindowLayoutEditMode.Entrance" />
+        </Arguments>
+        <Template>
+            <WindowLayoutModeToolbar @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>

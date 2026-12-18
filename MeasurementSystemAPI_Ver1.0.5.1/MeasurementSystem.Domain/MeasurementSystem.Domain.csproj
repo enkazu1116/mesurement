@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ドメインプリミティブ / Read-Once オブジェクトを置くクラスライブラリ。
+    設計カタログ: docs/domain/domain-primitives-catalog.md
+    外部パッケージに依存させない（EF Core・ASP.NET Core・BCrypt など）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MeasurementSystem.Domain</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

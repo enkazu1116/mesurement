@@ -1,0 +1,161 @@
+@using MeasurementApp.Features.Metrics
+
+<section class="bm-card" data-testid="business-metrics-card">
+    <header class="bm-header">
+        <div>
+            <h3 class="bm-title">計測業務 改善メトリクス</h3>
+            <p class="bm-subtitle">基準採寸時間（@(Summary.BaselineDurationSeconds.ToString("0"))秒/窓）に対する改善効果をリアルタイム可視化</p>
+        </div>
+        <span class="bm-updated">更新: @Summary.UpdatedAtUtc.ToLocalTime().ToString("HH:mm:ss")</span>
+    </header>
+
+    <div class="bm-grid">
+        <div class="bm-kpi">
+            <span class="bm-kpi-label">1窓あたり平均所要時間</span>
+            <strong class="bm-kpi-value">@Summary.AverageDurationSeconds.ToString("0.0") <small>秒</small></strong>
+            <span class="bm-kpi-delta @(Summary.TimeReductionPercent >= 0 ? "positive" : "negative")">
+                @(Summary.TimeReductionPercent >= 0 ? $"▼ {Summary.TimeReductionPercent:0.0}% 短縮" : $"▲ {Math.Abs(Summary.TimeReductionPercent):0.0}% 増加")
+            </span>
+        </div>
+
+        <div class="bm-kpi">
+            <span class="bm-kpi-label">自動計算 利用率</span>
+            <strong class="bm-kpi-value">@Summary.AutoCalcAdoptionPercent.ToString("0.0")<small>%</small></strong>
+            <div class="bm-bar">
+                <div class="bm-bar-fill" style="width: @(Math.Clamp(Summary.AutoCalcAdoptionPercent, 0, 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+            </div>
+            <span class="bm-kpi-sub">自動計算実行: @Summary.AutoCalcAppliedCount 回 / 完了: @Summary.TotalWindowsSaved 窓</span>
+        </div>
+
+        <div class="bm-kpi">
+            <span class="bm-kpi-label">オフライン下書き救済</span>
+            <strong class="bm-kpi-value">@Summary.OfflineDraftsSynced <small>/ @Summary.OfflineDraftsSaved 件</small></strong>
+            <span class="bm-kpi-sub">通信断時のデータ消失を防止</span>
+        </div>
+
+        <div class="bm-kpi">
+            <span class="bm-kpi-label">入力不整合の事前検知</span>
+            <strong class="bm-kpi-value">@Summary.ValidationWarningsCaught <small>件</small></strong>
+            <span class="bm-kpi-sub">手戻り・再訪問リスクを低減</span>
+        </div>
+    </div>
+</section>
+
+<style>
+    .bm-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .bm-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .bm-title {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .bm-subtitle {
+        margin: 2px 0 0;
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    .bm-updated {
+        font-size: 0.75rem;
+        color: #64748b;
+        white-space: nowrap;
+    }
+
+    .bm-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+    }
+
+    .bm-kpi {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .bm-kpi-label {
+        font-size: 0.78rem;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .bm-kpi-value {
+        font-size: 1.45rem;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+
+    .bm-kpi-value small {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #64748b;
+    }
+
+    .bm-kpi-delta {
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .bm-kpi-delta.positive {
+        color: #15803d;
+    }
+
+    .bm-kpi-delta.negative {
+        color: #b91c1c;
+    }
+
+    .bm-kpi-sub {
+        font-size: 0.74rem;
+        color: #64748b;
+    }
+
+    .bm-bar {
+        height: 6px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 2px 0;
+    }
+
+    .bm-bar-fill {
+        height: 100%;
+        background: #2563eb;
+        border-radius: 999px;
+    }
+</style>
+
+@code {
+    [Parameter, EditorRequired]
+    public BusinessMetricsSummaryDto Summary { get; set; } = new(
+        TotalWindowsSaved: 0,
+        AverageDurationSeconds: 0,
+        BaselineDurationSeconds: 180,
+        TimeReductionPercent: 0,
+        AutoCalcAppliedCount: 0,
+        AutoCalcAdoptionPercent: 0,
+        OfflineDraftsSaved: 0,
+        OfflineDraftsSynced: 0,
+        ValidationWarningsCaught: 0,
+        UpdatedAtUtc: DateTimeOffset.UtcNow);
+}

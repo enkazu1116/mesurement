@@ -1,0 +1,105 @@
+@page "/Navigator"
+@layout MainLayout
+@implements IDisposable
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+@using MeasurementApp.Components.Dialog
+@using Microsoft.AspNetCore.Components.Forms
+@inject HeaderService HeaderService
+@inject CustomerService CustomerService
+@inject SiteService SiteService
+@inject BuildingService BuildingService
+@inject FloorService FloorService
+@inject RoomService RoomService
+@inject FloorPdfService FloorPdfService
+@inject UserService UserService
+@inject UserSiteService UserSiteService
+@inject NavigationManager NavigationManager
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+@inject IJSRuntime JS
+
+<div class="navigator-page">
+    <NavigatorToolbar CurrentPathText="@CurrentPathText"
+                      IsLoading="@isLoading"
+                      OnRefresh="@RefreshAllAsync"
+                      OnOpenTemplates="@OpenWindowLayoutTemplatesAsync"
+                      OnOpenUserMaster="@OpenUserMasterDialogAsync"
+                      OnLogout="@OnLogoutClickAsync" />
+
+    <LoadingOverlay Visible="@(isLoading || isUploadingFloorPdf)"
+                    Message="@GetLoadingMessage()" />
+
+    <div class="navigator-main-scroll">
+        <div class="navigator-layout @(isCustomerSitePanelCollapsed ? "left-collapsed" : "")">
+            <NavigatorCustomerSitePanel IsCollapsed="@isCustomerSitePanelCollapsed"
+                                        Customers="@filteredCustomers"
+                                        ExpandedCustomerIds="@expandedCustomerIds"
+                                        SelectedCustomerId="@selectedCustomer?.Id"
+                                        SelectedSiteId="@selectedSite?.Id"
+                                        @bind-CustomerSearchText="customerSearchText"
+                                        @bind-SiteSearchText="siteSearchText"
+                                        HasSearchText="@HasSearchText"
+                                        @bind-ShowInProgress="showInProgress"
+                                        @bind-ShowCompleted="showCompleted"
+                                        VisibleSitesResolver="@(id => GetVisibleSites(id))"
+                                        CustomerProgressResolver="@GetCustomerProgress"
+                                        SiteProgressResolver="@GetSiteProgress"
+                                        AssignedUsersLabelResolver="@GetAssignedUsersLabel"
+                                        OnToggleCollapsed="@ToggleCustomerSitePanel"
+                                        OnApplySearch="@(() => ApplySearchAsync())"
+                                        OnClearSearch="@ClearSearchAsync"
+                                        OnExpandAll="@ExpandAllCustomers"
+                                        OnCollapseAll="@CollapseAllCustomers"
+                                        OnAddCustomer="@OpenCustomerAddAsync"
+                                        OnEditCustomer="@OpenCustomerEditAsync"
+                                        OnToggleCustomer="@ToggleCustomer"
+                                        OnAddSite="@(c => OpenSiteAddAsync(c))"
+                                        OnEditSite="@OpenSiteEditAsync"
+                                        OnSelectSite="@(pair => SelectSite(pair.Customer, pair.Site))"
+                                        OnAssignUsers="@(s => OpenAssignUsersDialogAsync(s))" />
+
+            <section class="navigator-right">
+                <NavigatorBuildingColumn HasSelectedSite="@(selectedSite is not null)"
+                                         Buildings="@buildings"
+                                         SelectedBuildingId="@selectedBuilding?.Id"
+                                         CountLabel="@BuildingsCountLabel"
+                                         ProgressResolver="@GetBuildingProgress"
+                                         DateFormatter="@DisplayDate"
+                                         OnSelect="@SelectBuilding"
+                                         OnAdd="@OpenBuildingAddAsync"
+                                         OnEdit="@OpenBuildingEditAsync"
+                                         OnCopy="@OpenBuildingCopyAsync" />
+
+                <NavigatorFloorColumn HasSelectedBuilding="@(selectedBuilding is not null)"
+                                      Floors="@floors"
+                                      SelectedFloorId="@selectedFloor?.Id"
+                                      CountLabel="@FloorsCountLabel"
+                                      IsUploadingFloorPdf="@isUploadingFloorPdf"
+                                      ProgressResolver="@GetFloorProgress"
+                                      OnSelect="@SelectFloor"
+                                      OnAdd="@OpenFloorAddAsync"
+                                      OnEdit="@OpenFloorEditAsync"
+                                      OnCopy="@OpenFloorCopyAsync"
+                                      OnOpenPdf="@OpenFloorPdfAsync"
+                                      OnUploadPdf="@TriggerFloorPdfPickerAsync" />
+
+                <NavigatorRoomColumn HasSelectedFloor="@(selectedFloor is not null)"
+                                     CanOpenRoomMaster="@(selectedFloor is not null && selectedBuilding is not null)"
+                                     Rooms="@visibleRooms"
+                                     CountLabel="@RoomsCountLabel"
+                                     DateFormatter="@DisplayDate"
+                                     OnOpenRoomMaster="@OpenRoomMasterAsync"
+                                     OnSelectRoom="@OpenRoomDialogAsync" />
+            </section>
+        </div>
+    </div>
+
+    @foreach (var floor in floors)
+    {
+        <InputFile id="@GetFloorPdfPickerId(floor.Id)"
+                   class="hidden-floor-file-input"
+                   accept="application/pdf"
+                   OnChange="@(e => OnFloorPdfSelectedAsync(floor, e))" />
+    }
+</div>

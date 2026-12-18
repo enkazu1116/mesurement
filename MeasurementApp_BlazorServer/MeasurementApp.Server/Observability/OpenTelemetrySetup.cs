@@ -47,9 +47,9 @@ public static class OpenTelemetrySetup
                     .AddAspNetCoreInstrumentation(options =>
                     {
                         options.Filter = context =>
-                            !context.Request.Path.StartsWithSegments("/health")
-                            && !context.Request.Path.StartsWithSegments("/_blazor")
-                            && !context.Request.Path.StartsWithSegments("/_framework");
+                            !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase)
+                            && !context.Request.Path.StartsWithSegments("/_blazor", StringComparison.OrdinalIgnoreCase)
+                            && !context.Request.Path.StartsWithSegments("/_framework", StringComparison.OrdinalIgnoreCase);
                     })
                     // 送信 HttpClient 呼び出しを自動計装（API への呼び出しなど）
                     .AddHttpClientInstrumentation();
@@ -69,7 +69,9 @@ public static class OpenTelemetrySetup
                     // HttpClient の送信側メトリクス（API 呼び出し）
                     .AddHttpClientInstrumentation()
                     // GC / スレッドプール / 例外などランタイム指標
-                    .AddRuntimeInstrumentation();
+                    .AddRuntimeInstrumentation()
+                    // 計測業務の改善効果 KPI メトリクス
+                    .AddMeter(BusinessMetricsRecorder.MeterName);
 
                 // エンドポイントがあるときだけ OTLP でメトリクスを送出
                 if (exportOtlp)

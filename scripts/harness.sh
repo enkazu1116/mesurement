@@ -240,6 +240,14 @@ run_step "test_blazor" "Unit & Architecture Tests (Blazor)" "false" \
         --collect:"XPlat Code Coverage" \
         --logger "trx;LogFileName=blazor-tests.trx"
 
+# 5b. ドメイン単体テスト (DB・Docker 不要。全モードで実行)
+rm -rf MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain.Tests/TestResults
+run_step "test_domain" "Unit Tests (Domain)" "false" \
+    dotnet test MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain.Tests/MeasurementSystem.Domain.Tests.csproj \
+        --no-build \
+        --collect:"XPlat Code Coverage" \
+        --logger "trx;LogFileName=domain-tests.trx"
+
 # 6. API テスト (quick はアーキテクチャ/単体テストのみ、ci/full は Testcontainers 含む全テスト)
 rm -rf MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/TestResults
 if [[ "${MODE}" == "quick" ]]; then
@@ -260,7 +268,7 @@ fi
 if [[ "${MODE}" == "ci" || "${MODE}" == "full" ]]; then
     run_step "coverage_report" "Coverage Report (ReportGenerator)" "false" \
         dotnet reportgenerator \
-            "-reports:MeasurementApp_BlazorServer/MeasurementApp.Server.Tests/TestResults/**/coverage.cobertura.xml;MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/TestResults/**/coverage.cobertura.xml" \
+            "-reports:MeasurementApp_BlazorServer/MeasurementApp.Server.Tests/TestResults/**/coverage.cobertura.xml;MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/TestResults/**/coverage.cobertura.xml;MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain.Tests/TestResults/**/coverage.cobertura.xml" \
             "-targetdir:${REPORT_DIR}/coverage" \
             "-reporttypes:Html;MarkdownSummaryGithub;JsonSummary"
 fi

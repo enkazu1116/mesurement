@@ -1,0 +1,148 @@
+
+    /* コンテンツは独立スクロール（←あなたのリスト） */
+    .dock-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain; /* ページへ連鎖しない */
+        padding: 8px 12px;
+    }
+
+    /* 背景との境界がわかる程度に */
+    .dock-sheet, .dock-content {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .my_row {
+        display: flex;
+        border: 1px solid black;
+    }
+        /* 入力済み行を薄く（タイトル側だけでもOK） */
+        .my_row.is-done .row_title {
+            color: #666;
+            background-color: #f4f4f4;
+        }
+
+        .my_row.is-active-row {
+            border: 2px solid #ff0000;
+            background-color: rgba(253, 0, 13, 0.04);
+        }
+
+    .row_title {
+        width: 180px;
+        cursor: pointer;
+        color: inherit;
+        transition: color .15s ease, background-color .15s ease;
+    }
+
+        .row_title.is-active {
+            color: #ff0000; /* 強調色（Radzen/Bootstrap系のリンク色） */
+            font-weight: 600;
+            background-color: rgba(253,0,13,0.08);
+            border-left: 3px solid #ff0000;
+            padding-left: 6px; /* 枠線分の見た目調整 */
+        }
+
+        .row_title.no-active {
+            padding-left: 9px;
+        }
+
+    .help-button {
+        margin-right: 4px;
+    }
+
+    .row_value {
+        width: 100px;
+        height: 1.5rem;
+        margin: 4px 4px 4px 0px;
+    }
+
+    .body-vertical {
+        display: grid;
+        grid-template-rows: 70% 20%; /* 上下比率 */
+        height: calc(100vh - 20vh);
+    }
+
+        .body-vertical.kb-open {
+            grid-template-rows: 30% 40%; /* 例：下段を少し縮める */
+        }
+
+        .body-vertical.no-bottom {
+            grid-template-rows: 100%; /* 下段がない時は上段を100%に */
+        }
+
+        .body-vertical .top,
+        .body-vertical .bottom {
+            padding: 1px;
+            overflow: auto;
+        }
+
+    #listPanel {
+        overscroll-behavior: contain;
+    }
+
+    /* 凡例セクションを絶対配置の基準に */
+    .legend-area {
+        position: relative;
+        overflow: auto; /* 画像が大きいときは中でスクロール */
+        padding-bottom: 20px; /* ボタンが被らないよう下に余白（高さに応じて調整） */
+    }
+
+    /* 画像の基本フィット */
+    .legend-img {
+        max-width: 80%;
+        height: auto;
+        display: block;
+        border: 2px solid #333;
+        border-radius: 8px;
+        margin-top: 1px;
+    }
+
+    /* ボタンを右下に固定 */
+    .legend-close {
+        position: absolute;
+        right: 10px;
+        top: 10px;
+        z-index: 10;
+    }
+
+    /* 文字周りを少し詰めたい場合（任意） */
+    .btn-compact.rz-button {
+        padding: 4px 8px;
+        min-height: 0;
+        min-width: 0;
+        line-height: 1.2;
+    }
+
+    .btn-compact.rz-button {
+        padding: 2px 6px; /* 上下, 左右 */
+        line-height: 1.2;
+        min-height: 0; /* 既定の最小高さを無効化 */
+        min-width: 0; /* 既定の最小幅を無効化（必要なら） */
+    }
+
+    /* アイコンと文字の間隔を少しだけ */
+    .btn-compact .rz-button-icon-left {
+        margin-right: 4px;
+    }
+
+    .btn-compact .rz-button-icon-right {
+        margin-left: 4px;
+    }
+
+    /* Text 部分の内側余白が気になる場合（テーマ次第） */
+    .btn-compact .rz-button-text {
+        padding: 0;
+    }
+
+    .footer-sticky {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding-top: 4px;
+        margin: 4px;
+        background: #fff;
+        border-top: 1px solid #e5e7eb;
+    }
+

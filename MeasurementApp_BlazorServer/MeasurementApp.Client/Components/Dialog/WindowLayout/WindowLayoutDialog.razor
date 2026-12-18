@@ -1,0 +1,82 @@
+@using MeasurementApp.Models
+@using MeasurementApp.Models.Dto
+@using MeasurementApp.Service
+@using MeasurementApp.Components.Pages
+@inject HeaderService HeaderService
+@inject FloorPlanService floorPlanService
+@inject WindowDetailService WindowDetailService
+@inject WindowNumberService WindowNumberService
+@inject NavigationManager NavigationManager
+@inject DialogService DialogService
+
+<div class="window-layout-dialog-root">
+    @if (bProcessing)
+    {
+        <RadzenStack AlignItems="AlignItems.Center" Class="rz-m-12" Gap="1rem">
+            <RadzenProgressBarCircular Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+            <RadzenText TextStyle="TextStyle.Subtitle2">読み込み中です…</RadzenText>
+        </RadzenStack>
+    }
+    else if (floorPlans is null)
+    {
+        <div class="dialog-empty">キープラン図がありません。</div>
+    }
+    else
+    {
+        <WindowLayoutSummaryHeader CustomerName="@HeaderService.selCustomerName"
+                                   SiteName="@HeaderService.selSiteName"
+                                   BuildingNo="@HeaderService.selBuildingNo"
+                                   BuildingName="@HeaderService.selBuildingName"
+                                   FloorNumber="@floorNumber"
+                                   RoomNumber="@roomNumber" />
+
+        <div class="dialog-main-grid">
+            <div class="dialog-svg-pane">
+                <svg width="350" height="320">
+                    @for (var row = 1; row <= gridCount; row++)
+                    {
+                        for (var col = 1; col <= gridCount; col++)
+                        {
+                            var disabled = IsDisabledCell(row, col);
+                            <rect x="@CellX(col)" y="@CellY(row)" width="@cellSize" height="@cellSize"
+                                  fill="@(disabled ? "#f3f4f6" : "#ffffff")"
+                                  stroke="@(disabled ? "#d1d5db" : "#e5e7eb")"
+                                  stroke-width="1"
+                                  stroke-dasharray="@(disabled ? "4 4" : "")" />
+                        }
+                    }
+
+                    @foreach (var edge in GetExteriorEdges())
+                    {
+                        var p = GetEdgeLine(edge.Row, edge.Col, edge.EdgeType);
+                        <line x1="@p.X1" y1="@p.Y1" x2="@p.X2" y2="@p.Y2" stroke="black" stroke-width="2" />
+                    }
+
+                    @foreach (var window in ActiveWindows)
+                    {
+                        @DrawWindow(window)
+                    }
+
+                    @{
+                        var entrance = GetEntranceEdge();
+                        var center = GetEdgeCenter(entrance.Row, entrance.Col, entrance.EdgeType);
+                        var path = GetEntrancePath(center.X, center.Y, entrance.EdgeType);
+                        <path d="@path" fill="white" stroke="black" />
+                    }
+                </svg>
+
+                <div class="dialog-button-row">
+                    <RadzenButton Text="キープラン図を編集" Click="@EditClick" />
+                </div>
+            </div>
+
+            <WindowStatusDataGrid Windows="@ActiveWindows"
+                                  OnRowRender="@OnRowRender"
+                                  OnClickWindow="@OnClickWindow"
+                                  OnClickAllMeasurementSummary="@OnClickAllMeasurementSummary"
+                                  OnClickMeasurementSummary="@OnClickMeasurementSummary"
+                                  OnClickPhoto="@OnClickPhoto"
+                                  OnToggleComplete="@ToggleComplete" />
+        </div>
+    }
+</div>

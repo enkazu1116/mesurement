@@ -20,6 +20,10 @@ steps:
       - |
         set -eu
         dotnet test \
+          MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystem.Domain.Tests/MeasurementSystem.Domain.Tests.csproj \
+          --configuration Release \
+          --nologo
+        dotnet test \
           MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI.Tests/MeasurementSystemAPI.Tests.csproj \
           --configuration Release \
           --nologo
@@ -40,22 +44,27 @@ steps:
           echo "Blazor tests project not found; skip"
         fi
 
+  # コンテキストは MeasurementSystemAPI_Ver1.0.5.1/（MeasurementSystem.Domain を含めるため）
   - id: build-api-image
     name: gcr.io/cloud-builders/docker
-    dir: MeasurementSystemAPI_Ver1.0.5.1/MeasurementSystemAPI
+    dir: MeasurementSystemAPI_Ver1.0.5.1
     args:
       - build
       - --platform=linux/amd64
+      - -f
+      - MeasurementSystemAPI/Dockerfile
       - -t
       - mesurement-system:ci
       - .
 
+  # コンテキストはリポジトリルート（MeasurementSystem.Domain を含めるため）
   - id: build-blazor-image
     name: gcr.io/cloud-builders/docker
-    dir: MeasurementApp_BlazorServer/MeasurementApp.Server
     args:
       - build
       - --platform=linux/amd64
+      - -f
+      - MeasurementApp_BlazorServer/MeasurementApp.Server/Dockerfile
       - -t
       - mesurement-system-app:ci
       - .

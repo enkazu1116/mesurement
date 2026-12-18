@@ -1,0 +1,34 @@
+@attribute [Stories("WindowLayout/WindowStatusDataGrid")]
+
+<Stories TComponent="WindowStatusDataGrid">
+
+    <Story Name="MixedStatuses">
+        <Arguments>
+            <Arg For="_ => _.Windows" Value="@SampleWindows" />
+        </Arguments>
+        <Template>
+            <WindowStatusDataGrid @attributes="context.Args" />
+        </Template>
+    </Story>
+
+    <Story Name="Empty">
+        <Arguments>
+            <Arg For="_ => _.Windows" Value="@EmptyWindows" />
+        </Arguments>
+        <Template>
+            <WindowStatusDataGrid @attributes="context.Args" />
+        </Template>
+    </Story>
+
+</Stories>
+
+@code {
+    private static readonly WindowNumberViewModel[] EmptyWindows = Array.Empty<WindowNumberViewModel>();
+
+    private static readonly WindowNumberViewModel[] SampleWindows =
+    {
+        new() { Id = 1, WindowNumber = 1, ModelNumber = "AW-1", CompleteFlag = true },
+        new() { Id = 2, WindowNumber = 2, ModelNumber = "AW-2", CompleteFlag = false },
+        new() { Id = 3, WindowNumber = 3, ModelNumber = "FIX-1", CompleteFlag = false }
+    };
+}

@@ -1,0 +1,71 @@
+@page "/"
+@using MeasurementApp.Components.Layout
+@using Microsoft.AspNetCore.Components
+@layout LoginLayout
+@inject NavigationManager NavigationManager
+@inject HeaderService HeaderService
+@inject LoginService loginService
+@using MeasurementApp.Models
+@using MeasurementApp.Service
+
+<div class="login-wrap">
+    <div class="login-card">
+        <div class="brand">
+            <RadzenImage Path="assets/icon/icon.png" Style="width: 96px;" />
+            <h1>MeasurementSystem</h1>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert Severity="AlertSeverity.Error" Style="margin-bottom:12px;">
+                @errorMessage
+            </RadzenAlert>
+            <p class="muted">
+                サインインは Firebase Hosting 上の公開ログイン（Identity Platform）で行います。
+                IAP 経由で再度アクセスしてください。
+            </p>
+        }
+        else
+        {
+            <p>アプリへ入室しています…</p>
+        }
+
+        <div class="foot-note">
+            © @DateTime.Now.Year Toshin Kenzai Corporation
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? errorMessage;
+
+    /*
+     * IAP セッションが有効なら即 Navigator へ。方式選択 UI は Firebase Hosting（authui）側。
+     */
+    protected override async Task OnInitializedAsync()
+    {
+        errorMessage = null;
+        try
+        {
+            var loginResult = await loginService.Login();
+            if (loginResult is not null)
+            {
+                HeaderService.loginModel = loginResult;
+                // .NET 8以降のライフサイクル中遷移で NavigationException が投げられるため、再スローする。
+                NavigationManager.NavigateTo("Navigator", forceLoad: false);
+                return;
+            }
+
+            errorMessage = "IAP による認証情報が見つかりません。";
+        }
+        catch (NavigationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "認証の確認に失敗しました。時間をおいて再度お試しください。";
+            Console.Error.WriteLine(ex);
+        }
+    }
+}

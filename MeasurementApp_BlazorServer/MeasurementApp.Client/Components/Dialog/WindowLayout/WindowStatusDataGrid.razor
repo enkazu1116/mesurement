@@ -1,0 +1,85 @@
+@using MeasurementApp.Models
+@using Radzen
+@using Radzen.Blazor
+
+<div class="dialog-grid-pane">
+    <RadzenDataGrid Data="@Windows"
+                    TItem="WindowNumberViewModel"
+                    Style="width: 100%;"
+                    RowRender="@OnRowRender">
+        <Columns>
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Property="WindowNumber" Title="窓番" Width="3vw" MinWidth="60px" MaxWidth="60px" />
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Property="ModelNumber" Title="符号" Width="5vw" MinWidth="80px" />
+
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Title="状態" Width="8vw" MinWidth="110px" Sortable="false" Filterable="false">
+                <Template Context="window">
+                    <span class="@GetStatusBadgeClass(window)">
+                        @GetStatusText(window)
+                    </span>
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Property="WindowNumber" Title="確認・編集" Width="7vw" MinWidth="60px" Sortable="false" Filterable="false">
+                <Template Context="window">
+                    <RadzenButton class="icon-tight" Icon="edit" Text="確認" Size="ButtonSize.Medium" ButtonStyle="ButtonStyle.Primary"
+                                  Click="@(() => OnClickWindow.InvokeAsync(window))" />
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Width="7vw" MinWidth="100px" Sortable="false" Filterable="false">
+                <HeaderTemplate>
+                    <RadzenButton class="icon-tight" Text="全窓計測表" ButtonStyle="ButtonStyle.Primary"
+                                  Click="@(() => OnClickAllMeasurementSummary.InvokeAsync())" />
+                </HeaderTemplate>
+                <Template Context="window">
+                    <RadzenButton class="icon-tight" Text="計測表" ButtonStyle="ButtonStyle.Primary"
+                                  Click="@(() => OnClickMeasurementSummary.InvokeAsync(window))" />
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Property="WindowNumber" Title="写真" Width="7vw" MinWidth="60px" Sortable="false" Filterable="false">
+                <Template Context="window">
+                    <RadzenButton class="icon-tight" Icon="photo_library" Text="写真" Size="ButtonSize.Medium" ButtonStyle="ButtonStyle.Primary"
+                                  Click="@(() => OnClickPhoto.InvokeAsync(window))" />
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="WindowNumberViewModel" Title="操作" Width="10vw" Sortable="false" Filterable="false">
+                <Template Context="window">
+                    <RadzenButton Text="@GetCompleteActionText(window)"
+                                  Style="font-weight:bold;"
+                                  Icon="@GetCompleteActionIcon(window)"
+                                  Click="@(() => OnToggleComplete.InvokeAsync(window))"
+                                  Size="ButtonSize.Small"
+                                  ButtonStyle="@GetCompleteActionButtonStyle(window)"
+                                  Variant="Variant.Outlined" class="window-complete-button" />
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+</div>
+
+@code {
+    [Parameter] public IEnumerable<WindowNumberViewModel> Windows { get; set; } = Array.Empty<WindowNumberViewModel>();
+    [Parameter] public Action<RowRenderEventArgs<WindowNumberViewModel>>? OnRowRender { get; set; }
+    [Parameter] public EventCallback<WindowNumberViewModel> OnClickWindow { get; set; }
+    [Parameter] public EventCallback OnClickAllMeasurementSummary { get; set; }
+    [Parameter] public EventCallback<WindowNumberViewModel> OnClickMeasurementSummary { get; set; }
+    [Parameter] public EventCallback<WindowNumberViewModel> OnClickPhoto { get; set; }
+    [Parameter] public EventCallback<WindowNumberViewModel> OnToggleComplete { get; set; }
+
+    private static string GetStatusBadgeClass(WindowNumberViewModel window)
+        => window.CompleteFlag ? "status-badge complete" : "status-badge incomplete";
+
+    private static string GetStatusText(WindowNumberViewModel window)
+        => window.CompleteFlag ? "計測完了" : "未完了";
+
+    private static string GetCompleteActionText(WindowNumberViewModel window)
+        => window.CompleteFlag ? "未完了に戻す" : "計測完了にする";
+
+    private static string GetCompleteActionIcon(WindowNumberViewModel window)
+        => window.CompleteFlag ? "undo" : "check_circle";
+
+    private static ButtonStyle GetCompleteActionButtonStyle(WindowNumberViewModel window)
+        => window.CompleteFlag ? ButtonStyle.Warning : ButtonStyle.Success;
+}
